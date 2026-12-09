@@ -68,7 +68,11 @@
   <h2 id="picker-title">New character</h2>
   <p class="note">Choose a game system. You'll get a blank sheet to fill in.</p>
   <div class="systems" id="systems"></div>
-  <div class="dlg-actions"><button class="btn" id="picker-cancel">Cancel</button></div>
+  <p class="error" id="picker-error" role="status"></p>
+  <div class="dlg-actions">
+    <button class="btn import-btn" id="picker-import">Import a character file…</button>
+    <button class="btn" id="picker-cancel">Cancel</button>
+  </div>
 </dialog>
 </body>
 </html>

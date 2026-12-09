@@ -216,6 +216,8 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
 .dlg-actions .btn{font-size:14px;padding:0 14px}
 .dlg-actions{flex-wrap:wrap}
+#picker .dlg-actions .import-btn{margin-right:auto}
+#picker-error:empty{display:none}
 .print-stamp{display:none}
 dialog .field{display:block;margin:12px 0 6px;font-weight:600}
 dialog .field .note{font-weight:400}

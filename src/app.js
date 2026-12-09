@@ -315,6 +315,7 @@ function showPicker({ cancellable }) {
   const dlg = $("#picker");
   $("#systems").innerHTML = state.systems.map((s) => `<button class="sys" data-system="${esc(s.id)}"><b>${esc(s.name)}</b><small>Start a blank character sheet</small>${s.disclaimer ? `<small class="disclaimer">${esc(s.disclaimer)}</small>` : ""}</button>`).join("");
   $("#picker-cancel").hidden = !cancellable;
+  $("#picker-error").textContent = "";
   dlg.dataset.cancellable = cancellable ? "1" : "";
   dlg.showModal();
 }
@@ -345,9 +346,14 @@ async function importFile(file) {
     state.ctx = { spec, character };
     store.setCurrent(state.currentId);
     msg.textContent = "";
+    $("#picker-error").textContent = "";
+    if ($("#picker").open) $("#picker").close();
     render();
   } catch (err) {
-    msg.textContent = `Couldn't import ${file.name}: ${err.message}`;
+    // Show the problem where the person is looking: in the picker if it's open, else on the page.
+    const text = `Couldn't import ${file.name}: ${err.message}`;
+    if ($("#picker").open) $("#picker-error").textContent = text;
+    else msg.textContent = text;
   }
 }
 
@@ -384,6 +390,7 @@ function wire() {
     await newCharacter(b.dataset.system);
   });
   $("#picker-cancel").addEventListener("click", () => $("#picker").close());
+  $("#picker-import").addEventListener("click", () => { $("#picker-error").textContent = ""; $("#file").click(); });
   $("#print").addEventListener("click", askPrint);
   wireMenu();
   $("#print-all").addEventListener("click", () => choosePrint("all"));
