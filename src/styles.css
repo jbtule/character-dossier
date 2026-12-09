@@ -236,20 +236,29 @@ dialog .field .note{font-weight:400}
 @media print{
   @page{margin:10mm}
   :root,:root[data-theme]{color-scheme:light;--bg:#fff;--panel:#fff}
-  html{zoom:.8}
+  html{zoom:.76}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
   .appbar,#message,.add,.del,.eye,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
-  /* Keep the two-column sheet on paper (the narrow-screen rules would stack everything) */
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
+     all) split grid items across pages, but never split an inline block, so each half-width panel
+     moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue
+     onto the next page between lines. */
+  .grid{display:block;font-size:0;margin:0 -6px}
+  .grid>.panel{font-size:16px;margin:0 6px 12px;vertical-align:top}
+  .grid>.span-half{display:inline-block;width:calc(50% - 12px)}
+  .grid>.span-full{display:block;width:calc(100% - 12px)}
+  .grid>.panel:has(.skills){display:inline-block}
   .skills{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
   .top .wrap{grid-template-columns:minmax(0,1fr) auto}
   .band{padding:12px 0}
   .top{padding:16px 20px;border-radius:10px}
-  .grid{gap:12px}
   .panel{break-inside:avoid;padding:12px 14px}
-  .panel:has(.skills){break-inside:auto}
-  .sk{break-inside:avoid}
+  .sk{break-inside:avoid;padding:1px 0;gap:2px 8px}
+  .sk .nm{font-size:13px}
+  .pips button{width:15px;height:17px}
+  .die-text{font-size:11px;line-height:14px;min-width:22px}
+  .grp{margin:8px 0 0}
   input,textarea,select{border-color:var(--line)!important}
   td :is(input,textarea.wrap,select){background:none!important}
   /* Text boxes print as their plain-text copies (made by app.js before printing) */
@@ -262,7 +271,7 @@ dialog .field .note{font-weight:400}
   .print-text.te{margin-top:6px}
   td .print-text:not(.wrap){padding:6px 8px}
   .print-text.wrap{min-height:1.4em}
-  .ids .print-text{font:600 16px var(--font-ui);color:inherit;border-bottom:1px solid color-mix(in srgb,var(--on-lead) 35%,transparent);padding:2px 0 4px;line-height:1.25}
+  .ids .print-text{overflow-wrap:normal;font:600 14px var(--font-ui);color:inherit;border-bottom:1px solid color-mix(in srgb,var(--on-lead) 35%,transparent);padding:2px 0 4px;line-height:1.25}
   .th .print-text.tn{flex:1 1 12em;font:600 18px var(--font-ui);padding:4px 0;line-height:1.25}
   .row .print-text{flex:1 1 10em;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px}
   td .print-text.wrap{padding:6px;font-size:16px}
