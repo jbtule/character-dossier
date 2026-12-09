@@ -14,14 +14,14 @@ Unofficial fan tool. Not affiliated with or endorsed by Pinnacle Entertainment G
 Deadlands, Savage Worlds and all related marks are trademarks of Pinnacle Entertainment Group."""
 
 characteristics = [
-  { id = "agility",  label = "Agility",  abbr = "Agi" },
-  { id = "smarts",   label = "Smarts",   abbr = "Sma" },
-  { id = "spirit",   label = "Spirit",   abbr = "Spi" },
-  { id = "strength", label = "Strength", abbr = "Str" },
-  { id = "vigor",    label = "Vigor",    abbr = "Vig" },
+  { id = "agility",  label = "Agility",  abbr = "Agi", start = 4 },
+  { id = "smarts",   label = "Smarts",   abbr = "Sma", start = 4 },
+  { id = "spirit",   label = "Spirit",   abbr = "Spi", start = 4 },
+  { id = "strength", label = "Strength", abbr = "Str", start = 4 },
+  { id = "vigor",    label = "Vigor",    abbr = "Vig", start = 4 },
 ]
 
-# Attributes are picked from these die types instead of typed as numbers.
+# Attributes start at d4 (start = 4) and are picked from these die types.
 characteristicValues = [
   { value = 4,  label = "d4" },
   { value = 6,  label = "d6" },
@@ -32,29 +32,29 @@ characteristicValues = [
   { value = 14, label = "d12+2" },
 ]
 
-# Skills are grouped by their linked attribute.
+# Skills are grouped by their linked attribute. Core skills (startRank = 1) start at d4.
 skillGroups = ["Agility", "Smarts", "Spirit"]
 skillMaxRank = 5
 skillRankLabels = ["d4", "d6", "d8", "d10", "d12"]
 
 skills = [
   # Agility
-  { id = "athletics",      label = "Athletics",        characteristic = "agility", group = "Agility" },
+  { id = "athletics",      label = "Athletics",        characteristic = "agility", group = "Agility", startRank = 1 },
   { id = "boating",        label = "Boating",          characteristic = "agility", group = "Agility" },
   { id = "driving",        label = "Driving",          characteristic = "agility", group = "Agility" },
   { id = "fighting",       label = "Fighting",         characteristic = "agility", group = "Agility" },
   { id = "riding",         label = "Riding",           characteristic = "agility", group = "Agility" },
   { id = "shooting",       label = "Shooting",         characteristic = "agility", group = "Agility" },
-  { id = "stealth",        label = "Stealth",          characteristic = "agility", group = "Agility" },
+  { id = "stealth",        label = "Stealth",          characteristic = "agility", group = "Agility", startRank = 1 },
   { id = "thievery",       label = "Thievery",         characteristic = "agility", group = "Agility" },
   # Smarts
   { id = "academics",      label = "Academics",        characteristic = "smarts",  group = "Smarts" },
   { id = "battle",         label = "Battle",           characteristic = "smarts",  group = "Smarts" },
-  { id = "commonKnowledge", label = "Common Knowledge", characteristic = "smarts", group = "Smarts" },
+  { id = "commonKnowledge", label = "Common Knowledge", characteristic = "smarts", group = "Smarts", startRank = 1 },
   { id = "gambling",       label = "Gambling",         characteristic = "smarts",  group = "Smarts" },
   { id = "healing",        label = "Healing",          characteristic = "smarts",  group = "Smarts" },
   { id = "language",       label = "Language",         characteristic = "smarts",  group = "Smarts" },
-  { id = "notice",         label = "Notice",           characteristic = "smarts",  group = "Smarts" },
+  { id = "notice",         label = "Notice",           characteristic = "smarts",  group = "Smarts", startRank = 1 },
   { id = "occult",         label = "Occult",           characteristic = "smarts",  group = "Smarts" },
   { id = "repair",         label = "Repair",           characteristic = "smarts",  group = "Smarts" },
   { id = "research",       label = "Research",         characteristic = "smarts",  group = "Smarts" },
@@ -68,7 +68,7 @@ skills = [
   { id = "focus",          label = "Focus",            characteristic = "spirit",  group = "Spirit" },
   { id = "intimidation",   label = "Intimidation",     characteristic = "spirit",  group = "Spirit" },
   { id = "performance",    label = "Performance",      characteristic = "spirit",  group = "Spirit" },
-  { id = "persuasion",     label = "Persuasion",       characteristic = "spirit",  group = "Spirit" },
+  { id = "persuasion",     label = "Persuasion",       characteristic = "spirit",  group = "Spirit", startRank = 1 },
 ]
 
 trackers = [
@@ -87,7 +87,6 @@ concept     = { label = "Concept",             type = "text" }
 rank        = { label = "Rank",                type = "text" }
 ancestry    = { label = "Ancestry",            type = "text" }
 player      = { label = "Player",              type = "text" }
-advances    = { label = "Advances",            type = "number" }
 money       = { label = "Money ($)",           type = "number" }
 pace        = { label = "Pace",                type = "number" }
 parryBonus  = { label = "Parry bonus",         type = "number" }
@@ -122,6 +121,7 @@ wild      = "1"
 # (its rank, 0–5), derived ids already computed, and sumOf(listId, fieldOrItemFormula).
 # Half a die: d12+1 counts as 6 + half of 1, rounded down.
 [derived]
+advances  = { label = "Advances",   formula = 'sumOf("advances", "count")' }
 parry     = { label = "Parry",      formula = "2 + (if fighting > 0 then 1 + fighting else 0) + parryBonus" }
 armor     = { label = "Armor",      formula = 'sumOf("gear", "wornArmor")' }
 toughness = { label = "Toughness",  formula = "2 + floor(min(vigor, 12) / 2) + floor(max(0, vigor - 12) / 2) + armor + toughBonus" }
@@ -130,6 +130,19 @@ loadLimit = { label = "Load limit", formula = "5 * min(strength, 12)" }
 loadOver  = { label = "Over by",    formula = "max(0, load - loadLimit)" }
 
 # ---------- Lists ----------
+
+# One row per Advance. The header counts them.
+[lists.advances]
+label = "Advances"
+itemLabel = "Advance"
+display = "table"
+fields = [
+  { id = "kind",   label = "Advance", type = "text", options = ["New Edge", "Raise an attribute", "Raise two skills", "Raise one skill", "Remove a Hindrance"] },
+  { id = "detail", label = "Detail",  type = "text" },
+]
+
+[lists.advances.itemFormulas]
+count = "1"
 
 [lists.weapons]
 label = "Weapons"
@@ -248,7 +261,12 @@ span = "half"
 [[layout]]
 type = "list"
 list = "powers"
-span = "full"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "advances"
+span = "half"
 
 [[layout]]
 type = "notes"

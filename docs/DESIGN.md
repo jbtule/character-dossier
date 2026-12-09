@@ -89,6 +89,7 @@ For games whose traits are die types rather than numbers:
 
 - `characteristicValues = [{ value, label }, …]` turns each characteristic dial into a picker. Formulas still see the number (Deadlands stores the die size, with 13 and 14 for d12+1 and d12+2).
 - `skillRankLabels = ["d4", "d6", …]` names the rank pips (tooltips and screen-reader labels).
+- A characteristic's `start` and a skill's `startRank` set what a new character begins with (Savage Worlds: every attribute d4, core skills d4). Imported characters keep their own values.
 
 ## Widgets
 

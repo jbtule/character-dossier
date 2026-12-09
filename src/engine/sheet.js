@@ -11,8 +11,9 @@ function defaultFor(type) {
 export function blankCharacter(spec) {
   const ch = { system: spec.id };
   for (const [id, f] of Object.entries(spec.fields ?? {})) ch[id] = defaultFor(f.type);
-  ch.characteristics = Object.fromEntries((spec.characteristics ?? []).map((c) => [c.id, null]));
-  ch.skills = {};
+  ch.characteristics = Object.fromEntries((spec.characteristics ?? []).map((c) => [c.id, c.start ?? null]));
+  // A skill's `startRank` is the rank a new character starts with (e.g. Savage Worlds core skills at d4).
+  ch.skills = Object.fromEntries((spec.skills ?? []).filter((s) => s.startRank > 0).map((s) => [s.id, s.startRank]));
   ch.careerSkills = [];
   ch.trackers = Object.fromEntries((spec.trackers ?? []).map((t) => [t.id, 0]));
   ch.lists = Object.fromEntries(Object.keys(spec.lists ?? {}).map((id) => [id, []]));

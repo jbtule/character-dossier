@@ -123,3 +123,18 @@ test("Deadlands: no fighting skill means Parry 2", () => {
   assert.equal(value(sheet, "parry"), 2);
   assert.equal(value(sheet, "toughness"), 5);
 });
+
+test("Deadlands: core skills start at d4, and Advances are counted", () => {
+  const blank = blankCharacter(deadlands);
+  assert.deepEqual(blank.skills, { athletics: 1, stealth: 1, commonKnowledge: 1, notice: 1, persuasion: 1 });
+  assert.equal(value(computeSheet(deadlands, blank), "advances"), 0);
+  assert.equal(value(computeSheet(deadlands, gunslinger), "advances"), 2);
+  assert.deepEqual(Object.values(blank.characteristics), [4, 4, 4, 4, 4]);
+  const sheet = computeSheet(deadlands, blank);
+  assert.equal(value(sheet, "toughness"), 4);
+  assert.equal(value(sheet, "loadLimit"), 20);
+});
+
+test("EotE: no skill has a starting rank", () => {
+  assert.deepEqual(blankCharacter(eote).skills, {});
+});
