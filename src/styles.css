@@ -132,7 +132,8 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .stats label.wide{flex:2 1 7em}
 .stats label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .stats input{border:0;background:transparent;font:600 clamp(17px,4.6vw,22px) var(--font-ui);padding:2px 0;margin:0;width:100%;text-overflow:ellipsis}
-textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:10px;resize:vertical}
+/* Every text box grows with its text, so nothing scrolls inside a box (JS fallback in app.js) */
+textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:10px;resize:none;overflow:hidden;field-sizing:content}
 .te{min-height:2.8em;field-sizing:content;margin-top:6px;font-size:15px;line-height:1.45}
 .big{min-height:110px}
 .scroll{overflow-x:auto}

@@ -148,11 +148,11 @@ function onInput(e) {
   const ch = ctx.character;
   const d = t.dataset;
   let structural = false;
-  if (t.matches("textarea.wrap")) {
+  if (t.matches("textarea.wrap") && t.value.includes("\n")) {
     // One-line text that wraps: no line breaks (pasted ones become spaces).
-    if (t.value.includes("\n")) t.value = t.value.replace(/\s*\n\s*/g, " ");
-    fitHeight(t);
+    t.value = t.value.replace(/\s*\n\s*/g, " ");
   }
+  if (t.matches("textarea")) fitHeight(t);
   if ("field" in d) {
     const f = ctx.spec.fields?.[d.field];
     ch[d.field] = f?.type === "number" ? parseNum(t.value) : t.value;
@@ -173,14 +173,14 @@ function onInput(e) {
   else refreshOutputs(ctx, document.body);
 }
 
-// Wrapping one-line fields grow to fit their text. Browsers with CSS field-sizing do this themselves.
+// Text boxes grow to fit their text. Browsers with CSS field-sizing do this themselves.
 const autoSize = !CSS.supports?.("field-sizing", "content");
 function fitHeight(el) {
   if (!autoSize) return;
   el.style.height = "auto";
   el.style.height = `${el.scrollHeight}px`;
 }
-const fitAll = () => document.querySelectorAll("textarea.wrap").forEach(fitHeight);
+const fitAll = () => document.querySelectorAll("#header textarea, #body textarea").forEach(fitHeight);
 
 function onClick(e) {
   const b = e.target.closest("button");
