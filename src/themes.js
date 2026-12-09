@@ -1,0 +1,28 @@
+// Sheet themes. The look lives in styles.css under :root[data-theme=<id>]; this file mirrors the
+// colors the contrast math needs and lists each theme's web fonts. A spec picks a theme by id.
+
+export const THEMES = {
+  default: {
+    label: "Default",
+    surfaces: {
+      light: { bg: "#efe6d2", panel: "#fffaf0", ink: "#1b1915" },
+      dark: { bg: "#16191b", panel: "#1f2427", ink: "#1b1915" },
+    },
+    lead: { light: "#0e6a80", dark: "#47b3cc" },
+    fonts: null, // Chakra Petch and Inter are always loaded by index.html
+  },
+  frontier: {
+    label: "Frontier",
+    surfaces: {
+      light: { bg: "#e6d8b8", panel: "#f5ecd6", ink: "#2b1d12" },
+      dark: { bg: "#17120d", panel: "#231b13", ink: "#2b1d12" },
+    },
+    lead: { light: "#8a2b1d", dark: "#e0946f" },
+    fill: { light: "#8a2b1d", dark: "#5e1d13" }, // header band; darker than the text accent in dark mode
+    fonts: "https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rye&display=swap",
+  },
+};
+
+/** The theme for a spec: its `theme` if known, else the default. */
+export const themeFor = (spec) => THEMES[spec?.theme] ?? THEMES.default;
+export const themeId = (spec) => (spec?.theme in THEMES ? spec.theme : "default");

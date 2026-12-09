@@ -2,11 +2,10 @@
 // tokens for light and dark mode, nudging it until text in that color stays readable and
 // choosing whichever text color reads best on top of it.
 
-// Surfaces the highlight is drawn on, per mode (keep in sync with :root in styles.css).
-export const SURFACES = {
-  light: { bg: "#efe6d2", panel: "#fffaf0", ink: "#1b1915" },
-  dark: { bg: "#16191b", panel: "#1f2427", ink: "#1b1915" },
-};
+import { THEMES } from "./themes.js";
+
+// Surfaces the highlight is drawn on, per mode. Defaults to the default theme's.
+export const SURFACES = THEMES.default.surfaces;
 export const TEXT_MIN = 4.5; // WCAG AA for body text
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -51,14 +50,14 @@ export const textOn = (bg, ink = SURFACES.light.ink) => (contrast("#ffffff", bg)
  * lead (text-safe accent), lead2 (tint), fill (the picked color itself, used as a background),
  * onLead (white or ink, whichever reads best on fill).
  */
-export function highlightTokens(color) {
+export function highlightTokens(color, surfaces = SURFACES) {
   const out = { lead: {}, lead2: {}, fill: {}, onLead: {} };
-  for (const [mode, s] of Object.entries(SURFACES)) {
+  for (const [mode, s] of Object.entries(surfaces)) {
     const lead = ensureContrast(color, [s.bg, s.panel], mode === "light" ? "#000000" : "#ffffff");
     out.lead[mode] = lead;
     out.lead2[mode] = mode === "light" ? mix(lead, "#ffffff", 0.82) : mix(lead, s.bg, 0.7);
     out.fill[mode] = color;
-    out.onLead[mode] = textOn(color);
+    out.onLead[mode] = textOn(color, s.ink);
   }
   return out;
 }

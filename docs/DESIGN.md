@@ -120,7 +120,24 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 ## Look and feel
 
-Match the hand-built reference sheet kept in `local/`: sand background, teal header, Chakra Petch for headings and numbers, Inter for text, card-style talents and weapons, light and dark themes. Themes should become a spec option later (`"theme": {...}`), but hard-code this one for milestone 1.
+The default theme matches the hand-built reference sheet kept in `local/`: sand background, teal header, Chakra Petch for headings and numbers, Inter for text, card-style talents and weapons. Every theme has light and dark modes.
+
+### Themes
+
+A spec picks a sheet theme by name: `theme = "frontier"`. Missing or unknown names use `default`.
+
+| Theme | Feel | Used by |
+|---|---|---|
+| `default` | sand and teal, Chakra Petch and Inter | Edge of the Empire |
+| `frontier` | aged paper, sepia ink, oxblood; Rye headlines, Courier Prime text | Deadlands |
+
+A theme is a set of tokens under `:root[data-theme=<id>]` in `styles.css`: surface colors (`--bg`, `--panel`, `--ink`, `--mute`, `--line`), the highlight (`--lead`, `--lead2`, `--lead-fill` for the header band, `--on-lead` for text on it), `--red`, `--chrome`, and fonts (`--font-display` for headings, `--font-ui` for labels and numbers, `--font-body`). Layout CSS is shared, so every theme gets the same tested layout. Specs can't carry their own CSS: shared specs shouldn't be able to hide parts of the sheet or load outside resources.
+
+`src/themes.js` mirrors each theme's surface and highlight colors for the contrast math (a character's own highlight color is checked against the active theme's surfaces) and lists its Google Fonts, which load only when a sheet with that theme opens. `tests/themes.test.js` keeps the two in sync and checks that accent text and header text meet contrast in both modes.
+
+The toolbar and system picker keep the app's own look; only the sheet and footer change.
+
+Adding a theme: add a `:root[data-theme=<id>]` block, an entry in `src/themes.js`, and run the tests.
 
 ## Milestones
 

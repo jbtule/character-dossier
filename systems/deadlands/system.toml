@@ -8,6 +8,7 @@
 id = "deadlands"                # must match the folder name
 name = "Deadlands: The Weird West"
 specVersion = 1
+theme = "frontier"             # sheet look: see src/themes.js
 
 disclaimer = """
 Unofficial fan tool. Not affiliated with or endorsed by Pinnacle Entertainment Group. \

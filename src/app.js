@@ -3,6 +3,7 @@ import { blankCharacter, blankItem, normalizeCharacter } from "./engine/sheet.js
 import { renderSheet, refreshOutputs, esc } from "./render.js";
 import * as store from "./storage.js";
 import { highlightTokens, isHex } from "./color.js";
+import { THEMES, themeFor, themeId } from "./themes.js";
 
 const $ = (s) => document.querySelector(s);
 const asset = (p) => new URL(p, import.meta.url);
@@ -27,12 +28,26 @@ async function loadSpec(id) {
 // Per-character highlight color. color.js turns one hex into contrast-checked accent tokens
 // for light and dark mode; unset or invalid falls back to the stylesheet defaults.
 const TOKENS = { lead: "--lead", lead2: "--lead2", fill: "--lead-fill", onLead: "--on-lead" };
-const DEFAULT_COLOR = () => (matchMedia("(prefers-color-scheme: dark)").matches ? "#47b3cc" : "#0e6a80");
+const DEFAULT_COLOR = () => themeFor(state.ctx?.spec).lead[matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"];
+
+// The open character's system picks the sheet theme; its web fonts load the first time it's used.
+const loadedFonts = new Set();
+function applyTheme() {
+  const id = themeId(state.ctx?.spec);
+  if (id === "default") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = id;
+  const fonts = THEMES[id].fonts;
+  if (fonts && !loadedFonts.has(fonts)) {
+    loadedFonts.add(fonts);
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: fonts }));
+  }
+}
+
 function applyColor() {
   const c = state.ctx?.character.color;
   const root = document.documentElement.style;
   if (isHex(c)) {
-    const t = highlightTokens(c);
+    const t = highlightTokens(c, themeFor(state.ctx?.spec).surfaces);
     for (const [k, prop] of Object.entries(TOKENS)) root.setProperty(prop, `light-dark(${t[k].light},${t[k].dark})`);
   } else {
     for (const prop of Object.values(TOKENS)) root.removeProperty(prop);
@@ -45,6 +60,7 @@ const systemName = (id) => state.systems.find((s) => s.id === id)?.name ?? id;
 
 function render() {
   renderToolbar();
+  applyTheme();
   applyColor();
   const header = $("#header");
   const body = $("#body");

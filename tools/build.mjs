@@ -45,7 +45,7 @@ for (const id of fs.readdirSync(path.join(root, "systems")).sort()) {
   if (spec.id !== id) throw new Error(`${path.relative(root, file)} has id "${spec.id}"; it must match the folder name`);
   fs.mkdirSync(path.join(assetDir, "systems", id), { recursive: true });
   fs.writeFileSync(path.join(assetDir, "systems", id, "system.json"), JSON.stringify(spec) + "\n");
-  systems.push({ id, name: spec.name, ...(spec.disclaimer && { disclaimer: spec.disclaimer }), path: `${id}/system.json` });
+  systems.push({ id, name: spec.name, ...(spec.disclaimer && { disclaimer: spec.disclaimer }), ...(spec.theme && { theme: spec.theme }), path: `${id}/system.json` });
 }
 fs.writeFileSync(path.join(assetDir, "systems", "index.json"), JSON.stringify(systems, null, 2) + "\n");
 
