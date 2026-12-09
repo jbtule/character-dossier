@@ -1,0 +1,256 @@
+# Deadlands: The Weird West (Savage Worlds Adventure Edition) — system spec for Character Dossier.
+# The build turns this file into the JSON the app loads. See docs/DESIGN.md for the format.
+# Spec files are CC0 (systems/LICENSE.md); the game itself belongs to its owners.
+#
+# Savage Worlds traits are die types. Attributes are stored as the die size (4, 6, 8, 10, 12;
+# 13 and 14 mean d12+1 and d12+2). Skills use the rank pips: 1 = d4 … 5 = d12, 0 = unskilled.
+
+id = "deadlands"                # must match the folder name
+name = "Deadlands: The Weird West"
+specVersion = 1
+
+disclaimer = """
+Unofficial fan tool. Not affiliated with or endorsed by Pinnacle Entertainment Group. \
+Deadlands, Savage Worlds and all related marks are trademarks of Pinnacle Entertainment Group."""
+
+characteristics = [
+  { id = "agility",  label = "Agility",  abbr = "Agi" },
+  { id = "smarts",   label = "Smarts",   abbr = "Sma" },
+  { id = "spirit",   label = "Spirit",   abbr = "Spi" },
+  { id = "strength", label = "Strength", abbr = "Str" },
+  { id = "vigor",    label = "Vigor",    abbr = "Vig" },
+]
+
+# Attributes are picked from these die types instead of typed as numbers.
+characteristicValues = [
+  { value = 4,  label = "d4" },
+  { value = 6,  label = "d6" },
+  { value = 8,  label = "d8" },
+  { value = 10, label = "d10" },
+  { value = 12, label = "d12" },
+  { value = 13, label = "d12+1" },
+  { value = 14, label = "d12+2" },
+]
+
+# Skills are grouped by their linked attribute.
+skillGroups = ["Agility", "Smarts", "Spirit"]
+skillMaxRank = 5
+skillRankLabels = ["d4", "d6", "d8", "d10", "d12"]
+
+skills = [
+  # Agility
+  { id = "athletics",      label = "Athletics",        characteristic = "agility", group = "Agility" },
+  { id = "boating",        label = "Boating",          characteristic = "agility", group = "Agility" },
+  { id = "driving",        label = "Driving",          characteristic = "agility", group = "Agility" },
+  { id = "fighting",       label = "Fighting",         characteristic = "agility", group = "Agility" },
+  { id = "riding",         label = "Riding",           characteristic = "agility", group = "Agility" },
+  { id = "shooting",       label = "Shooting",         characteristic = "agility", group = "Agility" },
+  { id = "stealth",        label = "Stealth",          characteristic = "agility", group = "Agility" },
+  { id = "thievery",       label = "Thievery",         characteristic = "agility", group = "Agility" },
+  # Smarts
+  { id = "academics",      label = "Academics",        characteristic = "smarts",  group = "Smarts" },
+  { id = "battle",         label = "Battle",           characteristic = "smarts",  group = "Smarts" },
+  { id = "commonKnowledge", label = "Common Knowledge", characteristic = "smarts", group = "Smarts" },
+  { id = "gambling",       label = "Gambling",         characteristic = "smarts",  group = "Smarts" },
+  { id = "healing",        label = "Healing",          characteristic = "smarts",  group = "Smarts" },
+  { id = "language",       label = "Language",         characteristic = "smarts",  group = "Smarts" },
+  { id = "notice",         label = "Notice",           characteristic = "smarts",  group = "Smarts" },
+  { id = "occult",         label = "Occult",           characteristic = "smarts",  group = "Smarts" },
+  { id = "repair",         label = "Repair",           characteristic = "smarts",  group = "Smarts" },
+  { id = "research",       label = "Research",         characteristic = "smarts",  group = "Smarts" },
+  { id = "science",        label = "Science",          characteristic = "smarts",  group = "Smarts" },
+  { id = "spellcasting",   label = "Spellcasting",     characteristic = "smarts",  group = "Smarts" },
+  { id = "survival",       label = "Survival",         characteristic = "smarts",  group = "Smarts" },
+  { id = "taunt",          label = "Taunt",            characteristic = "smarts",  group = "Smarts" },
+  { id = "weirdScience",   label = "Weird Science",    characteristic = "smarts",  group = "Smarts" },
+  # Spirit
+  { id = "faith",          label = "Faith",            characteristic = "spirit",  group = "Spirit" },
+  { id = "focus",          label = "Focus",            characteristic = "spirit",  group = "Spirit" },
+  { id = "intimidation",   label = "Intimidation",     characteristic = "spirit",  group = "Spirit" },
+  { id = "performance",    label = "Performance",      characteristic = "spirit",  group = "Spirit" },
+  { id = "persuasion",     label = "Persuasion",       characteristic = "spirit",  group = "Spirit" },
+]
+
+trackers = [
+  { id = "wounds",  label = "Wounds",       max = "3" },
+  { id = "fatigue", label = "Fatigue",      max = "2" },
+  { id = "bennies", label = "Bennies",      max = "3" },
+  { id = "power",   label = "Power Points", maxField = "powerPoints" },
+]
+
+# Top-level character fields: text | number | longtext.
+# Number fields are available in formulas by id (unset = 0).
+# `private = true` gives a field its own eye button that blurs it.
+[fields]
+name        = { label = "Name",                type = "text" }
+concept     = { label = "Concept",             type = "text" }
+rank        = { label = "Rank",                type = "text" }
+ancestry    = { label = "Ancestry",            type = "text" }
+player      = { label = "Player",              type = "text" }
+advances    = { label = "Advances",            type = "number" }
+money       = { label = "Money ($)",           type = "number" }
+pace        = { label = "Pace",                type = "number" }
+parryBonus  = { label = "Parry bonus",         type = "number" }
+toughBonus  = { label = "Toughness bonus",     type = "number" }
+powerPoints = { label = "Power Points",        type = "number" }
+arcane      = { label = "Arcane background",   type = "text" }
+background  = { label = "Background",          type = "longtext", private = true }
+notes       = { label = "Notes",               type = "longtext", private = true }
+
+# Text dice show as labelled chips. The skill roll picks one trait die plus the wild die.
+[dice]
+unskilled = { label = "Unskilled (d4−2)", text = "d4−2", color = "#6e6259" }
+d4        = { label = "d4",       text = "d4",  color = "#6b4a2b" }
+d6        = { label = "d6",       text = "d6",  color = "#6b4a2b" }
+d8        = { label = "d8",       text = "d8",  color = "#6b4a2b" }
+d10       = { label = "d10",      text = "d10", color = "#6b4a2b" }
+d12       = { label = "d12",      text = "d12", color = "#6b4a2b" }
+wild      = { label = "Wild die", text = "d6",  color = "#a3302a" }
+
+# Evaluated per skill with { characteristic, rank }. Each key is a die id from [dice];
+# the result is how many of that die to show.
+[skillRoll]
+unskilled = "if rank == 0 then 1 else 0"
+d4        = "if rank == 1 then 1 else 0"
+d6        = "if rank == 2 then 1 else 0"
+d8        = "if rank == 3 then 1 else 0"
+d10       = "if rank == 4 then 1 else 0"
+d12       = "if rank == 5 then 1 else 0"
+wild      = "1"
+
+# Filtrex formulas. Context: every attribute (die size), every number field, every skill id
+# (its rank, 0–5), derived ids already computed, and sumOf(listId, fieldOrItemFormula).
+# Half a die: d12+1 counts as 6 + half of 1, rounded down.
+[derived]
+parry     = { label = "Parry",      formula = "2 + (if fighting > 0 then 1 + fighting else 0) + parryBonus" }
+armor     = { label = "Armor",      formula = 'sumOf("gear", "wornArmor")' }
+toughness = { label = "Toughness",  formula = "2 + floor(min(vigor, 12) / 2) + floor(max(0, vigor - 12) / 2) + armor + toughBonus" }
+load      = { label = "Load",       formula = 'sumOf("gear", "weight")' }
+loadLimit = { label = "Load limit", formula = "5 * min(strength, 12)" }
+loadOver  = { label = "Over by",    formula = "max(0, load - loadLimit)" }
+
+# ---------- Lists ----------
+
+[lists.weapons]
+label = "Weapons"
+itemLabel = "Weapon"
+display = "cards"
+fields = [
+  { id = "name",   label = "Weapon", type = "text",     role = "title" },
+  { id = "skill",  label = "Skill",  type = "skillRef", showRoll = true },
+  { id = "damage", label = "Damage", type = "text",     role = "stat", options = ["Str+d4", "Str+d6", "Str+d8", "2d4", "2d6", "2d8", "2d10"] },
+  { id = "range",  label = "Range",  type = "text",     options = ["Melee", "5/10/20", "10/20/40", "12/24/48", "15/30/60", "24/48/96"] },
+  { id = "ap",     label = "AP",     type = "number",   role = "badge" },
+  { id = "rof",    label = "RoF",    type = "number",   role = "badge" },
+  { id = "shots",  label = "Shots",  type = "text",     role = "stat" },
+  { id = "notes",  label = "Notes",  type = "text" },
+]
+
+[lists.edges]
+label = "Edges"
+itemLabel = "Edge"
+display = "cards"
+fields = [
+  { id = "name",   label = "Edge",   type = "text", role = "title" },
+  { id = "effect", label = "Effect", type = "longtext" },
+]
+
+[lists.hindrances]
+label = "Hindrances"
+itemLabel = "Hindrance"
+display = "table"
+fields = [
+  { id = "name",     label = "Hindrance", type = "text" },
+  { id = "severity", label = "Major/Minor", type = "text", options = ["Major", "Minor"] },
+  { id = "effect",   label = "Effect",    type = "longtext", optional = true },
+]
+
+[lists.powers]
+label = "Powers"
+itemLabel = "Power"
+display = "table"
+fields = [
+  { id = "name",     label = "Power",    type = "text" },
+  { id = "pp",       label = "PP",       type = "number" },
+  { id = "range",    label = "Range",    type = "text" },
+  { id = "duration", label = "Duration", type = "text" },
+  { id = "effect",   label = "Effect",   type = "longtext", optional = true },
+]
+
+[lists.gear]
+label = "Gear"
+itemLabel = "Item"
+display = "table"
+fields = [
+  { id = "name",   label = "Item",   type = "text" },
+  { id = "weight", label = "Wt.",    type = "number" },
+  { id = "armor",  label = "Armor",  type = "number", optional = true },
+  { id = "worn",   label = "Worn",   type = "bool",   optional = true },
+]
+
+# Evaluated per item with the item's fields as context. Referenced by sumOf().
+[lists.gear.itemFormulas]
+wornArmor = "if worn then armor else 0"
+
+[lists.gear.meter]
+label = "Load"
+value = "load"
+max = "loadLimit"
+overNote = "{loadOver} lb over your load limit: Agility and Strength rolls take an encumbrance penalty."
+note = "Load limit is 5 × Strength die, in pounds. Only worn armor adds to Toughness."
+
+# ---------- Layout ----------
+# Sections in order. `span` is "full" or "half" (two half sections share a row).
+# The first section is the header band.
+
+[[layout]]
+type = "header"
+fields = ["name", "concept", "rank", "ancestry", "arcane", "player"]
+badges = ["advances", "money"]
+
+[[layout]]
+type = "characteristics"
+label = "Attributes"
+display = "dials"
+span = "half"
+
+[[layout]]
+type = "trackers"
+label = "Condition"
+extra = ["pace", "parry", "parryBonus", "toughness", "toughBonus", "armor"]
+span = "half"
+
+[[layout]]
+type = "skills"
+columns = [["Agility", "Spirit"], ["Smarts"]]
+span = "full"
+
+[[layout]]
+type = "list"
+list = "weapons"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "edges"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "hindrances"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "gear"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "powers"
+span = "full"
+
+[[layout]]
+type = "notes"
+fields = ["background", "notes"]
+span = "full"

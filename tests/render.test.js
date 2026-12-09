@@ -33,3 +33,14 @@ test("private fields start hidden, and each eye reveals only its own section", (
   }
   assert.doesNotMatch(tag(hidden, /<input[^>]*data-field="name"[^>]*>/), /data-private/);
 });
+
+test("Deadlands renders die-type attributes and text dice", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
+  const r = renderSheet({ spec: dl, character: ch, shown: new Set() });
+  const out = r.header + r.body;
+  assert.match(out, /<select[^>]*data-char="vigor"[^>]*>.*?<option value="13" selected>d12\+1<\/option>/s);
+  assert.match(out, /class="die die-text"[^>]*title="d10">d10<\/i><i class="die die-text"[^>]*title="Wild die">d6<\/i>/);
+  assert.match(out, /aria-label="Shooting d10"/);
+  assert.doesNotMatch(out, /class="key">[^]*?die-text[^]*?<\/div><div class="skills"/);
+});

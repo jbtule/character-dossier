@@ -62,7 +62,7 @@ Syntax reminders (Filtrex 3):
 
 | Where | Context available |
 |---|---|
-| `derived.*.formula` | Every characteristic id and number field (unset = 0); every derived id computed so far; extra function `sumOf(listId, field)` |
+| `derived.*.formula` | Every characteristic id and number field (unset = 0); every skill id as its rank (unless the id is already taken); every derived id computed so far; extra function `sumOf(listId, field)` |
 | `skillRoll.*` | `characteristic` (the linked characteristic's value), `rank` |
 | `lists.*.itemFormulas.*` | The item's own fields (missing optional fields default to 0 / false) |
 | tracker `max`, meter `value`/`max` | Same as derived, plus all derived values |
@@ -80,6 +80,15 @@ A formula that fails shows “—” and is listed in a “Formula problems” p
 - ability = `max(characteristic, rank) - min(characteristic, rank)`
 
 Shown next to every skill, and next to any list field of type `skillRef` with `showRoll: true` (weapons).
+
+A die with a `text` value (e.g. `text = "d8"`) is drawn as a labelled chip instead of a colored shape, and is left out of the skills key. That's how die-type systems work without engine code: Deadlands (Savage Worlds) defines one die per step (`unskilled`, `d4` … `d12`) plus `wild`, and its `skillRoll` picks the step from the rank, so Shooting at rank 4 shows "d10 d6".
+
+### Die-type traits
+
+For games whose traits are die types rather than numbers:
+
+- `characteristicValues = [{ value, label }, …]` turns each characteristic dial into a picker. Formulas still see the number (Deadlands stores the die size, with 13 and 14 for d12+1 and d12+2).
+- `skillRankLabels = ["d4", "d6", …]` names the rank pips (tooltips and screen-reader labels).
 
 ## Widgets
 

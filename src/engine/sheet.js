@@ -88,7 +88,8 @@ export function derivedOrder(spec) {
 
 /**
  * Evaluate the whole sheet.
- * Formula context: every characteristic and every number field (unset = 0), then derived values in order.
+ * Formula context: every characteristic and every number field (unset = 0), every skill id as its rank
+ * (unless that id is already taken), then derived values in order.
  * derived[id] = { value, status: "ok" | "error", error? }
  */
 export function computeSheet(spec, character) {
@@ -99,6 +100,7 @@ export function computeSheet(spec, character) {
   const ctx = {};
   for (const [id, f] of Object.entries(spec.fields ?? {})) if (f.type === "number") ctx[id] = num(character[id]);
   for (const c of spec.characteristics ?? []) ctx[c.id] = num(character.characteristics?.[c.id]);
+  for (const s of spec.skills ?? []) if (!(s.id in ctx)) ctx[s.id] = num(character.skills?.[s.id]);
 
   const sumOf = (listId, field) => {
     if (!(listId in items)) throw new Error(`sumOf: no list "${listId}"`);

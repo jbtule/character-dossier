@@ -92,3 +92,34 @@ test("bad formulas are reported, not rendered as numbers", () => {
   assert.equal(sheet.derived.y.status, "error");
   assert.equal(sheet.errors.length, 2);
 });
+
+// ---------- Deadlands (Savage Worlds): die-type traits ----------
+
+const deadlands = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+const gunslinger = normalizeCharacter(deadlands, load("./fixtures/deadlands-character.json"));
+
+test("Deadlands: derived values use die sizes and skill ranks", () => {
+  const sheet = computeSheet(deadlands, gunslinger);
+  assert.deepEqual(sheet.errors, []);
+  assert.equal(value(sheet, "parry"), 6); // 2 + half of Fighting d8
+  assert.equal(value(sheet, "armor"), 1); // worn duster only
+  assert.equal(value(sheet, "toughness"), 9); // 2 + half of Vigor d12+1 (6) + armor 1
+  assert.equal(value(sheet, "load"), 35);
+  assert.equal(value(sheet, "loadLimit"), 30); // 5 × Strength d6
+  assert.equal(value(sheet, "loadOver"), 5);
+});
+
+test("Deadlands: a skill roll is one trait die plus the wild die", () => {
+  const roll = (id) => Object.entries(skillPool(deadlands, gunslinger, id)).filter(([, n]) => n).map(([d]) => d);
+  assert.deepEqual(roll("shooting"), ["d10", "wild"]);
+  assert.deepEqual(roll("persuasion"), ["d4", "wild"]);
+  assert.deepEqual(roll("stealth"), ["unskilled", "wild"]);
+});
+
+test("Deadlands: no fighting skill means Parry 2", () => {
+  const blank = blankCharacter(deadlands);
+  blank.characteristics.vigor = 6;
+  const sheet = computeSheet(deadlands, blank);
+  assert.equal(value(sheet, "parry"), 2);
+  assert.equal(value(sheet, "toughness"), 5);
+});

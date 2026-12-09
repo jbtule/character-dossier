@@ -11,7 +11,7 @@ Character files are user data, not part of the project. Keep your own in `local/
 | Path | What it is |
 |---|---|
 | `docs/DESIGN.md` | Architecture, spec format, formula rules, widgets, milestones |
-| `systems/<id>/system.toml` | System specs, written in TOML. Each one shows up in the system picker. Currently: Edge of the Empire |
+| `systems/<id>/system.toml` | System specs, written in TOML. Each one shows up in the system picker. Currently: Edge of the Empire, Deadlands: The Weird West |
 | `src/engine/` | Game-agnostic engine (formulas, derived values, dice pools). No DOM |
 | `src/` | Browser app: widgets, system picker, saving, import/export |
 | `tests/` | Engine tests; `tests/fixtures/sample-character.json` is a made-up character |

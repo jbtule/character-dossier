@@ -82,11 +82,18 @@ function statBox(ctx, id) {
 
 // ---------- dice ----------
 
+// A die with `text` (e.g. "d8") shows as a labelled chip; otherwise as a colored shape.
+function dieIcon(d, die) {
+  const style = `--die:${esc(d.color ?? "#888")}`;
+  if (d.text != null) return `<i class="die die-text" style="${style}" title="${esc(d.label ?? die)}">${esc(d.text)}</i>`;
+  return `<i class="die die-${esc(d.shape ?? "circle")}" style="${style}" title="${esc(d.label ?? die)}"></i>`;
+}
+
 function dice(ctx, pool) {
   const out = [];
   for (const [die, n] of Object.entries(pool ?? {})) {
     const d = ctx.spec.dice?.[die] ?? {};
-    for (let i = 0; i < n; i++) out.push(`<i class="die die-${esc(d.shape ?? "circle")}" style="--die:${esc(d.color ?? "#888")}" title="${esc(d.label ?? die)}"></i>`);
+    for (let i = 0; i < n; i++) out.push(dieIcon(d, die));
   }
   const total = Object.entries(pool ?? {}).map(([die, n]) => (n ? `${n} ${ctx.spec.dice?.[die]?.label ?? die}` : "")).filter(Boolean).join(", ");
   return `<span class="sr">${esc(total || "No dice")}</span>${out.join("")}`;
@@ -105,7 +112,15 @@ const WIDGETS = {
 
   characteristics(ctx, sec) {
     const list = ctx.spec.characteristics ?? [];
-    const inner = `<div class="chars" style="--n:${list.length}">${list.map((c) => `<div class="ch"><div class="dial"><input ${attrs({ "data-char": c.id, value: numStr(ctx.character.characteristics?.[c.id]), inputmode: "numeric", "aria-label": c.label })}></div><span>${esc(c.label)}</span></div>`).join("")}</div>`;
+    // `characteristicValues` turns the number input into a picker of labelled values (e.g. die types).
+    const values = ctx.spec.characteristicValues;
+    const control = (c) => {
+      const v = ctx.character.characteristics?.[c.id];
+      if (!values) return `<input ${attrs({ "data-char": c.id, value: numStr(v), inputmode: "numeric", "aria-label": c.label })}>`;
+      const opts = `<option value="">—</option>` + values.map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(v ?? "") ? "selected" : ""}>${esc(o.label)}</option>`).join("");
+      return `<select ${attrs({ "data-char": c.id, "aria-label": c.label })}>${opts}</select>`;
+    };
+    const inner = `<div class="chars" style="--n:${list.length}">${list.map((c) => `<div class="ch"><div class="dial">${control(c)}</div><span>${esc(c.label)}</span></div>`).join("")}</div>`;
     return panel(sec, inner, sec.label ?? "Characteristics");
   },
 
@@ -119,17 +134,18 @@ const WIDGETS = {
     const { spec, character } = ctx;
     const max = spec.skillMaxRank ?? 5;
     const abbr = Object.fromEntries((spec.characteristics ?? []).map((c) => [c.id, c.abbr ?? c.label]));
+    const rankLabel = (n) => spec.skillRankLabels?.[n - 1] ?? `rank ${n}`;
     const row = (s) => {
       const r = character.skills?.[s.id] ?? 0;
       const car = sec.careerSkills ? `<input type="checkbox" class="car" ${attrs({ "data-career": s.id, checked: isCareerSkill(character, s.id), "aria-label": `${s.label} is a career skill` })}>` : "<span></span>";
       return `<div class="sk">${car}
         <span class="nm">${esc(s.label)}<em>${esc(abbr[s.characteristic] ?? "")}</em></span>
-        <span class="pips">${Array.from({ length: max }, (_, i) => `<button ${attrs({ "data-rank": s.id, "data-r": i + 1, class: i < r ? "on" : null, "aria-label": `${s.label} rank ${i + 1}`, "aria-pressed": String(i < r) })}></button>`).join("")}</span>
+        <span class="pips">${Array.from({ length: max }, (_, i) => `<button ${attrs({ "data-rank": s.id, "data-r": i + 1, class: i < r ? "on" : null, "aria-label": `${s.label} ${rankLabel(i + 1)}`, title: spec.skillRankLabels ? rankLabel(i + 1) : null, "aria-pressed": String(i < r) })}></button>`).join("")}</span>
         <span class="pool" data-out="pool:${esc(s.id)}">${OUTPUTS.pool(ctx, s.id)}</span></div>`;
     };
     const groupHtml = (g) => `<div class="grp">${esc(g)}</div>` + (spec.skills ?? []).filter((s) => s.group === g).map(row).join("");
     const columns = sec.columns ?? [spec.skillGroups ?? []];
-    const usedDice = Object.keys(spec.skillRoll ?? {});
+    const usedDice = Object.keys(spec.skillRoll ?? {}).filter((d) => spec.dice?.[d]?.text == null && !spec.dice?.[d]?.hideInKey);
     const key = `<div class="key">${sec.careerSkills ? '<span><input type="checkbox" class="car" checked disabled aria-hidden="true">career skill</span>' : ""}${usedDice.map((d) => `<span>${dice(ctx, { [d]: 1 }).replace(/<span class="sr">.*?<\/span>/, "")}${esc(spec.dice?.[d]?.label ?? d)}</span>`).join("")}</div>`;
     const inner = `<div class="head"><h2>${esc(sec.label ?? "Skills")}</h2>${key}</div><div class="skills" style="--cols:${columns.length}">${columns.map((col) => `<div>${col.map(groupHtml).join("")}</div>`).join("")}</div>`;
     return panel(sec, inner);

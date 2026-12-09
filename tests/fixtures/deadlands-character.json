@@ -1,0 +1,17 @@
+{
+  "system": "deadlands",
+  "name": "Example Gunslinger",
+  "concept": "Gunslinger",
+  "rank": "Novice",
+  "pace": 6,
+  "characteristics": { "agility": 8, "smarts": 6, "spirit": 6, "strength": 6, "vigor": 13 },
+  "skills": { "athletics": 2, "fighting": 3, "shooting": 4, "notice": 2, "persuasion": 1 },
+  "trackers": { "wounds": 1, "fatigue": 0, "bennies": 3 },
+  "lists": {
+    "weapons": [{ "name": "Colt Peacemaker", "skill": "shooting", "damage": "2d6+1", "range": "12/24/48", "ap": 1, "rof": 1, "shots": "6" }],
+    "gear": [
+      { "name": "Leather duster", "weight": 10, "armor": 1, "worn": true },
+      { "name": "Saddlebags", "weight": 25 }
+    ]
+  }
+}
