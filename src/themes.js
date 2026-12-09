@@ -19,7 +19,7 @@ export const THEMES = {
     },
     lead: { light: "#8a2b1d", dark: "#e0946f" },
     fill: { light: "#8a2b1d", dark: "#5e1d13" }, // header band; darker than the text accent in dark mode
-    fonts: "https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rye&display=swap",
+    fonts: "https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Rye&display=swap",
   },
 };
 

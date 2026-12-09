@@ -3,8 +3,8 @@
 /* Themes. A spec picks one by name (theme = "frontier"); src/themes.js mirrors the surface and
    highlight colors for the contrast math, and a test keeps the two in sync. */
 :root{color-scheme:light dark;--bg:light-dark(#efe6d2,#16191b);--panel:light-dark(#fffaf0,#1f2427);--ink:light-dark(#1b1915,#ece6d8);--mute:light-dark(#6b6457,#9c978c);--line:light-dark(#d6c9ab,#353c40);--lead:light-dark(#0e6a80,#47b3cc);--lead2:light-dark(#d9eef2,#173740);--accent:#e9b81d;--red:light-dark(#b3321f,#e6765f);--chrome:light-dark(#1b1915,#0d0f10);--lead-fill:var(--lead);--on-lead:light-dark(#ffffff,#1b1915);--font-display:"Chakra Petch",Inter,sans-serif;--font-ui:"Chakra Petch",Inter,sans-serif;--font-body:Inter,system-ui,sans-serif}
-/* Frontier: aged paper, sepia ink, oxblood. Wood-type headlines, typewriter labels. */
-:root[data-theme=frontier]{--bg:light-dark(#e6d8b8,#17120d);--panel:light-dark(#f5ecd6,#231b13);--ink:light-dark(#2b1d12,#ecdfc6);--mute:light-dark(#6f5a42,#a8957a);--line:light-dark(#c9b48a,#43362a);--lead:light-dark(#8a2b1d,#e0946f);--lead2:light-dark(#efd9c6,#3b2219);--accent:#b8862b;--red:light-dark(#a3261a,#ef7f66);--chrome:light-dark(#2b1d12,#0e0a07);--lead-fill:light-dark(#8a2b1d,#5e1d13);--on-lead:light-dark(#ffffff,#ffffff);--font-display:Rye,Georgia,serif;--font-ui:"Courier Prime","Courier New",monospace;--font-body:"Courier Prime","Courier New",monospace}
+/* Frontier: aged paper, sepia ink, oxblood. Wood-type headlines, typewriter labels and numbers, 19th-century serif text. */
+:root[data-theme=frontier]{--bg:light-dark(#e6d8b8,#17120d);--panel:light-dark(#f5ecd6,#231b13);--ink:light-dark(#2b1d12,#ecdfc6);--mute:light-dark(#6f5a42,#a8957a);--line:light-dark(#c9b48a,#43362a);--lead:light-dark(#8a2b1d,#e0946f);--lead2:light-dark(#efd9c6,#3b2219);--accent:#b8862b;--red:light-dark(#a3261a,#ef7f66);--chrome:light-dark(#2b1d12,#0e0a07);--lead-fill:light-dark(#8a2b1d,#5e1d13);--on-lead:light-dark(#ffffff,#ffffff);--font-display:Rye,Georgia,serif;--font-ui:"Courier Prime","Courier New",monospace;--font-body:"Old Standard TT",Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
@@ -77,7 +77,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .chars{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:8px}
 .ch{text-align:center}
 .dial{width:100%;max-width:92px;aspect-ratio:1;margin:0 auto 6px;border-radius:50%;border:5px solid var(--lead);display:grid;place-items:center;background:var(--lead2)}
-.dial select{width:100%;padding:0;margin:0;border:0;background:transparent;color:inherit;text-align:center;text-align-last:center;font:700 clamp(18px,2.8vw,28px) var(--font-ui);letter-spacing:-.04em;-webkit-appearance:none;appearance:none;cursor:pointer}
+.dial select{width:100%;padding:0;margin:0;border:0;background:transparent;color:inherit;text-align:center;text-align-last:center;font:700 clamp(20px,5.6vw,28px) var(--font-ui);letter-spacing:-.04em;-webkit-appearance:none;appearance:none;cursor:pointer}
 .dial input{width:100%;padding:0;margin:0;border:0;background:transparent;text-align:center;font:700 clamp(26px,4vw,38px) var(--font-ui);-webkit-appearance:none;appearance:none}
 .ch span{font-size:13px;color:var(--mute)}
 
@@ -143,12 +143,14 @@ textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:tr
 .big{min-height:110px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
-th{font:600 13px var(--font-body);color:var(--mute);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+th{font:600 13px var(--font-body);color:var(--mute);text-align:left;padding:4px;border-bottom:1px solid var(--line)}
 td{padding:2px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr.sub td{padding-top:0}
 tr.has-sub td{border-bottom:0}
 td input{width:100%;border:0;background:transparent;padding:6px 2px}
-td input.num{text-align:right;width:3.5em}
+td input.num{text-align:right;width:2.6em}
+/* Number, checkbox and remove columns shrink to fit, leaving the width to text columns */
+td:has(>input.num),td:has(>input[type=checkbox]),td:has(>.del){width:1%;white-space:nowrap}
 td input[type=checkbox]{width:18px;height:18px;accent-color:var(--lead)}
 td textarea{min-height:2.4em;field-sizing:content;font-size:14px;padding:6px 8px}
 .del{border:0;background:transparent;color:var(--mute);cursor:pointer;min-width:36px;min-height:36px;font-size:18px}

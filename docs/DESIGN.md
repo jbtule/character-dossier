@@ -129,7 +129,7 @@ A spec picks a sheet theme by name: `theme = "frontier"`. Missing or unknown nam
 | Theme | Feel | Used by |
 |---|---|---|
 | `default` | sand and teal, Chakra Petch and Inter | Edge of the Empire |
-| `frontier` | aged paper, sepia ink, oxblood; Rye headlines, Courier Prime text | Deadlands |
+| `frontier` | aged paper, sepia ink, oxblood; Rye headlines, Courier Prime labels and numbers, Old Standard TT text | Deadlands |
 
 A theme is a set of tokens under `:root[data-theme=<id>]` in `styles.css`: surface colors (`--bg`, `--panel`, `--ink`, `--mute`, `--line`), the highlight (`--lead`, `--lead2`, `--lead-fill` for the header band, `--on-lead` for text on it), `--red`, `--chrome`, and fonts (`--font-display` for headings, `--font-ui` for labels and numbers, `--font-body`). Layout CSS is shared, so every theme gets the same tested layout. Specs can't carry their own CSS: shared specs shouldn't be able to hide parts of the sheet or load outside resources.
 
