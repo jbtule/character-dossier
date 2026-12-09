@@ -172,7 +172,7 @@ const WIDGETS = {
   },
 };
 
-function itemInput(ctx, listId, i, f, item, extra = {}) {
+function itemInput(ctx, listId, i, f, item, { wrap = false, ...extra } = {}) {
   const v = item[f.id];
   const base = { "data-list": listId, "data-i": i, "data-f": f.id, "aria-label": `${f.label} ${i + 1}`, ...extra, ...privacy(ctx, (f.private || ctx.spec.lists[listId].private) && listKey(listId)) };
   if (f.type === "bool") return `<input type="checkbox" ${attrs({ ...base, checked: !!v })}>`;
@@ -181,6 +181,8 @@ function itemInput(ctx, listId, i, f, item, extra = {}) {
     const opts = ctx.spec.skills ?? [];
     return `<select ${attrs(base)}><option value="">Skill…</option>${opts.map((s) => `<option value="${esc(s.id)}" ${s.id === v ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>`;
   }
+  // A one-line textarea, so long text wraps onto more lines instead of being cut off.
+  if (wrap && f.type === "text" && !f.options) return `<textarea rows="1" class="wrap" ${attrs(base)}>${esc(v)}</textarea>`;
   const list = f.options ? `opt-${listId}-${f.id}` : null;
   return `<input ${attrs({ ...base, value: f.type === "number" ? numStr(v) : (v ?? ""), inputmode: f.type === "number" ? "numeric" : null, list })}>`;
 }
@@ -216,7 +218,7 @@ function table(ctx, listId, def, items) {
   const subs = (def.fields ?? []).filter((f) => f.type === "longtext");
   if (!items.length) return `<p class="empty">None yet.</p>${datalists(listId, def)}`;
   const rows = items.map((item, i) => {
-    const main = `<tr class="${subs.length ? "has-sub" : ""}">${cols.map((f) => `<td>${itemInput(ctx, listId, i, f, item, { class: f.type === "number" ? "num" : null })}</td>`).join("")}<td><button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove row ${i + 1}` })}>×</button></td></tr>`;
+    const main = `<tr class="${subs.length ? "has-sub" : ""}">${cols.map((f) => `<td>${itemInput(ctx, listId, i, f, item, { class: f.type === "number" ? "num" : null, wrap: true })}</td>`).join("")}<td><button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove row ${i + 1}` })}>×</button></td></tr>`;
     const sub = subs.map((f) => `<tr class="sub"><td colspan="${cols.length + 1}">${itemInput(ctx, listId, i, f, item)}</td></tr>`).join("");
     return main + sub;
   }).join("");

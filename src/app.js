@@ -79,6 +79,7 @@ function render() {
   body.innerHTML = b;
   document.title = `${state.ctx.character.name || "New character"} · Character Dossier`;
   restoreFocus(focus);
+  fitAll();
 }
 
 function renderToolbar() {
@@ -157,6 +158,11 @@ function onInput(e) {
     if (t.checked) ch.careerSkills.push(d.career);
   } else if ("list" in d) {
     const f = ctx.spec.lists[d.list].fields.find((x) => x.id === d.f);
+    if (t.matches("textarea.wrap")) {
+      // One-line text that wraps: no line breaks (pasted ones become spaces).
+      if (t.value.includes("\n")) t.value = t.value.replace(/\s*\n\s*/g, " ");
+      fitHeight(t);
+    }
     const item = ch.lists[d.list][+d.i];
     item[d.f] = f.type === "bool" ? t.checked : f.type === "number" ? parseNum(t.value) : t.value;
     structural = f.type === "skillRef";
@@ -165,6 +171,15 @@ function onInput(e) {
   if (structural) render();
   else refreshOutputs(ctx, document.body);
 }
+
+// Wrapping one-line fields grow to fit their text. Browsers with CSS field-sizing do this themselves.
+const autoSize = !CSS.supports?.("field-sizing", "content");
+function fitHeight(el) {
+  if (!autoSize) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
+const fitAll = () => document.querySelectorAll("textarea.wrap").forEach(fitHeight);
 
 function onClick(e) {
   const b = e.target.closest("button");
@@ -245,6 +260,8 @@ async function importFile(file) {
 function wire() {
   document.addEventListener("input", onInput);
   document.addEventListener("click", onClick);
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });
+  addEventListener("resize", fitAll);
   $("#characters").addEventListener("change", (e) => openCharacter(e.target.value));
   $("#new").addEventListener("click", () => showPicker({ cancellable: true }));
   $("#export").addEventListener("click", exportCharacter);

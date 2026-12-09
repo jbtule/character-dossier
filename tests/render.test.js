@@ -28,7 +28,7 @@ test("private fields start hidden, and each eye reveals only its own section", (
     assert.match(tag(hidden, re), /\binert\b/);
   }
   if (character.lists.obligations.length) {
-    assert.match(tag(hidden, /<input[^>]*data-list="obligations"[^>]*data-f="type"[^>]*>/), /\binert\b/);
+    assert.match(tag(hidden, /<(?:input|textarea)[^>]*data-list="obligations"[^>]*data-f="type"[^>]*>/), /\binert\b/);
     assert.doesNotMatch(tag(hidden, /<input[^>]*data-list="obligations"[^>]*data-f="magnitude"[^>]*>/), /data-private/);
   }
   assert.doesNotMatch(tag(hidden, /<input[^>]*data-field="name"[^>]*>/), /data-private/);
@@ -43,4 +43,14 @@ test("Deadlands renders die-type attributes and text dice", () => {
   assert.match(out, /class="die die-text"[^>]*title="d10">d10<\/i><i class="die die-text"[^>]*title="Wild die">d6<\/i>/);
   assert.match(out, /aria-label="Shooting d10"/);
   assert.doesNotMatch(out, /class="key">[^]*?die-text[^]*?<\/div><div class="skills"/);
+});
+
+test("free-text table cells wrap; cells with suggestions stay inputs", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
+  const r = renderSheet({ spec: dl, character: ch, shown: new Set() });
+  const out = r.header + r.body;
+  assert.match(out, /<textarea rows="1" class="wrap"[^>]*data-list="advances"[^>]*data-f="detail"[^>]*>Shooting d8/);
+  assert.match(out, /<input[^>]*data-list="advances"[^>]*data-f="kind"[^>]*list="opt-advances-kind"/);
+  assert.match(out, /<input[^>]*data-list="gear"[^>]*data-f="weight"[^>]*class="num"/);
 });
