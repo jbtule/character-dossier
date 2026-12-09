@@ -141,14 +141,18 @@ th{font:600 13px var(--font-body);color:var(--mute);text-align:left;padding:4px;
 td{padding:2px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr.sub td{padding-top:0}
 tr.has-sub td{border-bottom:0}
-td input{width:100%;border:0;background:transparent;padding:6px 2px}
-td input.num{text-align:right;width:2.6em}
+td input{width:100%;border:0;background:transparent;padding:6px 6px}
+td input.num{text-align:right;width:3em}
 /* Number, checkbox and remove columns shrink to fit, leaving the width to text columns */
 td:has(>input.num),td:has(>input[type=checkbox]),td:has(>.del){width:1%;white-space:nowrap}
 td input[type=checkbox]{width:18px;height:18px;accent-color:var(--lead)}
 /* One-line text that wraps (textarea.wrap): grows with its content, never shows a scrollbar or resize handle */
 textarea.wrap{display:block;min-height:0;resize:none;overflow:hidden;field-sizing:content;line-height:1.3;color:inherit;border-radius:0}
-td textarea.wrap{width:100%;border:0;background:transparent;padding:6px 2px;font:inherit;font-size:16px;line-height:1.35}
+td textarea.wrap{width:100%;border:0;background:transparent;padding:6px 6px;font:inherit;font-size:16px;line-height:1.35}
+/* Table fields: a faint fill marks every cell as editable, even when empty; stronger on hover, outlined while typing */
+td :is(input:not([type=checkbox]),textarea.wrap,select){background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:5px}
+td :is(input:not([type=checkbox]),textarea.wrap,select):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+td :is(input:not([type=checkbox]),textarea.wrap,select):focus{background:var(--panel);outline:2px solid var(--lead);outline-offset:-1px}
 textarea.wrap.tn{line-height:1.25}
 td textarea{min-height:2.4em;field-sizing:content;font-size:14px;padding:6px 8px}
 .del{border:0;background:transparent;color:var(--mute);cursor:pointer;min-width:36px;min-height:36px;font-size:18px}
@@ -240,6 +244,7 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
   .panel:has(.skills){break-inside:auto}
   .sk{break-inside:avoid}
   input,textarea,select{border-color:var(--line)!important}
+  td :is(input,textarea.wrap,select){background:none!important}
   textarea{overflow:visible;resize:none}
   /* Printed from the browser menu (no choice made): hidden sections stay out of the printout */
   html:not([data-print]) [data-private][inert]{visibility:hidden}
