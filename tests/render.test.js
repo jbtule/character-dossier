@@ -50,7 +50,7 @@ test("free-text table cells wrap; cells with suggestions stay inputs", () => {
   const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
   const r = renderSheet({ spec: dl, character: ch, shown: new Set() });
   const out = r.header + r.body;
-  assert.match(out, /<textarea rows="1" class="wrap"[^>]*data-list="advances"[^>]*data-f="detail"[^>]*>Shooting d8/);
+  assert.match(out, /<textarea rows="1"[^>]*data-list="advances"[^>]*data-f="detail"[^>]*class="wrap"[^>]*>Shooting d8/);
   assert.match(out, /<input[^>]*data-list="advances"[^>]*data-f="kind"[^>]*list="opt-advances-kind"/);
   assert.match(out, /<input[^>]*data-list="gear"[^>]*data-f="weight"[^>]*class="num"/);
 });
@@ -60,4 +60,16 @@ test("privateSections lists private fields and lists in layout order", async () 
   const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
   assert.deepEqual(privateSections(dl), ["Background", "Notes"]);
   assert.deepEqual(privateSections(spec), ["Obligations", "Motivation", "Notes"]);
+});
+
+test("header fields, card titles and card lines wrap; suggestion cells get room", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
+  const r = renderSheet({ spec: dl, character: ch, shown: new Set() });
+  const out = r.header + r.body;
+  assert.match(r.header, /<textarea rows="1"[^>]*data-field="concept"[^>]*class="wrap"[^>]*>Gunslinger<\/textarea>/);
+  assert.match(r.header, /<input[^>]*data-field="name"/); // the big name stays one line
+  assert.match(out, /<textarea rows="1"[^>]*data-list="weapons"[^>]*data-f="name"[^>]*class="wrap tn"/);
+  assert.match(out, /<textarea rows="1"[^>]*data-list="weapons"[^>]*data-f="notes"[^>]*class="wrap"/);
+  assert.match(out, /<input[^>]*data-list="advances"[^>]*data-f="kind"[^>]*style="min-width:[\d.]+ch"/);
 });

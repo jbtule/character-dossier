@@ -76,10 +76,14 @@ function fieldLabel(ctx, id) {
   return ctx.spec.fields?.[id]?.private ? `<div class="lbl">${l}${eye(ctx, fieldKey(id), label(ctx, id))}</div>` : l;
 }
 
-function fieldInput(ctx, fieldId, extra = {}) {
+// A one-line textarea: text that wraps onto more lines instead of being cut off (app.js keeps it one line).
+const wrapBox = (a, value) => `<textarea rows="1" ${attrs({ ...a, class: ["wrap", a.class].filter(Boolean).join(" ") })}>${esc(value)}</textarea>`;
+
+function fieldInput(ctx, fieldId, { wrap = false, ...extra } = {}) {
   const f = ctx.spec.fields?.[fieldId] ?? { type: "text", label: fieldId };
   const v = ctx.character[fieldId];
   extra = { ...extra, ...privacy(ctx, f.private && fieldKey(fieldId)) };
+  if (wrap && f.type === "text") return wrapBox({ "data-field": fieldId, id: `f-${fieldId}`, ...extra }, v);
   if (f.type === "longtext") return `<textarea ${attrs({ "data-field": fieldId, id: `f-${fieldId}`, ...extra })}>${esc(v)}</textarea>`;
   return `<input ${attrs({ "data-field": fieldId, id: `f-${fieldId}`, value: f.type === "number" ? numStr(v) : (v ?? ""), inputmode: f.type === "number" ? "numeric" : null, ...extra })}>`;
 }
@@ -117,7 +121,7 @@ const WIDGETS = {
   header(ctx, sec) {
     const [nameId, ...rest] = sec.fields ?? [];
     const name = nameId ? `<h1>${fieldInput(ctx, nameId, { placeholder: label(ctx, nameId), "aria-label": label(ctx, nameId), autocomplete: "off" })}</h1>` : "";
-    const ids = rest.map((id) => `<span>${fieldLabel(ctx, id)}${fieldInput(ctx, id)}</span>`).join("");
+    const ids = rest.map((id) => `<span>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { wrap: true })}</span>`).join("");
     const badges = (sec.badges ?? []).map((id) => statBox(ctx, id)).join("");
     return `<div>${name}<div class="ids">${ids}</div></div><div class="xp">${badges}</div>`;
   },
@@ -194,7 +198,7 @@ function itemInput(ctx, listId, i, f, item, { wrap = false, ...extra } = {}) {
     return `<select ${attrs(base)}><option value="">Skill…</option>${opts.map((s) => `<option value="${esc(s.id)}" ${s.id === v ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>`;
   }
   // A one-line textarea, so long text wraps onto more lines instead of being cut off.
-  if (wrap && f.type === "text" && !f.options) return `<textarea rows="1" class="wrap" ${attrs(base)}>${esc(v)}</textarea>`;
+  if (wrap && f.type === "text" && !f.options) return wrapBox(base, v);
   const list = f.options ? `opt-${listId}-${f.id}` : null;
   return `<input ${attrs({ ...base, value: f.type === "number" ? numStr(v) : (v ?? ""), inputmode: f.type === "number" ? "numeric" : null, list })}>`;
 }
@@ -211,11 +215,11 @@ function cards(ctx, listId, def, items) {
     const badges = fields.filter((f) => f.role === "badge");
     const stats = fields.filter((f) => f.role === "stat");
     const rest = fields.filter((f) => !f.role);
-    const head = `<div class="th">${title ? itemInput(ctx, listId, i, title, item, { class: "tn", placeholder: title.label }) : ""}${badges.map((f) => `<label>${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { class: "num" })}</label>`).join("")}<button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove ${item[title?.id] || `${title?.label ?? "item"} ${i + 1}`}` })}>×</button></div>`;
+    const head = `<div class="th">${title ? itemInput(ctx, listId, i, title, item, { class: "tn", placeholder: title.label, wrap: true }) : ""}${badges.map((f) => `<label>${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { class: "num" })}</label>`).join("")}<button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove ${item[title?.id] || `${title?.label ?? "item"} ${i + 1}`}` })}>×</button></div>`;
     const restHtml = rest.map((f) => {
       if (f.type === "longtext") return itemInput(ctx, listId, i, f, item);
       const roll = f.type === "skillRef" && f.showRoll ? `<span class="pool" data-out="itemPool:${esc(listId)}:${i}:${esc(f.id)}">${OUTPUTS.itemPool(ctx, listId, i, f.id)}</span>` : "";
-      return `<div class="row">${esc(f.label)} ${itemInput(ctx, listId, i, f, item)}${roll}</div>`;
+      return `<div class="row">${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { wrap: true })}${roll}</div>`;
     });
     // Keep the skill/roll row right under the title, like the reference sheet.
     const firstRef = rest.findIndex((f) => f.type === "skillRef");
@@ -225,12 +229,15 @@ function cards(ctx, listId, def, items) {
   }).join("")}</div>${datalists(listId, def)}`;
 }
 
+// Cells with suggestions stay inputs (for the dropdown), so give them room for the longest suggestion.
+const suggestWidth = (f) => (f.options?.length ? `min-width:${Math.min(20, Math.max(...f.options.map((o) => String(o).length)))}ch` : null);
+
 function table(ctx, listId, def, items) {
   const cols = (def.fields ?? []).filter((f) => f.type !== "longtext");
   const subs = (def.fields ?? []).filter((f) => f.type === "longtext");
   if (!items.length) return `<p class="empty">None yet.</p>${datalists(listId, def)}`;
   const rows = items.map((item, i) => {
-    const main = `<tr class="${subs.length ? "has-sub" : ""}">${cols.map((f) => `<td>${itemInput(ctx, listId, i, f, item, { class: f.type === "number" ? "num" : null, wrap: true })}</td>`).join("")}<td><button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove row ${i + 1}` })}>×</button></td></tr>`;
+    const main = `<tr class="${subs.length ? "has-sub" : ""}">${cols.map((f) => `<td>${itemInput(ctx, listId, i, f, item, { class: f.type === "number" ? "num" : null, wrap: true, style: suggestWidth(f) })}</td>`).join("")}<td><button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove row ${i + 1}` })}>×</button></td></tr>`;
     const sub = subs.map((f) => `<tr class="sub"><td colspan="${cols.length + 1}">${itemInput(ctx, listId, i, f, item)}</td></tr>`).join("");
     return main + sub;
   }).join("");

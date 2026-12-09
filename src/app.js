@@ -148,6 +148,11 @@ function onInput(e) {
   const ch = ctx.character;
   const d = t.dataset;
   let structural = false;
+  if (t.matches("textarea.wrap")) {
+    // One-line text that wraps: no line breaks (pasted ones become spaces).
+    if (t.value.includes("\n")) t.value = t.value.replace(/\s*\n\s*/g, " ");
+    fitHeight(t);
+  }
   if ("field" in d) {
     const f = ctx.spec.fields?.[d.field];
     ch[d.field] = f?.type === "number" ? parseNum(t.value) : t.value;
@@ -159,11 +164,6 @@ function onInput(e) {
     if (t.checked) ch.careerSkills.push(d.career);
   } else if ("list" in d) {
     const f = ctx.spec.lists[d.list].fields.find((x) => x.id === d.f);
-    if (t.matches("textarea.wrap")) {
-      // One-line text that wraps: no line breaks (pasted ones become spaces).
-      if (t.value.includes("\n")) t.value = t.value.replace(/\s*\n\s*/g, " ");
-      fitHeight(t);
-    }
     const item = ch.lists[d.list][+d.i];
     item[d.f] = f.type === "bool" ? t.checked : f.type === "number" ? parseNum(t.value) : t.value;
     structural = f.type === "skillRef";
