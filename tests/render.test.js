@@ -54,3 +54,10 @@ test("free-text table cells wrap; cells with suggestions stay inputs", () => {
   assert.match(out, /<input[^>]*data-list="advances"[^>]*data-f="kind"[^>]*list="opt-advances-kind"/);
   assert.match(out, /<input[^>]*data-list="gear"[^>]*data-f="weight"[^>]*class="num"/);
 });
+
+test("privateSections lists private fields and lists in layout order", async () => {
+  const { privateSections } = await import("../src/render.js");
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  assert.deepEqual(privateSections(dl), ["Background", "Notes"]);
+  assert.deepEqual(privateSections(spec), ["Obligations", "Motivation", "Notes"]);
+});

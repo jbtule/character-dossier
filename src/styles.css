@@ -52,6 +52,10 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .top{background:var(--lead-fill);color:var(--on-lead)}
 .top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
 .top h1 input{background:transparent;border:0;color:inherit;font:inherit;width:100%;padding:0}
+.xp{align-items:center}
+.print-btn{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid color-mix(in srgb,var(--on-lead) 35%,transparent);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+.print-btn:hover,.print-btn:focus-visible{background:color-mix(in srgb,var(--on-lead) 15%,transparent)}
+.print-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .top h1 input::placeholder{color:color-mix(in srgb,var(--on-lead) 55%,transparent)}
 .ids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 24px;margin-top:14px;max-width:820px}
 .ids>span{display:flex;flex-direction:column}
@@ -181,6 +185,8 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .badge:hover span:last-child{text-decoration:underline}
 
 /* System picker */
+dialog h2{font-family:"Chakra Petch",Inter,sans-serif}
+dialog .btn{font-family:Inter,system-ui,sans-serif}
 dialog{font-family:Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:20px;width:min(560px,calc(100vw - 32px))}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .systems{display:grid;gap:10px;margin:14px 0}
@@ -196,8 +202,43 @@ footer .badge{margin:0 auto}
 footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
 .dlg-actions .btn{font-size:14px;padding:0 14px}
+.dlg-actions{flex-wrap:wrap}
+.btn.primary{background:var(--lead-fill);color:var(--on-lead);border-color:var(--lead-fill)}
+
 .error{color:var(--red);font-size:14px}
 
 @media(max-width:900px){.grid,.skills{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.brand{flex-basis:100%}.tools{flex:1 1 100%}.tools select{max-width:none}.stats{gap:6px}.stats label{padding:6px 8px}.th .tn{flex:1 1 calc(100% - 50px);order:0}.th .del{order:1}.th label{order:2}.th label:first-of-type{margin-left:0}.top .wrap{grid-template-columns:minmax(0,1fr)}.xp>div{flex:1 1 0;padding:8px 6px}.xp input,.xp output{width:100%}.sk{grid-template-columns:22px minmax(0,1fr) auto}.sk .nm{grid-column:2/-1}.sk .pips{grid-column:2}.sk .pool{grid-column:3}.chars{grid-template-columns:repeat(3,minmax(0,1fr))}.g{grid-template-columns:4.6em minmax(0,1fr)}.g .ctl{grid-column:1/-1;justify-content:flex-end}table{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- Print ----------
+   Light mode on white paper; app controls hidden; panels kept whole. html[data-print] is set by the
+   Print button: "all" includes private sections, "public" leaves them out. */
+@media print{
+  @page{margin:10mm}
+  :root,:root[data-theme]{color-scheme:light;--bg:#fff;--panel:#fff}
+  html{zoom:.8}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
+  body{background:#fff}
+  .appbar,#message,.add,.del,.eye,.print-btn,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  /* Keep the two-column sheet on paper (the narrow-screen rules would stack everything) */
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .skills{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
+  .top .wrap{grid-template-columns:minmax(0,1fr) auto}
+  .band{padding:12px 0}
+  .top{padding:16px 20px;border-radius:10px}
+  .grid{gap:12px}
+  .panel{break-inside:avoid;padding:12px 14px}
+  .panel:has(.skills){break-inside:auto}
+  .sk{break-inside:avoid}
+  input,textarea,select{border-color:var(--line)!important}
+  textarea{overflow:visible;resize:none}
+  /* Printed from the browser menu (no choice made): hidden sections stay out of the printout */
+  html:not([data-print]) [data-private][inert]{visibility:hidden}
+  html[data-print=all] [data-private]{filter:none;opacity:1;visibility:visible}
+  html[data-print=public] [data-private]{visibility:hidden}
+  .dial select{font-size:19px}
+  html[data-print=public] .lbl label::after,html:not([data-print]) div:has(>[data-private][inert])>.lbl label::after{content:" (private, not printed)";font-weight:400;color:var(--mute)}
+  html[data-print=public] h2:has(.eye)::after{content:"some details not printed";font:400 12px var(--font-body);color:var(--mute);margin-left:auto}
+  footer{margin-top:8px}
+}

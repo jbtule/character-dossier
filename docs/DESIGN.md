@@ -118,6 +118,12 @@ Stored on the character as `careerSkills: ["computers", …]`, ticked by the pla
 
 Edits are saved to `localStorage` (several characters, any system), with Export / Import JSON buttons so a character file can be downloaded and shared. Imported files are filled out with any fields the spec defines that the file lacks. Never mutate the spec at runtime.
 
+## Printing
+
+The print button (next to the header's stat boxes) asks whether to include the sheet's private sections, so one character can print as a GM copy or a player copy without changing which sections are revealed on screen. The choice is passed to CSS as `html[data-print=all|public]`; left-out fields keep their place and their label says "(private, not printed)". Printing from the browser's own menu, with no choice made, leaves out whatever is hidden on screen.
+
+The print stylesheet (last in `styles.css`) forces light mode on white, keeps the two-column layout and the theme's fonts and colors, hides app controls (toolbar, add/remove, eyes, tracker buttons, footer badge), keeps panels whole except the long skills list, and grows text areas to their full content. A typical Deadlands sheet fits on two Letter pages.
+
 ## Look and feel
 
 The default theme matches the hand-built reference sheet kept in `local/`: sand background, teal header, Chakra Petch for headings and numbers, Inter for text, card-style talents and weapons. Every theme has light and dark modes.

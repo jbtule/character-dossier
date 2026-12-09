@@ -1,6 +1,6 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
 import { blankCharacter, blankItem, normalizeCharacter } from "./engine/sheet.js";
-import { renderSheet, refreshOutputs, esc } from "./render.js";
+import { renderSheet, refreshOutputs, esc, privateSections } from "./render.js";
 import * as store from "./storage.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
@@ -76,6 +76,8 @@ function render() {
   state.ctx.shown = state.shown;
   const { header: h, body: b } = renderSheet(state.ctx);
   header.innerHTML = h;
+  // The print button sits with the header's stat boxes (or at the end of the header if there are none).
+  (header.querySelector(".xp") ?? header).insertAdjacentHTML("beforeend", PRINT_BUTTON);
   body.innerHTML = b;
   document.title = `${state.ctx.character.name || "New character"} · Character Dossier`;
   restoreFocus(focus);
@@ -215,6 +217,41 @@ function onClick(e) {
   }
 }
 
+// ---------- printing ----------
+// Print asks whether to include private sections (a GM copy) or leave them out (a player copy),
+// without changing which sections are revealed on screen. styles.css has the print layout.
+
+const PRINT_BUTTON = '<button class="print-btn" id="print" aria-label="Print this sheet" title="Print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg></button>';
+
+function printSheet(mode) {
+  const root = document.documentElement;
+  root.dataset.print = mode;
+  // Let long notes print at full length.
+  const sized = [...document.querySelectorAll("#body textarea, #header textarea")].map((t) => {
+    const before = t.style.height;
+    t.style.height = "auto";
+    t.style.height = `${t.scrollHeight + 2}px`;
+    return () => { t.style.height = before; };
+  });
+  const done = () => { delete root.dataset.print; sized.forEach((undo) => undo()); fitAll(); };
+  addEventListener("afterprint", done, { once: true });
+  print();
+}
+
+function askPrint() {
+  if (!state.ctx) return;
+  const names = privateSections(state.ctx.spec);
+  if (!names.length) return printSheet("all");
+  $("#print-private").textContent = `Private: ${names.join(", ")}.`;
+  $("#print-dialog").showModal();
+}
+
+function choosePrint(mode) {
+  $("#print-dialog").close();
+  // Give the dialog a frame to close so it isn't in the printout.
+  requestAnimationFrame(() => requestAnimationFrame(() => printSheet(mode)));
+}
+
 // ---------- toolbar ----------
 
 function showPicker({ cancellable }) {
@@ -290,6 +327,10 @@ function wire() {
     await newCharacter(b.dataset.system);
   });
   $("#picker-cancel").addEventListener("click", () => $("#picker").close());
+  $("#header").addEventListener("click", (e) => { if (e.target.closest("#print")) askPrint(); });
+  $("#print-all").addEventListener("click", () => choosePrint("all"));
+  $("#print-public").addEventListener("click", () => choosePrint("public"));
+  $("#print-cancel").addEventListener("click", () => $("#print-dialog").close());
   $("#picker").addEventListener("cancel", (e) => { if (!$("#picker").dataset.cancellable) e.preventDefault(); });
 }
 

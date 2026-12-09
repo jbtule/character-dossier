@@ -51,6 +51,18 @@ const isHidden = (ctx, key) => !ctx.shown?.has(key);
 const privacy = (ctx, key) => (key ? { "data-private": true, inert: isHidden(ctx, key) } : {});
 const listIsPrivate = (def) => !!(def.private || def.fields?.some((f) => f.private));
 
+/** Names of the sheet's private sections, in layout order (for the print question). */
+export function privateSections(spec) {
+  const names = [];
+  for (const sec of spec.layout ?? []) {
+    if (sec.type === "list" && spec.lists?.[sec.list] && listIsPrivate(spec.lists[sec.list])) names.push(sec.label ?? spec.lists[sec.list].label);
+    for (const id of sec.type === "list" ? [] : [...(sec.fields ?? []), ...(sec.badges ?? []), ...(sec.extra ?? [])]) {
+      if (spec.fields?.[id]?.private) names.push(spec.fields[id].label ?? id);
+    }
+  }
+  return names;
+}
+
 const EYE_OPEN = '<svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_SHUT = '<svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 function eye(ctx, key, name) {
