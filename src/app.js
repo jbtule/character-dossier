@@ -76,8 +76,6 @@ function render() {
   state.ctx.shown = state.shown;
   const { header: h, body: b } = renderSheet(state.ctx);
   header.innerHTML = h;
-  // The print button sits with the header's stat boxes (or at the end of the header if there are none).
-  (header.querySelector(".xp") ?? header).insertAdjacentHTML("beforeend", PRINT_BUTTON);
   body.innerHTML = b;
   document.title = `${state.ctx.character.name || "New character"} · Character Dossier`;
   restoreFocus(focus);
@@ -93,6 +91,7 @@ function renderToolbar() {
   sel.disabled = !all.length;
   $("#export").disabled = !state.ctx;
   $("#delete").disabled = !state.ctx;
+  $("#print").disabled = !state.ctx;
   const c = state.ctx?.character.color;
   $("#color").disabled = !state.ctx;
   $("#color").value = isHex(c) ? c : DEFAULT_COLOR();
@@ -221,8 +220,6 @@ function onClick(e) {
 // Print asks whether to include private sections (a GM copy) or leave them out (a player copy),
 // without changing which sections are revealed on screen. styles.css has the print layout.
 
-const PRINT_BUTTON = '<button class="print-btn" id="print" aria-label="Print this sheet" title="Print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg></button>';
-
 function printSheet(mode) {
   const root = document.documentElement;
   root.dataset.print = mode;
@@ -250,6 +247,52 @@ function choosePrint(mode) {
   $("#print-dialog").close();
   // Give the dialog a frame to close so it isn't in the printout.
   requestAnimationFrame(() => requestAnimationFrame(() => printSheet(mode)));
+}
+
+// ---------- actions menu ----------
+// A popover under the ⋯ button. Browsers without the Popover API get a class toggle instead.
+
+const hasPopover = typeof HTMLElement !== "undefined" && "togglePopover" in HTMLElement.prototype;
+function placeMenu() {
+  const r = $("#menu-btn").getBoundingClientRect();
+  const m = $("#menu");
+  m.style.top = `${r.bottom + 6}px`;
+  m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
+}
+function closeMenu() {
+  const m = $("#menu");
+  if (hasPopover) m.hidePopover?.();
+  else m.classList.remove("open");
+  $("#menu-btn").setAttribute("aria-expanded", "false");
+}
+function wireMenu() {
+  const m = $("#menu");
+  const btn = $("#menu-btn");
+  if (hasPopover) {
+    m.addEventListener("toggle", (e) => {
+      const open = e.newState === "open";
+      btn.setAttribute("aria-expanded", String(open));
+      if (open) { placeMenu(); m.querySelector("button:not(:disabled)")?.focus(); }
+    });
+  } else {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = m.classList.toggle("open");
+      btn.setAttribute("aria-expanded", String(open));
+      if (open) placeMenu();
+    });
+    document.addEventListener("click", (e) => { if (!m.contains(e.target)) closeMenu(); });
+  }
+  // Every action closes the menu, except the color picker, which stays open while you choose.
+  m.addEventListener("click", (e) => { if (e.target.closest("button")) closeMenu(); });
+  m.addEventListener("keydown", (e) => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    const items = [...m.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
+    const i = items.indexOf(document.activeElement);
+    items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+  });
+  addEventListener("resize", () => { if (m.matches?.(":popover-open") || m.classList.contains("open")) placeMenu(); });
 }
 
 // ---------- toolbar ----------
@@ -327,7 +370,8 @@ function wire() {
     await newCharacter(b.dataset.system);
   });
   $("#picker-cancel").addEventListener("click", () => $("#picker").close());
-  $("#header").addEventListener("click", (e) => { if (e.target.closest("#print")) askPrint(); });
+  $("#print").addEventListener("click", askPrint);
+  wireMenu();
   $("#print-all").addEventListener("click", () => choosePrint("all"));
   $("#print-public").addEventListener("click", () => choosePrint("public"));
   $("#print-cancel").addEventListener("click", () => $("#print-dialog").close());

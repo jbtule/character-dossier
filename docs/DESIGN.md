@@ -44,7 +44,7 @@ The spec doesn't carry catalogs of species, careers, talents or gear: the player
 
 A new character is blank: every field empty, characteristics unset, no ranks, no career skills, empty lists.
 
-A character can also carry an optional `color` (`"#rrggbb"`), set from the palette button in the toolbar. It is an engine-level field, not part of any spec: `src/color.js` turns it into the highlight tokens using WCAG contrast. The header band (`--lead-fill`) is the picked color exactly, and its text (`--on-lead`) is white or ink, whichever contrasts more. Accent text (`--lead`) is darkened (light mode) or lightened (dark mode) only as far as needed to reach 4.5:1 against the page and panel backgrounds; `--lead2` is a tint of it. Missing or invalid values fall back to the default teal, and a test checks that the stylesheet's default `--on-lead` follows the same rule.
+A character can also carry an optional `color` (`"#rrggbb"`), set from Highlight color in the ⋯ menu. It is an engine-level field, not part of any spec: `src/color.js` turns it into the highlight tokens using WCAG contrast. The header band (`--lead-fill`) is the picked color exactly, and its text (`--on-lead`) is white or ink, whichever contrasts more. Accent text (`--lead`) is darkened (light mode) or lightened (dark mode) only as far as needed to reach 4.5:1 against the page and panel backgrounds; `--lead2` is a tint of it. Missing or invalid values fall back to the default teal, and a test checks that the stylesheet's default `--on-lead` follows the same rule.
 
 ## Formulas: Filtrex 3
 
@@ -118,9 +118,13 @@ Stored on the character as `careerSkills: ["computers", …]`, ticked by the pla
 
 Edits are saved to `localStorage` (several characters, any system), with Export / Import JSON buttons so a character file can be downloaded and shared. Imported files are filled out with any fields the spec defines that the file lacks. Never mutate the spec at runtime.
 
+## Toolbar
+
+The toolbar holds the character dropdown, the one control used every session, and a ⋯ button. The ⋯ menu (a popover, with a class-toggle fallback for browsers without the Popover API) holds the occasional actions: New character, Import, Export, Print, Highlight color and Delete. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
+
 ## Printing
 
-The print button (next to the header's stat boxes) asks whether to include the sheet's private sections, so one character can print as a GM copy or a player copy without changing which sections are revealed on screen. The choice is passed to CSS as `html[data-print=all|public]`; left-out fields keep their place and their label says "(private, not printed)". Printing from the browser's own menu, with no choice made, leaves out whatever is hidden on screen.
+Print… in the ⋯ menu asks whether to include the sheet's private sections, so one character can print as a GM copy or a player copy without changing which sections are revealed on screen. The choice is passed to CSS as `html[data-print=all|public]`; left-out fields keep their place and their label says "(private, not printed)". Printing from the browser's own menu, with no choice made, leaves out whatever is hidden on screen.
 
 The print stylesheet (last in `styles.css`) forces light mode on white, keeps the two-column layout and the theme's fonts and colors, hides app controls (toolbar, add/remove, eyes, tracker buttons, footer badge), keeps panels whole except the long skills list, and grows text areas to their full content. A typical Deadlands sheet fits on two Letter pages.
 
@@ -141,7 +145,7 @@ A theme is a set of tokens under `:root[data-theme=<id>]` in `styles.css`: surfa
 
 `src/themes.js` mirrors each theme's surface and highlight colors for the contrast math (a character's own highlight color is checked against the active theme's surfaces) and lists its Google Fonts, which load only when a sheet with that theme opens. `tests/themes.test.js` keeps the two in sync and checks that accent text and header text meet contrast in both modes.
 
-The toolbar and system picker keep the app's own look; only the sheet and footer change.
+The toolbar, ⋯ menu, dialogs and system picker keep the app's own look; only the sheet and footer change.
 
 Adding a theme: add a `:root[data-theme=<id>]` block, an entry in `src/themes.js`, and run the tests.
 
