@@ -218,7 +218,7 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 .dlg-actions{flex-wrap:wrap}
 #picker .dlg-actions .import-btn{margin-right:auto}
 #picker-error:empty{display:none}
-.print-stamp{display:none}
+.print-stamp,.print-text{display:none}
 dialog .field{display:block;margin:12px 0 6px;font-weight:600}
 dialog .field .note{font-weight:400}
 #print-label{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
@@ -252,7 +252,20 @@ dialog .field .note{font-weight:400}
   .sk{break-inside:avoid}
   input,textarea,select{border-color:var(--line)!important}
   td :is(input,textarea.wrap,select){background:none!important}
-  textarea{overflow:visible;resize:none}
+  /* Text boxes print as their plain-text copies (made by app.js before printing) */
+  #header textarea,#body textarea{display:none!important}
+  .print-text{display:block;white-space:pre-wrap;overflow-wrap:break-word;line-height:1.4;color:var(--ink)}
+  /* Left-out private text takes no space; its label says "(private, not printed)" */
+  html[data-print=public] .print-text[data-private],html:not([data-print]) .print-text[data-private][inert]{display:none}
+  .print-text:not(.wrap){border:1px solid var(--line);border-radius:8px;padding:10px;min-height:2.6em;font-size:14px}
+  .print-text.big{min-height:80px}
+  .print-text.te{margin-top:6px}
+  td .print-text:not(.wrap){padding:6px 8px}
+  .print-text.wrap{min-height:1.4em}
+  .ids .print-text{font:600 16px var(--font-ui);color:inherit;border-bottom:1px solid color-mix(in srgb,var(--on-lead) 35%,transparent);padding:2px 0 4px;line-height:1.25}
+  .th .print-text.tn{flex:1 1 12em;font:600 18px var(--font-ui);padding:4px 0;line-height:1.25}
+  .row .print-text{flex:1 1 10em;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px}
+  td .print-text.wrap{padding:6px;font-size:16px}
   /* Printed from the browser menu (no choice made): hidden sections stay out of the printout */
   html:not([data-print]) [data-private][inert]{visibility:hidden}
   html[data-print=all] [data-private]{filter:none;opacity:1;visibility:visible}

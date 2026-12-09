@@ -221,22 +221,29 @@ function onClick(e) {
 // without changing which sections are revealed on screen. styles.css has the print layout.
 
 function printSheet(mode) {
-  const root = document.documentElement;
-  root.dataset.print = mode;
-  // Text boxes size to their content (CSS field-sizing), so they print at full length even though
-  // the printed columns are narrower. Without field-sizing, clear the screen-sized heights and add
-  // slack for the extra wrapping on paper.
-  const sized = [...document.querySelectorAll("#body textarea, #header textarea")].map((t) => {
-    const before = t.style.height;
-    if (autoSize) {
-      t.style.height = "auto";
-      t.style.height = `${Math.ceil(t.scrollHeight * 1.5) + 2}px`;
-    } else t.style.height = "";
-    return () => { t.style.height = before; };
-  });
-  const done = () => { delete root.dataset.print; sized.forEach((undo) => undo()); fitAll(); };
-  addEventListener("afterprint", done, { once: true });
+  document.documentElement.dataset.print = mode;
+  addEventListener("afterprint", () => { delete document.documentElement.dataset.print; }, { once: true });
   print();
+}
+
+// Browsers print text boxes poorly (fixed heights, odd page breaks; Safari worst of all). Before any
+// print, from our button or the browser's menu, each text box gets a plain-text copy that prints in
+// its place: it sizes to its text and breaks across pages normally. The copies go away afterwards.
+let printCopies = [];
+function makePrintCopies() {
+  removePrintCopies();
+  printCopies = [...document.querySelectorAll("#header textarea, #body textarea")].map((t) => {
+    const copy = document.createElement("div");
+    copy.className = `print-text ${t.className}`.trim();
+    copy.textContent = t.value;
+    for (const a of ["data-private", "inert"]) if (t.hasAttribute(a)) copy.setAttribute(a, "");
+    t.after(copy);
+    return copy;
+  });
+}
+function removePrintCopies() {
+  printCopies.forEach((c) => c.remove());
+  printCopies = [];
 }
 
 function askPrint() {
@@ -362,6 +369,8 @@ function wire() {
   document.addEventListener("click", onClick);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });
   addEventListener("resize", fitAll);
+  addEventListener("beforeprint", makePrintCopies);
+  addEventListener("afterprint", removePrintCopies);
   $("#characters").addEventListener("change", (e) => openCharacter(e.target.value));
   $("#new").addEventListener("click", () => showPicker({ cancellable: true }));
   $("#export").addEventListener("click", exportCharacter);
