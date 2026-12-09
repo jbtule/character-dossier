@@ -124,7 +124,7 @@ The toolbar holds the character dropdown, the one control used every session, an
 
 ## Printing
 
-Print… in the ⋯ menu asks whether to include the sheet's private sections, so one character can print as a GM copy or a player copy without changing which sections are revealed on screen. The choice is passed to CSS as `html[data-print=all|public]`; left-out fields keep their place and their label says "(private, not printed)". Printing from the browser's own menu, with no choice made, leaves out whatever is hidden on screen.
+Print… in the ⋯ menu asks whether to include the sheet's private sections, so one character can print as a GM copy or a player copy without changing which sections are revealed on screen. The choice is passed to CSS as `html[data-print=all|public]`; left-out fields keep their place and their label says "(private, not printed)". Printing from the browser's own menu, with no choice made, leaves out whatever is hidden on screen. The dialog also has an optional label ("Draft 1", "GM copy") that prints small at the top right of the first page and is remembered per browser. Systems without private sections get the label and a single Print button.
 
 The print stylesheet (last in `styles.css`) forces light mode on white, keeps the two-column layout and the theme's fonts and colors, hides app controls (toolbar, add/remove, eyes, tracker buttons, footer badge), keeps panels whole except the long skills list, and grows text areas to their full content. A typical Deadlands sheet fits on two Letter pages.
 

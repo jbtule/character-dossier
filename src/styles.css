@@ -216,6 +216,10 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
 .dlg-actions .btn{font-size:14px;padding:0 14px}
 .dlg-actions{flex-wrap:wrap}
+.print-stamp{display:none}
+dialog .field{display:block;margin:12px 0 6px;font-weight:600}
+dialog .field .note{font-weight:400}
+#print-label{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
 .btn.primary{background:var(--lead-fill);color:var(--on-lead);border-color:var(--lead-fill)}
 
 .error{color:var(--red);font-size:14px}
@@ -255,4 +259,5 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
   html[data-print=public] .lbl label::after,html:not([data-print]) div:has(>[data-private][inert])>.lbl label::after{content:" (private, not printed)";font-weight:400;color:var(--mute)}
   html[data-print=public] h2:has(.eye)::after{content:"some details not printed";font:400 12px var(--font-body);color:var(--mute);margin-left:auto}
   footer{margin-top:8px}
+  .print-stamp:not([hidden]){display:block;margin:0 0 6px;text-align:right;font:600 13px var(--font-ui);color:var(--mute);letter-spacing:.02em}
 }

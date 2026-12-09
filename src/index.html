@@ -34,6 +34,7 @@
   <button role="menuitem" id="delete" class="danger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Delete character</button>
 </div>
 
+<p class="print-stamp" id="print-stamp" hidden></p>
 <header class="band top"><div class="wrap" id="header"></div></header>
 
 <main class="band"><div class="wrap">
@@ -49,12 +50,17 @@
 
 <dialog id="print-dialog" aria-labelledby="print-title">
   <h2 id="print-title">Print this sheet</h2>
-  <p>Include the private sections?</p>
-  <p class="note" id="print-private"></p>
+  <label class="field" for="print-label">Label on the printout <span class="note">(optional)</span></label>
+  <input id="print-label" maxlength="80" placeholder="e.g. Draft 1, GM copy" autocomplete="off">
+  <div id="print-private-q">
+    <p>Include the private sections?</p>
+    <p class="note" id="print-private"></p>
+  </div>
   <div class="dlg-actions">
     <button class="btn" id="print-cancel">Cancel</button>
     <button class="btn" id="print-public">Leave them out</button>
     <button class="btn primary" id="print-all">Include them</button>
+    <button class="btn primary" id="print-go">Print</button>
   </div>
 </dialog>
 

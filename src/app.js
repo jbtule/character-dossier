@@ -223,11 +223,15 @@ function onClick(e) {
 function printSheet(mode) {
   const root = document.documentElement;
   root.dataset.print = mode;
-  // Let long notes print at full length.
+  // Text boxes size to their content (CSS field-sizing), so they print at full length even though
+  // the printed columns are narrower. Without field-sizing, clear the screen-sized heights and add
+  // slack for the extra wrapping on paper.
   const sized = [...document.querySelectorAll("#body textarea, #header textarea")].map((t) => {
     const before = t.style.height;
-    t.style.height = "auto";
-    t.style.height = `${t.scrollHeight + 2}px`;
+    if (autoSize) {
+      t.style.height = "auto";
+      t.style.height = `${Math.ceil(t.scrollHeight * 1.5) + 2}px`;
+    } else t.style.height = "";
     return () => { t.style.height = before; };
   });
   const done = () => { delete root.dataset.print; sized.forEach((undo) => undo()); fitAll(); };
@@ -238,12 +242,22 @@ function printSheet(mode) {
 function askPrint() {
   if (!state.ctx) return;
   const names = privateSections(state.ctx.spec);
-  if (!names.length) return printSheet("all");
-  $("#print-private").textContent = `Private: ${names.join(", ")}.`;
+  // With private sections: "Leave them out" / "Include them". Without: a single "Print".
+  $("#print-private-q").hidden = !names.length;
+  $("#print-public").hidden = $("#print-all").hidden = !names.length;
+  $("#print-go").hidden = !!names.length;
+  $("#print-private").textContent = names.length ? `Private: ${names.join(", ")}.` : "";
+  $("#print-label").value = store.getPref("printLabel") ?? "";
   $("#print-dialog").showModal();
+  $("#print-label").select();
 }
 
 function choosePrint(mode) {
+  // The optional label prints at the top of the sheet, and is remembered for next time.
+  const label = $("#print-label").value.trim();
+  store.setPref("printLabel", label);
+  $("#print-stamp").textContent = label;
+  $("#print-stamp").hidden = !label;
   $("#print-dialog").close();
   // Give the dialog a frame to close so it isn't in the printout.
   requestAnimationFrame(() => requestAnimationFrame(() => printSheet(mode)));
@@ -375,6 +389,13 @@ function wire() {
   $("#print-all").addEventListener("click", () => choosePrint("all"));
   $("#print-public").addEventListener("click", () => choosePrint("public"));
   $("#print-cancel").addEventListener("click", () => $("#print-dialog").close());
+  $("#print-go").addEventListener("click", () => choosePrint("all"));
+  // Enter in the label field prints with the default choice (include private sections / Print).
+  $("#print-label").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    ($("#print-go").hidden ? $("#print-all") : $("#print-go")).click();
+  });
   $("#picker").addEventListener("cancel", (e) => { if (!$("#picker").dataset.cancellable) e.preventDefault(); });
 }
 
