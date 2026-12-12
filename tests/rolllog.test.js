@@ -7,7 +7,7 @@ import {
   emptyLog, normalizeLog, record, forgetCharacter, resetFaces, replay, history, dieStats, characterSummary,
   verdict, HISTORY_LIMIT, MIN_PER_FACE,
 } from "../src/engine/rolllog.js";
-import { trayHtml, poolHtml, resultHtml, historyHtml, statsHtml, faceShort } from "../src/roller.js";
+import { trayHtml, poolHtml, resultHtml, historyHtml, statsHtml, faceShort, dieFaceLabels } from "../src/roller.js";
 
 const spec = (id) => loadSpecFile(fileURLToPath(new URL(`../systems/${id}/system.toml`, import.meta.url)));
 const eote = spec("eote");
@@ -155,4 +155,11 @@ test("history and stats render, escaping names", () => {
   assert.match(s, /id="roll-reset"/);
   assert.doesNotMatch(statsHtml(eote, dieStats(eote, emptyLog()), characterSummary(emptyLog(), "a"), "A"), /roll-reset/);
   assert.match(s, /<caption>Ability faces<\/caption>/);
+});
+
+test("3D dice print the physical die's faces", () => {
+  assert.deepEqual(dieFaceLabels(deadlands, "unskilled"), ["1", "2", "3", "4"]); // the −2 isn't on the die
+  assert.deepEqual(dieFaceLabels(deadlands, "d6"), ["1", "2", "3", "4", "5", "6"]);
+  assert.deepEqual(dieFaceLabels(eote, "boost"), ["", "", "S", "SA", "AA", "A"]);
+  assert.deepEqual(dieFaceLabels(eote, "proficiency").at(-1), "Tr");
 });

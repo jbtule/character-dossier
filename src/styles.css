@@ -327,6 +327,9 @@ dialog .field .note{font-weight:400}
 .pool-dice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:60px;margin:12px 0;padding:8px;border:1px dashed var(--line);border-radius:10px}
 .pool-dice .note{margin:0 auto}
 .pool-die{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
+.dice-stage{margin-top:14px;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,var(--lead2),transparent 75%),var(--bg);border:1px solid var(--line);overflow:hidden}
+.dice-stage canvas{display:block;width:100%;height:clamp(180px,42vw,280px)}
+#roll-sound[aria-pressed=true] .off,#roll-sound[aria-pressed=false] .on{display:none}
 .roll-result:empty{display:none}
 .roll-result{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
 .rolled-dice{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}

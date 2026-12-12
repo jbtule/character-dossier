@@ -1,7 +1,7 @@
 // Dice roller markup: the tray of dice, the pool you're about to roll, results, history and stats.
 // Pure functions returning HTML (tested in Node); app.js wires the dialog.
 import { esc, dieIcon } from "./render.js";
-import { rollableDice, isNumeric } from "./engine/dice.js";
+import { rollableDice, isNumeric, dieFaces } from "./engine/dice.js";
 
 const dieLabel = (spec, id) => spec.dice?.[id]?.label ?? id;
 const symLabel = (spec, s) => spec.symbols?.[s]?.label ?? s;
@@ -19,6 +19,20 @@ export function faceShort(spec, die, face) {
   if (isNumeric(spec.dice[die])) return signed(face.value);
   const parts = Object.entries(face.symbols).flatMap(([s, n]) => Array(n).fill(symShort(spec, s)));
   return parts.length ? parts.join("") : "—";
+}
+
+/**
+ * What's printed on each face of the physical die, for the 3D dice: the number on a numbered die
+ * (before any modifier), or the symbols' short labels ("" for a blank face).
+ */
+export function dieFaceLabels(spec, id) {
+  const d = spec.dice[id];
+  const faces = dieFaces(d);
+  if (d.sides != null) return faces.map((f) => f.label);
+  return faces.map((f) => {
+    const s = faceShort(spec, id, f);
+    return s === "—" ? "" : s;
+  });
 }
 
 /** A face in words, for screen readers and tooltips. */

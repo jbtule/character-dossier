@@ -30,9 +30,11 @@ Conventions that keep specs readable:
 | `src/engine/dice.js` | Die faces, fair random rolls, exact outcome odds, chi-square goodness of fit. No DOM; tested in Node |
 | `src/engine/rolllog.js` | The device's roll log: face counts per die, each character's recent rolls, per-die stats and verdicts. No DOM; tested in Node |
 | `src/roller.js` | Markup for the dice roller dialog: tray, pool, results, history, stats |
+| `src/dice3d/solids.js` | 3D dice as plain math: polyhedra, resting orientations, throw paths. No three.js; tested in Node |
+| `src/dice3d/scene.js`, `sound.js` | The three.js dice tray and synthesized impact sounds. Bundled with three.js by the build, loaded on the first roll |
 | `src/render.js` | One function per layout widget type, plus computed outputs (`data-out`) that refresh while typing |
 | `src/app.js`, `src/storage.js` | System picker, saved characters, import/export, edit handling |
-| `tools/build.mjs` | Builds `dist/`: copies `src/` and Filtrex, converts every `systems/<id>/system.toml` to `system.json`, and writes `systems/index.json` for the picker |
+| `tools/build.mjs` | Builds `dist/`: copies `src/` and Filtrex, bundles the 3D dice with three.js (esbuild), converts every `systems/<id>/system.toml` to `system.json`, and writes `systems/index.json` for the picker |
 | `tools/spec-file.mjs` | Reads a spec file (TOML, or JSON for older specs) for the build, tools and tests |
 
 Adding a game: add `systems/<id>/system.toml` (its `id` must match the folder). The build picks it up and it appears in the picker. No engine changes.
@@ -114,6 +116,12 @@ Randomness comes from `crypto.getRandomValues`. A 32-bit value becomes a face by
 ### Dice roller
 
 The dice button beside ⋯ (in the header band and the compact bar) opens the roller: a tray of the system's rollable dice, the pool you're building (press a die to take it out), and Roll. The result shows each die's face, the total for numbered dice and the symbol tally. A symbol's optional `short` (`"S"`, `"Th"`) labels faces where space is tight.
+
+Rolls animate as 3D dice. The result is decided first by `engine/dice.js`; the animation only shows it. `dice3d/solids.js` builds each die as a convex polyhedron (d4, d6, d8, d10, d12, d20; a die's shape comes from its number of faces), works out the orientation that rests the rolled face toward the camera with its label upright (tilted a little at random), and plans a throw: a fall, three shrinking bounces and a spin that winds down to exactly that orientation. Tests check every face of every shape lands correctly. Dice with other face counts show only in the result list.
+
+`dice3d/scene.js` draws each die with three.js: one texture per die with every face's outline and label (the number printed on the die, before any modifier, or its symbols' `short` labels) in the die's spec color, ink chosen for contrast. Each bounce schedules a click in `dice3d/sound.js`, synthesized with Web Audio (no audio files); smaller dice click higher. A speaker button in the roller turns sounds off, remembered per browser. With reduced motion the dice appear already at rest, silently. If WebGL isn't available the result shows without the dice.
+
+The build bundles `scene.js` with the parts of three.js it uses into one minified module (about 135 KB gzipped). The app imports it on the first roll, so opening a sheet never loads it.
 
 Every roll is logged on this device, under its own localStorage key so it never slows character saves. The log has two parts:
 

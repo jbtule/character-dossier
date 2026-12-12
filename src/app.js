@@ -4,9 +4,10 @@ import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPor
 import * as store from "./storage.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
-import { roll, rollableDice } from "./engine/dice.js";
+import { roll, rollableDice, dieFaces } from "./engine/dice.js";
 import { normalizeLog, record, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
-import { trayHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml } from "./roller.js";
+import { trayHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
+import { solid } from "./dice3d/solids.js";
 
 const $ = (s) => document.querySelector(s);
 const asset = (p) => new URL(p, import.meta.url);
@@ -313,7 +314,7 @@ function onClick(e) {
 // A dialog: add dice from the system's tray, roll, and see each face and the totals. Every roll is
 // logged on this device (storage.js, rolllog.js) for the History and Stats tabs.
 
-const roller = { pool: [], system: null, tab: "roll" };
+const roller = { pool: [], system: null, tab: "roll", rolling: false };
 const canRoll = () => !!state.ctx && rollableDice(state.ctx.spec).length > 0;
 const ROLL_BUTTON = `<button class="menu-trigger roll-trigger" data-roll-trigger aria-label="Roll dice" title="Roll dice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></button>`;
 // The header band's top-right buttons: dice (when the game has rollable dice) and ⋯.
@@ -328,6 +329,7 @@ function openRoller() {
     roller.pool = [];
     roller.system = spec.id;
     $("#roll-result").innerHTML = "";
+    $("#dice-stage").hidden = true;
   }
   $("#tray").innerHTML = trayHtml(spec);
   renderPool();
@@ -338,8 +340,8 @@ function openRoller() {
 function renderPool() {
   const { spec } = state.ctx;
   $("#roll-pool").innerHTML = poolHtml(spec, roller.pool);
-  $("#roll-go").disabled = !roller.pool.length;
-  $("#roll-clear").disabled = !roller.pool.length;
+  $("#roll-go").disabled = !roller.pool.length || roller.rolling;
+  $("#roll-clear").disabled = !roller.pool.length || roller.rolling;
   const n = roller.pool.length;
   $("#roll-go").textContent = n ? `Roll ${n} ${n === 1 ? "die" : "dice"}` : "Roll";
   $("#roll-go").setAttribute("aria-label", n ? `Roll ${poolText(spec, roller.pool)}` : "Roll");
@@ -359,12 +361,55 @@ function showTab(tab) {
   if (tab === "stats") $("#panel-stats").innerHTML = statsHtml(spec, dieStats(spec, log), characterSummary(log, state.currentId), character.name || "This character");
 }
 
-function rollPool() {
-  if (!roller.pool.length) return;
+// The 3D tray loads on the first roll (the build bundles it with three.js). If WebGL or the module
+// isn't available, rolls still work: the result just shows without the animation.
+let tray = null;
+async function getTray() {
+  tray ??= import("./dice3d/scene.js").then((m) => m.createTray($("#dice-canvas")));
+  return tray;
+}
+
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const soundOn = () => store.getPref("diceSound") !== false;
+
+async function show3d(spec, result) {
+  const dice = result.dice
+    .map((d) => ({ d, faces: dieFaces(spec.dice[d.die]).length }))
+    .filter(({ faces }) => solid(faces))
+    .map(({ d, faces }) => ({ key: `${spec.id}:${d.die}`, faceCount: faces, labels: dieFaceLabels(spec, d.die), color: spec.dice[d.die].color, face: d.face }));
+  if (!dice.length) {
+    $("#dice-stage").hidden = true;
+    return;
+  }
+  $("#dice-stage").hidden = false;
+  const t = await getTray();
+  await t.roll(dice, { motion: !reducedMotion(), sound: soundOn() });
+}
+
+async function rollPool() {
+  if (!roller.pool.length || roller.rolling) return;
   const { spec } = state.ctx;
+  // The result is decided here, by the tested engine; the 3D dice only show it.
   const result = roll(spec, roller.pool);
   store.putRollLog(record(rollLog(), spec, state.currentId, result));
+  roller.rolling = true;
+  renderPool();
+  $("#roll-result").innerHTML = "";
+  try {
+    await show3d(spec, result);
+  } catch (err) {
+    console.warn("3D dice unavailable:", err);
+    $("#dice-stage").hidden = true;
+    tray = null;
+  }
+  roller.rolling = false;
   $("#roll-result").innerHTML = resultHtml(spec, result);
+  renderPool();
+}
+
+function setSound(on) {
+  store.setPref("diceSound", on);
+  $("#roll-sound").setAttribute("aria-pressed", String(on));
 }
 
 function wireRoller() {
@@ -393,10 +438,13 @@ function wireRoller() {
   $("#roll-clear").addEventListener("click", () => {
     roller.pool = [];
     $("#roll-result").innerHTML = "";
+    $("#dice-stage").hidden = true;
     renderPool();
     $("#tray [data-add-die]")?.focus();
   });
   $("#roll-go").addEventListener("click", rollPool);
+  $("#roll-sound").setAttribute("aria-pressed", String(soundOn()));
+  $("#roll-sound").addEventListener("click", () => setSound(!soundOn()));
   const tabs = $("#roller .tabs");
   tabs.addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]");

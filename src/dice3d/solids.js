@@ -1,0 +1,229 @@
+// Geometry and motion for 3D dice, as plain math (no three.js) so it's tested in Node.
+// The roll is decided first (engine/dice.js); this only works out how each die tumbles so that it
+// comes to rest showing that face toward the camera (+Z).
+// Vectors are [x, y, z]; quaternions are [x, y, z, w].
+
+// ---------- vectors and quaternions ----------
+
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+export const normalize = (a) => scale(a, 1 / len(a));
+const mean = (pts) => scale(pts.reduce((s, p) => [s[0] + p[0], s[1] + p[1], s[2] + p[2]], [0, 0, 0]), 1 / pts.length);
+
+export const qMul = (a, b) => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+];
+
+export function qAxisAngle(axis, angle) {
+  const [x, y, z] = normalize(axis);
+  const s = Math.sin(angle / 2);
+  return [x * s, y * s, z * s, Math.cos(angle / 2)];
+}
+
+/** Rotate vector v by unit quaternion q. */
+export function qRotate(q, v) {
+  const u = [q[0], q[1], q[2]];
+  const t = scale(cross(u, v), 2);
+  const r = cross(u, t);
+  return [v[0] + q[3] * t[0] + r[0], v[1] + q[3] * t[1] + r[1], v[2] + q[3] * t[2] + r[2]];
+}
+
+/** The shortest rotation taking unit vector a to unit vector b. */
+export function qFromUnitVectors(a, b) {
+  const d = dot(a, b);
+  if (d < -1 + 1e-9) {
+    // Opposite: turn half way round any axis perpendicular to a.
+    const axis = Math.abs(a[0]) < 0.9 ? cross(a, [1, 0, 0]) : cross(a, [0, 1, 0]);
+    return qAxisAngle(axis, Math.PI);
+  }
+  const c = cross(a, b);
+  const q = [c[0], c[1], c[2], 1 + d];
+  const n = Math.hypot(...q);
+  return q.map((x) => x / n);
+}
+
+// ---------- solids ----------
+
+const PHI = (1 + Math.sqrt(5)) / 2;
+// Every sign combination of a point, zeros once: signs(1, 0, 2) → [1, 0, 2], [1, 0, −2], [−1, 0, 2], [−1, 0, −2].
+const signs = (...vals) => vals.reduce((acc, v) => acc.flatMap((p) => (v === 0 ? [[...p, 0]] : [[...p, v], [...p, -v]])), [[]]);
+
+// Faces of a convex solid from its vertices: every plane through three vertices with all the others
+// behind it. Each face lists its vertices counter-clockwise seen from outside.
+function hullFaces(vertices) {
+  const faces = [];
+  const seen = new Set();
+  const n = vertices.length;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
+    let normal = cross(sub(vertices[j], vertices[i]), sub(vertices[k], vertices[i]));
+    if (len(normal) < 1e-9) continue;
+    normal = normalize(normal);
+    let d = dot(normal, vertices[i]);
+    if (d < 0) { normal = scale(normal, -1); d = -d; }
+    if (vertices.some((v) => dot(normal, v) > d + 1e-9)) continue;
+    const idx = vertices.map((v, m) => [dot(normal, v), m]).filter(([x]) => d - x < 1e-9).map(([, m]) => m);
+    const key = idx.join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const c = mean(idx.map((m) => vertices[m]));
+    const u = normalize(sub(vertices[idx[0]], c));
+    const w = cross(normal, u);
+    const angle = (m) => {
+      const p = sub(vertices[m], c);
+      return Math.atan2(dot(p, w), dot(p, u));
+    };
+    faces.push(idx.sort((x, y) => angle(x) - angle(y)));
+  }
+  return faces;
+}
+
+// Pentagonal trapezohedron (d10): two apexes and a zig-zag ring; each face is a kite. The apex height
+// keeps each kite flat: h = a (1 + cos 36°) / (1 − cos 36°) for ring offsets ±a.
+function trapezohedron() {
+  const a = 0.105;
+  const c36 = Math.cos(Math.PI / 5);
+  const h = (a * (1 + c36)) / (1 - c36);
+  const top = [0, 0, h];
+  const bottom = [0, 0, -h];
+  const upper = [0, 1, 2, 3, 4].map((i) => [Math.cos((i * 2 * Math.PI) / 5), Math.sin((i * 2 * Math.PI) / 5), a]);
+  const lower = [0, 1, 2, 3, 4].map((i) => [Math.cos(((i + 0.5) * 2 * Math.PI) / 5), Math.sin(((i + 0.5) * 2 * Math.PI) / 5), -a]);
+  const vertices = [top, bottom, ...upper, ...lower];
+  const U = (i) => 2 + (i % 5);
+  const L = (i) => 7 + ((i + 5) % 5);
+  const faces = [];
+  // Apex first: the number on a d10 reads toward the apex of its kite.
+  for (let i = 0; i < 5; i++) faces.push([0, U(i), L(i), U(i + 1)]);
+  for (let i = 0; i < 5; i++) faces.push([1, L(i + 1), U(i + 1), L(i)]);
+  return { vertices, faces };
+}
+
+const hull = (vertices, extra) => ({ vertices, faces: hullFaces(vertices), ...extra });
+
+const SOLIDS = {
+  4: () => hull([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]),
+  6: () => hull(signs(1, 1, 1), { up: "edge" }),
+  8: () => hull([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]),
+  10: trapezohedron,
+  12: () => hull([...signs(1, 1, 1), ...signs(0, 1 / PHI, PHI), ...signs(1 / PHI, PHI, 0), ...signs(PHI, 0, 1 / PHI)]),
+  20: () => hull([...signs(0, 1, PHI), ...signs(1, PHI, 0), ...signs(PHI, 0, 1)]),
+};
+
+/** Face counts with a 3D shape. Other dice show their result without the 3D roll. */
+export const SHAPED = Object.keys(SOLIDS).map(Number);
+
+const cache = new Map();
+
+/**
+ * A solid with `faceCount` faces, scaled to circumradius 1:
+ * { vertices, faces: [{ verts, normal, center, up, right, inradius }] }.
+ * `up` and `right` lie in the face plane: the direction a label's top points, and its right.
+ */
+export function solid(faceCount) {
+  if (cache.has(faceCount)) return cache.get(faceCount);
+  const make = SOLIDS[faceCount];
+  if (!make) return null;
+  const raw = make();
+  const r = Math.max(...raw.vertices.map(len));
+  const vertices = raw.vertices.map((v) => scale(v, 1 / r));
+  const faces = raw.faces.map((f0) => {
+    const verts = [...f0];
+    const pts = verts.map((i) => vertices[i]);
+    const center = mean(pts);
+    let normal = normalize(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
+    if (dot(normal, center) < 0) {
+      normal = scale(normal, -1);
+      verts.reverse();
+      verts.unshift(verts.pop()); // keep the first vertex first
+    }
+    const toward = raw.up === "edge" ? mean([vertices[verts[0]], vertices[verts[1]]]) : vertices[verts[0]];
+    const up = normalize(sub(toward, center));
+    return { verts, normal, center, up, right: cross(up, normal), inradius: dot(center, normal) };
+  });
+  const s = { faceCount, vertices, faces };
+  cache.set(faceCount, s);
+  return s;
+}
+
+/**
+ * The orientation that rests a solid's face `index` toward the camera (+Z) with its label's top
+ * turned `tilt` radians from straight up the screen (+Y).
+ */
+export function restingQuat(s, index, tilt = 0) {
+  const f = s.faces[index];
+  const align = qFromUnitVectors(f.normal, [0, 0, 1]);
+  const up = qRotate(align, f.up);
+  const turn = tilt - Math.atan2(-up[0], up[1]);
+  return qMul(qAxisAngle([0, 0, 1], turn), align);
+}
+
+// ---------- motion ----------
+
+// A throw: a fall from full height, then three smaller bounces (each arc's peak height), then a
+// short slide. The end of each arc is an impact.
+const ARCS = [
+  { end: 0.36, height: 1 },
+  { end: 0.6, height: 0.32 },
+  { end: 0.76, height: 0.11 },
+  { end: 0.86, height: 0.035 },
+];
+
+/** Height above the floor at progress s ∈ [0, 1], as a fraction of the throw height. */
+export function bounceHeight(s) {
+  if (s <= 0) return 1;
+  if (s < ARCS[0].end) return 1 - (s / ARCS[0].end) ** 2; // the first fall
+  for (let i = 1; i < ARCS.length; i++) {
+    if (s < ARCS[i].end) {
+      const u = (s - ARCS[i - 1].end) / (ARCS[i].end - ARCS[i - 1].end);
+      return ARCS[i].height * 4 * u * (1 - u);
+    }
+  }
+  return 0;
+}
+
+/** When each impact happens (progress) and how hard (0–1). */
+export const IMPACTS = ARCS.map((a) => ({ at: a.end, strength: Math.sqrt(a.height) }));
+
+const easeOut = (s, p) => 1 - (1 - s) ** p;
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
+/**
+ * Plan one die's throw. `random` returns numbers in [0, 1) (Math.random is fine: the face is
+ * already decided, this only varies the look). Positions are in world units on the table (z up).
+ */
+export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, duration = 1.35, from = [-7, -4], height = 3 } = {}) {
+  const tilt = (random() - 0.5) * 0.7;
+  const spinAxis = normalize([random() - 0.5, random() - 0.5, (random() - 0.5) * 0.4]);
+  return {
+    faceIndex,
+    rest: restingQuat(s, faceIndex, tilt),
+    spinAxis,
+    spin: (3 + random() * 2) * Math.PI,
+    start: [end[0] + from[0] + (random() - 0.5) * 1.5, end[1] + from[1] + (random() - 0.5) * 1.5],
+    end,
+    height: height * (0.8 + random() * 0.4),
+    delay,
+    duration,
+  };
+}
+
+/** Where a planned die is at time t (seconds): { position: [x, y, z], quaternion, done }. */
+export function pose(plan, t) {
+  const s = clamp01((t - plan.delay) / plan.duration);
+  const travel = easeOut(s, 3);
+  const x = plan.start[0] + (plan.end[0] - plan.start[0]) * travel;
+  const y = plan.start[1] + (plan.end[1] - plan.start[1]) * travel;
+  const z = plan.height * bounceHeight(s);
+  // Spin winds down to nothing, so the die finishes exactly at its resting orientation.
+  const remaining = plan.spin * (1 - easeOut(s, 2.2));
+  const quaternion = qMul(qAxisAngle(plan.spinAxis, remaining), plan.rest);
+  return { position: [x, y, z], quaternion, done: s >= 1 };
+}
+
+/** Seconds until every die in a set of plans has stopped. */
+export const throwLength = (plans) => Math.max(0, ...plans.map((p) => p.delay + p.duration));
