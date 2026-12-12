@@ -424,6 +424,8 @@ dialog .field .note{font-weight:400}
 .hist .labels{display:flex;gap:2px;margin-top:3px}
 .hist .labels small{flex:1 1 0;min-width:0;text-align:center;font:500 11px/14px var(--font-ui);color:var(--mute);overflow:hidden;white-space:nowrap}
 .verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:8px 0 0;font-size:14px}
+.verdict .check,.check-all .check{min-height:36px;font-size:13px;padding:0 12px;margin-left:auto}
+.check-all{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.check-all .check{margin-left:0}
 .verdict .mark{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:12px;font-weight:700;background:var(--line);color:var(--ink)}
 .die-stats[data-verdict=fair] .mark{background:var(--lead-fill);color:var(--on-lead)}
 .die-stats[data-verdict=unlikely] .mark{background:var(--red);color:#fff}

@@ -130,18 +130,22 @@ export function statsHtml(spec, stats, summary, name) {
     ? `<p>${esc(name)}: ${summary.rolls} recent roll${summary.rolls === 1 ? "" : "s"} · ${used.map(([id, n]) => `${n} ${esc(dieLabel(spec, id))}`).join(", ")}</p>`
     : `<p class="note">${esc(name)} hasn't rolled yet.</p>`;
   const unrolled = stats.filter((s) => !s.n);
+  const needed = stats.reduce((n, s) => n + s.needed, 0);
+  // Not enough rolls to judge yet: offer to roll them, all in one throw.
+  const check = (id, n, text) => `<button type="button" class="btn check" data-check="${esc(id)}">${esc(text ?? `Roll ${n} now`)}</button>`;
   const rows = stats.filter((s) => s.n).map((s) => {
     const mean = s.mean != null ? ` · average ${s.mean.toFixed(2)} (fair: ${s.expectedMean.toFixed(2)})` : "";
     const fit = s.verdict === "few" ? "" : ` <span class="note">χ² ${s.fit.statistic.toFixed(1)}, p ${pText(s.fit.p)}</span>`;
     return `<section class="die-stats" data-verdict="${s.verdict}">
       <h4>${dieIcon(spec.dice[s.id], s.id, spec)}${esc(dieLabel(spec, s.id))} <small>${s.n} rolled${mean}</small></h4>
       ${histogram(spec, s)}
-      <p class="verdict"><span class="mark" aria-hidden="true">${s.verdict === "fair" ? "✓" : s.verdict === "few" ? "…" : "!"}</span>${esc(VERDICTS[s.verdict](s))}${fit}</p>
+      <p class="verdict"><span class="mark" aria-hidden="true">${s.verdict === "fair" ? "✓" : s.verdict === "few" ? "…" : "!"}</span>${esc(VERDICTS[s.verdict](s))}${fit}${s.verdict === "few" ? check(s.id, s.needed) : ""}</p>
     </section>`;
   }).join("");
   return `<h3>This character</h3>${mine}
     <h3>Dice on this device</h3>
     <p class="note">Every ${esc(spec.name ?? spec.id)} die rolled in this browser, by face. A fair die's bars even out near the line as rolls add up.</p>
+    ${needed ? `<p class="check-all">${check("all", needed, `Roll the ${needed} dice needed to check them all`)} <span class="note">They're thrown together and count only toward these stats, not a character's history.</span></p>` : ""}
     ${rows}
     ${unrolled.length ? `<p class="note">Not rolled here yet: ${unrolled.map((s) => esc(dieLabel(spec, s.id))).join(", ")}.</p>` : ""}
     ${rows ? '<p><button type="button" class="btn" id="roll-reset">Reset these counts</button></p>' : ""}`;

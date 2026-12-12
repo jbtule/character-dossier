@@ -14,6 +14,7 @@ const SIZE = { 4: 1.8, 6: 1.35, 8: 1.5, 10: 1.5, 12: 1.45, 20: 1.55 };
 const CELL = 128;
 const FOV = 30;
 const CAMERA = [0, -4.5, 18];
+const SOUND_DICE = 24; // most dice a throw plays sounds for
 
 // ---------- textures ----------
 
@@ -178,13 +179,16 @@ export function createTray(canvas) {
     objects = [];
   }
 
-  function size() {
+  // `zoom` pulls the camera back (1 = normal) so a big throw fits without shrinking the dice.
+  function size(zoom = 1) {
     const w = canvas.clientWidth || 600;
     const h = canvas.clientHeight || 240;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    camera.position.set(...CAMERA.map((c) => c * zoom));
+    camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
-    const halfH = Math.tan((FOV * Math.PI) / 360) * Math.hypot(...CAMERA);
+    const halfH = Math.tan((FOV * Math.PI) / 360) * Math.hypot(...CAMERA) * zoom;
     return { halfW: halfH * camera.aspect, halfH };
   }
 
@@ -203,12 +207,12 @@ export function createTray(canvas) {
   /**
    * Throw dice. `dice` is [{ key, faceCount, labels, color, face }] where `face` is the rolled face
    * index. Resolves when every die has stopped. `motion: false` places them at rest at once;
-   * `sound: false` keeps quiet.
+   * `sound: false` keeps quiet; `zoom` (> 1) pulls the camera back for a big throw.
    */
-  async function roll(dice, { motion = true, sound = true, font = cssVar("--font-ui") || "sans-serif" } = {}) {
+  async function roll(dice, { motion = true, sound = true, zoom = 1, font = cssVar("--font-ui") || "sans-serif" } = {}) {
     clear();
     await document.fonts?.load?.(`700 40px ${font}`).catch(() => {});
-    const { halfW, halfH } = size();
+    const { halfW, halfH } = size(zoom);
     const { spots, scale } = layout(dice.length, halfW, halfH);
     const from = [-halfW - 3, -halfH - 1.5];
     dice.forEach((d, i) => {
@@ -222,7 +226,8 @@ export function createTray(canvas) {
       mesh.scale.setScalar(dieScale);
       const shadow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }));
       const plan = planThrow(s, d.face, spots[i], {
-        delay: i * 0.04 + Math.random() * 0.18, // not all at once, and not in a neat ripple
+        // Not all at once, and not in a neat ripple; a big throw still leaves the hand within ~0.6 s.
+        delay: i * Math.min(0.04, 0.6 / dice.length) + Math.random() * 0.18,
         from: [from[0] - spots[i][0] * 0.35, from[1] - spots[i][1] * 0.2],
         height: 3 + Math.random(),
       });
@@ -244,7 +249,9 @@ export function createTray(canvas) {
       const sounds = ac && (await diceSounds(ac).catch(() => null));
       if (sounds) {
         const t0 = ac.currentTime + 0.03;
-        for (const e of soundEvents(objects.map((o) => o.plan), halfW)) sounds.play(e.kind, t0 + e.at, e.strength, e.size, e.pan);
+        // A big throw plays a sample of its dice: a hundred sets of clacks at once would be mush.
+        const heard = objects.length > SOUND_DICE ? [...objects].sort(() => Math.random() - 0.5).slice(0, SOUND_DICE) : objects;
+        for (const e of soundEvents(heard.map((o) => o.plan), halfW)) sounds.play(e.kind, t0 + e.at, e.strength, e.size, e.pan);
       }
     }
     const start = performance.now() + 30;

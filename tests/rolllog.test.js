@@ -176,3 +176,20 @@ test("a concealed result has the same layout, with faces, totals and tooltips hi
   const strip = (h) => h.replace(/ concealed" aria-hidden="true/g, "").replace(/ title="[^"]*"/g, "");
   assert.equal(strip(hidden), strip(shown));
 });
+
+test("stats offer to roll what a fairness check still needs", () => {
+  const log = emptyLog();
+  record(log, eote, "a", roll(eote, ["ability"], script(3)));
+  const s = statsHtml(eote, dieStats(eote, log), characterSummary(log, "a"), "A");
+  // The rolled die: 8 faces × 5 = 40 needed, 1 rolled.
+  assert.match(s, /data-check="ability">Roll 39 now</);
+  // Everything still needed, for every die: ability 39 + boost 30 + proficiency 60 + setback 30
+  // + difficulty 40 + challenge 60 + force 60.
+  assert.match(s, /data-check="all">Roll the 319 dice needed to check them all</);
+  // Enough rolls everywhere: nothing to offer.
+  const full = emptyLog();
+  for (const [id, die] of Object.entries(eote.dice)) {
+    for (let i = 0; i < die.faces.length * 5; i++) record(full, eote, null, roll(eote, [id], script(i % die.faces.length)));
+  }
+  assert.doesNotMatch(statsHtml(eote, dieStats(eote, full), characterSummary(full, "a"), "A"), /data-check/);
+});
