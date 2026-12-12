@@ -15,17 +15,19 @@ const out = path.join(root, "src/social/card.jpg");
 const W = 1200, H = 630, PORT = 8097;
 const FOOT = 136; // the title bar along the bottom: app icon, name and tagline
 const SH = H - FOOT; // height of the sheet renders
+// The sheet is laid out at 1360 px wide (its full width, so the name stays on one line) and scaled to fit.
+const ZOOM = W / 1360;
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 // The bands, left to right: theme, and light or dark.
 const BANDS = [
-  { theme: "default", mode: "dark" },
   { theme: "fantasy", mode: "light" },
+  { theme: "default", mode: "dark" },
   { theme: "frontier", mode: "light" },
 ];
 const TAGLINE = "Spec-driven character sheets for tabletop RPGs";
 
-// A level 5 wizard, filled in enough to show off the header, abilities and combat panels.
+// A level 5 wizard with a portrait, filled in enough to show off the header, abilities and combat panels.
 function character() {
   const spec = loadSpecFile(path.join(root, "systems/srd5e/system.toml"));
   const c = blankCharacter(spec);
@@ -37,6 +39,8 @@ function character() {
   c.skills = { intSave: 1, wisSave: 1, arcana: 2, history: 1, investigation: 1, perception: 1 };
   c.trackers = { ...c.trackers, hitDice: 1, inspiration: 1 };
   c.conditions = { concentrating: true };
+  // Made with Image Playground (512 px JPEG), shown in the header like any portrait.
+  c.portrait = `data:image/jpeg;base64,${fs.readFileSync(path.join(root, "design/social/wren-portrait.jpg")).toString("base64")}`;
   return c;
 }
 
@@ -46,7 +50,7 @@ try {
   await new Promise((r) => setTimeout(r, 500));
   const shots = [];
   for (const band of BANDS) {
-    const page = await browser.newPage({ viewport: { width: W, height: SH }, deviceScaleFactor: 2, colorScheme: band.mode });
+    const page = await browser.newPage({ viewport: { width: Math.round(W / ZOOM), height: Math.round(SH / ZOOM) }, deviceScaleFactor: 2 * ZOOM, colorScheme: band.mode });
     const store = { characters: { wren: { character: { ...character(), theme: band.theme, mode: band.mode }, updated: 1 } }, current: "wren" };
     await page.addInitScript((s) => localStorage.setItem("character-dossier:v1", s), JSON.stringify(store));
     await page.goto(`http://127.0.0.1:${PORT}/`);
@@ -60,7 +64,7 @@ try {
 
   // Three full renders stacked; each shows through its own slanted band, with a thin rule between.
   const slant = 120; // how far each cut leans, in px
-  const cuts = [0, W / 3, (2 * W) / 3, W];
+  const cuts = [0, 470, 810, W]; // where the bands meet (mid-height): Fantasy keeps the whole name, each band two dials
   const poly = (i) => {
     const l = i === 0 ? -slant : cuts[i], r = i === BANDS.length - 1 ? W + slant : cuts[i + 1];
     return `polygon(${l + slant / 2}px 0, ${r + slant / 2}px 0, ${r - slant / 2}px ${SH}px, ${l - slant / 2}px ${SH}px)`;

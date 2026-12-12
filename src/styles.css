@@ -59,7 +59,8 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 
 /* Header */
 .top{background:var(--lead-fill);color:var(--on-lead)}
-.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+/* The header boxes (XP, money…) take at most half the row; more than fit wrap onto a second line. */
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) fit-content(50%);gap:16px 32px;align-items:end}
 /* Header: optional portrait beside the name and details */
 .who{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "ids";column-gap:20px;align-items:start}
 .who:has(.portrait){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pic name" "pic ids"}
@@ -71,7 +72,8 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 @media(max-width:600px){.who:has(.portrait){grid-template-areas:"name name" "pic ids";column-gap:12px}.portrait{width:76px;height:76px;border-radius:8px;margin-top:14px}}
 .top h1 input,.top h1 textarea.wrap{background:transparent;border:0;color:inherit;font:inherit;line-height:1.05;width:100%;padding:0}
 .top h1 input::placeholder,.top h1 textarea::placeholder{color:color-mix(in srgb,var(--on-lead) 55%,transparent)}
-.ids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 24px;margin-top:14px;max-width:820px}
+/* Up to four fields a row; fewer when the row is narrow (a portrait, wide header boxes), so words don't break. */
+.ids{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 24px;margin-top:14px;max-width:820px}
 .ids>span{display:flex;flex-direction:column}
 .ids label{font-size:13px;opacity:.85;margin-bottom:2px}
 .ids input,.ids textarea.wrap{background:transparent;border:0;border-bottom:1px solid color-mix(in srgb,var(--on-lead) 35%,transparent);color:inherit;font:600 21px var(--font-ui);width:100%;padding:2px 0 4px}
