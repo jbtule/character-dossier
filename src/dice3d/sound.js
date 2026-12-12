@@ -17,6 +17,17 @@ let live = null;
 export function audioContext() {
   const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   if (!AC) return null;
+  // iOS treats web audio as ambient by default, so the ring/silent switch mutes it. The dice have
+  // their own sound button, so ask for a playback session, which the switch doesn't mute (Safari
+  // 16.4+; other browsers ignore it). Set before the context starts, so it takes effect.
+  const session = globalThis.navigator?.audioSession;
+  if (session && session.type !== "playback") {
+    try {
+      session.type = "playback";
+    } catch {
+      // Not allowed here: keep the default.
+    }
+  }
   live ??= new AC();
   if (live.state === "suspended") live.resume();
   return live;
