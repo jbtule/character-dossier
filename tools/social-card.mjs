@@ -13,15 +13,15 @@ import { loadSpecFile } from "./spec-file.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const out = path.join(root, "src/social/card.jpg");
 const W = 1200, H = 630, PORT = 8097;
-const FOOT = 136; // the title bar along the bottom: app icon, name, tagline and the themes shown
+const FOOT = 136; // the title bar along the bottom: app icon, name and tagline
 const SH = H - FOOT; // height of the sheet renders
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
-// The bands, left to right: theme, light or dark, its name in the legend and the legend dot's color.
+// The bands, left to right: theme, and light or dark.
 const BANDS = [
-  { theme: "default", mode: "dark", label: "Sci-fi", dot: "#47b3cc" },
-  { theme: "fantasy", mode: "light", label: "Fantasy", dot: "#3f9a76" },
-  { theme: "frontier", mode: "light", label: "Frontier", dot: "#c0533d" },
+  { theme: "default", mode: "dark" },
+  { theme: "fantasy", mode: "light" },
+  { theme: "frontier", mode: "light" },
 ];
 const TAGLINE = "Character sheets for tabletop RPGs, in your browser";
 
@@ -68,8 +68,7 @@ try {
   const layers = BANDS.map((b, i) => `<img src="data:image/png;base64,${shots[i]}" style="clip-path:${poly(i)}">`).join("");
   const rules = `<svg width="${W}" height="${SH}">${cuts.slice(1, -1).map((x) => `<line x1="${x + slant / 2}" y1="-4" x2="${x - slant / 2}" y2="${SH + 4}"/>`).join("")}</svg>`;
   const icon = fs.readFileSync(path.join(root, "src/icons/icon-192.png")).toString("base64");
-  const legend = BANDS.map((b) => `<span><i style="background:${b.dot}"></i>${b.label}</span>`).join("");
-  const html = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Inter:wght@400;600&display=swap"><style>
+  const html = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Inter:wght@400&display=swap"><style>
     body{margin:0;width:${W}px;height:${H}px;overflow:hidden;position:relative;background:#111;font:700 15px Inter,system-ui,sans-serif}
     img{position:absolute;left:0;top:0;width:${W}px;height:${SH}px}
     svg{position:absolute;left:0;top:0;filter:drop-shadow(0 0 6px rgba(0,0,0,.5))}
@@ -78,10 +77,7 @@ try {
     footer img{position:static;width:88px;height:88px}
     h1{margin:0;font:700 50px/1 "Chakra Petch",Inter,sans-serif;letter-spacing:-.01em}
     p{margin:8px 0 0;font:400 20px/1.2 Inter,system-ui,sans-serif;color:#c9c4b8}
-    .legend{margin-left:auto;display:flex;flex-direction:column;gap:6px;font:600 14px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#e8e3d6}
-    .legend span{display:flex;align-items:center;gap:10px}
-    .legend i{position:static;width:12px;height:12px;border-radius:50%}
-  </style>${layers}${rules}<footer><img src="data:image/png;base64,${icon}" alt=""><div><h1>Character Dossier</h1><p>${TAGLINE}</p></div><div class="legend">${legend}</div></footer>`;
+  </style>${layers}${rules}<footer><img src="data:image/png;base64,${icon}" alt=""><div><h1>Character Dossier</h1><p>${TAGLINE}</p></div></footer>`;
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
   await page.setContent(html, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
