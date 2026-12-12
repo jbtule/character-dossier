@@ -85,7 +85,7 @@ A die with a `text` value (e.g. `text = "d8"`) is drawn as a labelled chip inste
 
 ### Conditions
 
-`conditions = [{ id, label, note }]` lists on/off states such as Shaken or Distracted. They show as toggle buttons under the trackers; each active one lists its `note`, a one-line reminder. The character stores only the ones that are on (`character.conditions`). Deadlands has Shaken, Distracted, Vulnerable, Stunned and Conviction.
+`conditions = [{ id, label, note }]` lists on/off states such as Shaken or Distracted. They show as toggle buttons under the trackers; each active one lists its `note`, a one-line reminder. The character stores only the ones that are on (`character.conditions`). Deadlands has Shaken, Distracted, Vulnerable, Stunned and Conviction. Trackers can have a `note` too, shown while the tracker is above 0, with `{n}` replaced by the count; Deadlands uses it for the Wound and Fatigue penalties.
 
 ### Counters
 

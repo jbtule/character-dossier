@@ -79,12 +79,13 @@ conditions = [
   { id = "distracted", label = "Distracted", note = "-2 to all your Trait rolls until the end of your next turn." },
   { id = "vulnerable", label = "Vulnerable", note = "Actions and attacks against you are at +2 until the end of your next turn." },
   { id = "stunned",    label = "Stunned",    note = "Prone, Distracted and Vulnerable; no actions. Vigor roll each turn to recover." },
-  { id = "conviction", label = "Conviction", note = "Conviction in play. See the setting rules for what it adds." },
+  { id = "conviction", label = "Conviction", note = "+1d6 to all Trait and damage rolls until spent or reset." },
 ]
 
+# A tracker's `note` shows while it's above 0; {n} is the current count.
 trackers = [
-  { id = "wounds",  label = "Wounds",       max = "3" },
-  { id = "fatigue", label = "Fatigue",      max = "2" },
+  { id = "wounds",  label = "Wounds",       max = "3", note = "-{n} to Pace and all Trait rolls. A 4th Wound: Incapacitated." },
+  { id = "fatigue", label = "Fatigue",      max = "2", note = "-{n} to all Trait rolls. A 3rd level: Incapacitated." },
   { id = "bennies", label = "Bennies",      max = "3" },
   { id = "power",   label = "Power Points", maxField = "powerPoints" },
 ]

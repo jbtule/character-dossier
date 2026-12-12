@@ -114,3 +114,11 @@ test("conditions render as toggles, with reminders for the active ones", () => {
   assert.doesNotMatch(out, /<li><b>Distracted/);
   assert.deepEqual(normalizeCharacter(dl, { system: "deadlands" }).conditions, {});
 });
+
+test("tracker reminders show their count only while the tracker is above 0", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const body = (trackers) => renderSheet({ spec: dl, character: normalizeCharacter(dl, { system: "deadlands", trackers }), shown: new Set() }).body;
+  assert.match(body({ wounds: 2 }), /<p class="tnote">-2 to Pace and all Trait rolls\. A 4th Wound: Incapacitated\.<\/p>/);
+  assert.doesNotMatch(body({ wounds: 0 }), /class="tnote"/);
+  assert.match(body({ fatigue: 1 }), /-1 to all Trait rolls\. A 3rd level/);
+});

@@ -42,6 +42,12 @@ function panel(sec, inner, title, tools = "") {
 
 // ---------- field inputs ----------
 
+/** A tracker's reminder, shown while it's above 0 ("-{n} to all Trait rolls"). */
+function trackerNote(ctx, t) {
+  const n = +(ctx.character.trackers?.[t.id] ?? 0);
+  return t.note && n > 0 ? `<p class="tnote">${esc(t.note.replaceAll("{n}", n))}</p>` : "";
+}
+
 // ---------- conditions ----------
 // The spec's `conditions` are on/off states (Shaken, Distracted…) shown as toggle buttons in the
 // trackers panel. Active ones list their `note`, a one-line reminder of what they do.
@@ -157,7 +163,7 @@ const WIDGETS = {
   },
 
   trackers(ctx, sec) {
-    const gauges = (ctx.spec.trackers ?? []).map((t) => `<div class="g"><b>${esc(t.label)}</b><div data-out="tracker:${esc(t.id)}" class="tw">${OUTPUTS.tracker(ctx, t.id)}</div><span class="ctl"><button class="btn" ${attrs({ "data-tracker": t.id, "data-d": -1, "aria-label": `${t.label} down` })}>−</button><span class="n"><span data-out="trackerN:${esc(t.id)}">${OUTPUTS.trackerN(ctx, t.id)}</span> / ${t.maxField ? fieldInput(ctx, t.maxField, { class: "max", "aria-label": label(ctx, t.maxField), placeholder: "—" }) : `<span data-out="trackerMax:${esc(t.id)}">${OUTPUTS.trackerMax(ctx, t.id)}</span>`}</span><button class="btn" ${attrs({ "data-tracker": t.id, "data-d": 1, "aria-label": `${t.label} up` })}>+</button></span></div>`).join("");
+    const gauges = (ctx.spec.trackers ?? []).map((t) => `<div class="g"><b>${esc(t.label)}</b><div data-out="tracker:${esc(t.id)}" class="tw">${OUTPUTS.tracker(ctx, t.id)}</div><span class="ctl"><button class="btn" ${attrs({ "data-tracker": t.id, "data-d": -1, "aria-label": `${t.label} down` })}>−</button><span class="n"><span data-out="trackerN:${esc(t.id)}">${OUTPUTS.trackerN(ctx, t.id)}</span> / ${t.maxField ? fieldInput(ctx, t.maxField, { class: "max", "aria-label": label(ctx, t.maxField), placeholder: "—" }) : `<span data-out="trackerMax:${esc(t.id)}">${OUTPUTS.trackerMax(ctx, t.id)}</span>`}</span><button class="btn" ${attrs({ "data-tracker": t.id, "data-d": 1, "aria-label": `${t.label} up` })}>+</button></span>${trackerNote(ctx, t)}</div>`).join("");
     const extra = sec.extra?.length ? `<div class="mini">${sec.extra.map((id) => statBox(ctx, id)).join("")}</div>` : "";
     return panel(sec, `<div class="gauges">${gauges}</div>${conditions(ctx)}${extra}`, sec.label ?? "Trackers");
   },

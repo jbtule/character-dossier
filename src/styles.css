@@ -98,6 +98,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .cond{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mute);font:600 14px var(--font-ui);cursor:pointer}
 .cond:hover{border-color:var(--lead)}
 .cond.on{background:var(--lead-fill);border-color:var(--lead-fill);color:var(--on-lead)}
+.tnote{grid-column:1/-1;margin:2px 0 0;font-size:13px;color:var(--red);font-weight:600}
 .cond-notes{list-style:none;margin:8px 0 0;padding:0;font-size:13px;color:var(--ink)}
 .cond-notes li{margin:3px 0}
 .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(6em,1fr));gap:8px;margin-top:12px}
