@@ -27,6 +27,7 @@ Conventions that keep specs readable:
 |---|---|
 | `src/engine/formula.js` | Filtrex wrapper: compile cache, error values to `{ value, error }`, identifier scan for dependency order |
 | `src/engine/sheet.js` | Game-agnostic logic: blank characters, item formulas, derived values, tracker maximums, dice pools. No DOM; tested in Node |
+| `src/engine/dice.js` | Die faces, fair random rolls, exact outcome odds, chi-square goodness of fit. No DOM; tested in Node |
 | `src/render.js` | One function per layout widget type, plus computed outputs (`data-out`) that refresh while typing |
 | `src/app.js`, `src/storage.js` | System picker, saved characters, import/export, edit handling |
 | `tools/build.mjs` | Builds `dist/`: copies `src/` and Filtrex, converts every `systems/<id>/system.toml` to `system.json`, and writes `systems/index.json` for the picker |
@@ -90,6 +91,23 @@ A die with a `text` value (e.g. `text = "d8"`) is drawn as a labelled chip inste
 ### Counters
 
 A list field of type `counter` counts down from a maximum, e.g. shots left in a gun. `max` is a number or the id of another field in the same item; Deadlands weapons use `{ id = "loaded", type = "counter", max = "shots" }`, so the leading number in Shots sets the pips. Unset means full. Tapping the last full pip spends one, tapping another sets the count there, and the refill button (`refillLabel`, default "Reload") fills it up. A counter whose maximum isn't a number (a knife's empty Shots) isn't shown.
+
+### Rolling dice
+
+A die becomes rollable when it says what's on its faces:
+
+- `sides = 6`: a numbered die, 1…6. `modifier = -2` is added to what it rolls (Deadlands' unskilled d4−2).
+- `faces = ["", "success", "success advantage", …]`: one string per face, space-separated tokens. Whole numbers (`"+1"`, `"-1"`) add to the face's value; anything else is a symbol id from the spec's `[symbols]` table (`success = { label = "Success" }`). `""` is a blank face.
+
+A roll applies no game rules: it reports each die's face, the sum of the numbers (only when some die in the pool carries numbers) and a tally of the symbols. Symbols don't cancel (EotE success vs failure), dice don't ace (Savage Worlds), and nothing keeps the highest die; the player reads the result as at the table. Dice that only appear in the roller (EotE difficulty, challenge, force) are ordinary `[dice]` entries; the skills key only shows dice used by `skillRoll`.
+
+Randomness comes from `crypto.getRandomValues`. A 32-bit value becomes a face by rejection sampling: values at or above the largest multiple of the face count are drawn again, because `x % n` would favor low faces. `distribution(spec, pool)` gives the exact odds of every outcome by convolving one die at a time.
+
+`tests/dice.test.js` checks fairness three ways:
+
+1. **Exact:** every value of an 8-bit source maps to each face exactly equally often (for 1–100 faces), and pool odds match a brute-force listing of every face combination. These can't fail by chance.
+2. **Deterministic:** rolls from a seeded generator and from scripted values check face mapping, totals, modifiers and symbol tallies.
+3. **Statistical:** every die in every shipped spec, and a few mixed pools, are rolled with the real crypto source and compared with the exact odds by Pearson's chi-square test. A test fails when a fair generator would fit this badly less than one time in a million, so a false alarm is negligible. A seeded test confirms the same check catches a loaded d6 and plain `x % 6` on a small source.
 
 ### Die-type traits
 
