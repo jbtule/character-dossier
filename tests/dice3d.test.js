@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 import { dieFaces } from "../src/engine/dice.js";
 import {
-  SHAPED, solid, restingQuat, planThrow, pose, throwLength, bounceHeight, IMPACTS, TUMBLE, rollTicks, soundEvents,
+  SHAPED, solid, restingQuat, planThrow, pose, throwLength, bounceHeight, IMPACTS, TUMBLE, rollTicks, soundEvents, scatter, gridLayout,
   qRotate, qMul, qAxisAngle, qFromUnitVectors, dot, cross,
 } from "../src/dice3d/solids.js";
 
@@ -229,4 +229,47 @@ test("dice turn only as they move: no spinning in place", () => {
     // No more turning than rolling the distance would give, plus the tumble in the air.
     assert.ok(plan.spin <= (total / 0.9) * 1.6 + 1e-9);
   }
+});
+
+test("dice come to rest scattered, not in a grid: on the table and never overlapping", () => {
+  const random = lcg(77);
+  for (const [count, halfW, halfH] of [[1, 11, 5], [2, 11, 5], [5, 11, 5], [8, 8.6, 4.9], [30, 30, 13], [150, 44, 20]]) {
+    for (let trial = 0; trial < 20; trial++) {
+      const { spots, scale } = scatter(count, halfW, halfH, random);
+      assert.equal(spots.length, count);
+      const gap = 2.9 * scale;
+      for (const [x, y] of spots) {
+        assert.ok(Math.abs(x) <= halfW - 1.5 * scale + 1e-9 && Math.abs(y) <= halfH - 1.4 * scale + 1e-9, `${count} dice: off the table`);
+      }
+      for (let i = 0; i < spots.length; i++) {
+        for (let j = i + 1; j < spots.length; j++) {
+          assert.ok(Math.hypot(spots[i][0] - spots[j][0], spots[i][1] - spots[j][1]) >= gap - 1e-9, `${count} dice: overlap`);
+        }
+      }
+    }
+  }
+});
+
+test("scatter: no rows, a loose cluster for a few dice, and different each throw", () => {
+  const random = lcg(5);
+  const a = scatter(6, 11, 5, random).spots;
+  const b = scatter(6, 11, 5, random).spots;
+  // No two dice share a row or column, as they would in a grid.
+  const distinct = (v) => new Set(v.map((n) => n.toFixed(3))).size;
+  assert.equal(distinct(a.map((p) => p[0])), 6);
+  assert.equal(distinct(a.map((p) => p[1])), 6);
+  assert.notDeepEqual(a, b);
+  // Two dice land near each other, not at opposite ends of the table.
+  for (let t = 0; t < 20; t++) {
+    const [p, q] = scatter(2, 11, 5, random).spots;
+    assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 9, "two dice flung apart");
+  }
+  // Seeded: the same throw twice.
+  assert.deepEqual(scatter(10, 11, 5, lcg(9)), scatter(10, 11, 5, lcg(9)));
+});
+
+test("scatter falls back to the grid when even smaller dice can't be scattered", () => {
+  // 200 dice on a tiny table: no random arrangement fits.
+  assert.deepEqual(scatter(200, 6, 3, lcg(1)), gridLayout(200, 6, 3));
+  assert.deepEqual(scatter(0, 6, 3), { spots: [], scale: 1 });
 });
