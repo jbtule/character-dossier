@@ -2,7 +2,7 @@
 import { evaluate, identifiers } from "./formula.js";
 
 function defaultFor(type) {
-  if (type === "number") return null;
+  if (type === "number" || type === "counter") return null;
   if (type === "bool") return false;
   return "";
 }
@@ -43,9 +43,26 @@ function itemContext(spec, listId, item) {
   const ctx = {};
   for (const f of spec.lists[listId].fields ?? []) {
     const v = item[f.id];
-    ctx[f.id] = f.type === "number" ? num(v) : f.type === "bool" ? !!v : (v ?? "");
+    ctx[f.id] = f.type === "counter" ? counterValue(f, item) : f.type === "number" ? num(v) : f.type === "bool" ? !!v : (v ?? "");
   }
   return ctx;
+}
+
+/**
+ * A list field of type "counter" (e.g. shots left in a gun) counts down from a maximum.
+ * `max` is a number, or the id of another field in the same item (e.g. "shots") whose leading
+ * number is the maximum. Returns 0 when there's no usable maximum (the counter is then hidden).
+ */
+export function counterMax(field, item) {
+  const m = typeof field.max === "number" ? field.max : parseInt(String(item?.[field.max] ?? ""), 10);
+  return Number.isFinite(m) && m > 0 ? Math.min(m, 100) : 0;
+}
+
+/** Current count: unset means full; always clamped to 0..max. */
+export function counterValue(field, item) {
+  const max = counterMax(field, item);
+  const v = item?.[field.id];
+  return v == null || v === "" || Number.isNaN(+v) ? max : Math.max(0, Math.min(max, Math.floor(+v)));
 }
 
 /** Item formulas for every list item. Returns { listId: [ { ...fields, ...formulaResults } ] } and errors. */

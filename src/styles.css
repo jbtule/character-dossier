@@ -219,6 +219,13 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 #picker .dlg-actions .import-btn{margin-right:auto}
 #picker-error:empty{display:none}
 .print-stamp,.print-text{display:none}
+/* Counters (shots left): bullet-shaped pips, a count and a refill button */
+.ctr{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.pips-row{display:inline-flex;flex-wrap:wrap;gap:3px}
+.ctr .pip{width:14px;height:22px;padding:0;border:1px solid var(--lead);border-radius:7px 7px 2px 2px;background:transparent;cursor:pointer}
+.ctr .pip.on{background:var(--lead)}
+.ctr b{font:600 14px var(--font-ui);color:var(--ink);min-width:3ch}
+.ctr .reload{min-height:32px;min-width:0;padding:0 10px;font:600 13px var(--font-body)}
 dialog .field{display:block;margin:12px 0 6px;font-weight:600}
 dialog .field .note{font-weight:400}
 #print-label{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
@@ -239,7 +246,7 @@ dialog .field .note{font-weight:400}
   html{zoom:.76}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
-  .appbar,#message,.add,.del,.eye,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  .appbar,#message,.add,.del,.eye,.reload,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
   /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
      all) split grid items across pages, but never split an inline block, so each half-width panel
      moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue

@@ -2,7 +2,7 @@
 // Inputs carry data-* attributes that app.js uses to write edits back to the character.
 // Computed values are wrapped in [data-out] so they can refresh without re-rendering inputs.
 import {
-  computeSheet, evaluateInSheet, trackerMax, skillPool, isCareerSkill, interpolate,
+  computeSheet, evaluateInSheet, trackerMax, skillPool, isCareerSkill, interpolate, counterMax, counterValue,
 } from "./engine/sheet.js";
 
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -188,7 +188,20 @@ const WIDGETS = {
   },
 };
 
+// A counter (e.g. shots left): one pip per point, tap the last full pip to spend one, Reload to refill.
+function counter(ctx, listId, i, f, item) {
+  const max = counterMax(f, item);
+  if (!max) return "";
+  const cur = counterValue(f, item);
+  const name = `${f.label} ${i + 1}`;
+  const priv = privacy(ctx, (f.private || ctx.spec.lists[listId].private) && listKey(listId));
+  const ids = { "data-ctr": listId, "data-i": i, "data-f": f.id };
+  const pips = Array.from({ length: max }, (_, k) => `<button ${attrs({ ...ids, "data-v": k + 1, class: k < cur ? "pip on" : "pip", "aria-label": `${name}: ${k + 1} of ${max}`, "aria-pressed": String(k < cur), ...priv })}></button>`).join("");
+  return `<span class="ctr"><span class="pips-row">${pips}</span><b>${cur}/${max}</b><button ${attrs({ ...ids, "data-reload": true, class: "btn reload", "aria-label": `Refill ${name}`, ...priv })}>${esc(f.refillLabel ?? "Reload")}</button></span>`;
+}
+
 function itemInput(ctx, listId, i, f, item, { wrap = false, ...extra } = {}) {
+  if (f.type === "counter") return counter(ctx, listId, i, f, item);
   const v = item[f.id];
   const base = { "data-list": listId, "data-i": i, "data-f": f.id, "aria-label": `${f.label} ${i + 1}`, ...extra, ...privacy(ctx, (f.private || ctx.spec.lists[listId].private) && listKey(listId)) };
   if (f.type === "bool") return `<input type="checkbox" ${attrs({ ...base, checked: !!v })}>`;
@@ -218,6 +231,7 @@ function cards(ctx, listId, def, items) {
     const head = `<div class="th">${title ? itemInput(ctx, listId, i, title, item, { class: "tn", placeholder: title.label, wrap: true }) : ""}${badges.map((f) => `<label>${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { class: "num" })}</label>`).join("")}<button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove ${item[title?.id] || `${title?.label ?? "item"} ${i + 1}`}` })}>×</button></div>`;
     const restHtml = rest.map((f) => {
       if (f.type === "longtext") return itemInput(ctx, listId, i, f, item);
+      if (f.type === "counter") return counterMax(f, item) ? `<div class="row">${esc(f.label)} ${counter(ctx, listId, i, f, item)}</div>` : "";
       const roll = f.type === "skillRef" && f.showRoll ? `<span class="pool" data-out="itemPool:${esc(listId)}:${i}:${esc(f.id)}">${OUTPUTS.itemPool(ctx, listId, i, f.id)}</span>` : "";
       return `<div class="row">${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { wrap: true })}${roll}</div>`;
     });

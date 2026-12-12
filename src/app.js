@@ -1,5 +1,5 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
-import { blankCharacter, blankItem, normalizeCharacter } from "./engine/sheet.js";
+import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue } from "./engine/sheet.js";
 import { renderSheet, refreshOutputs, esc, privateSections } from "./render.js";
 import * as store from "./storage.js";
 import { highlightTokens, isHex } from "./color.js";
@@ -97,7 +97,7 @@ function renderToolbar() {
   $("#color").value = isHex(c) ? c : DEFAULT_COLOR();
 }
 
-const FOCUS_KEYS = ["eye", "field", "char", "rank", "r", "career", "tracker", "d", "list", "i", "f", "add", "del"];
+const FOCUS_KEYS = ["eye", "field", "char", "rank", "r", "career", "tracker", "d", "ctr", "list", "i", "f", "v", "reload", "add", "del"];
 function rememberFocus() {
   const el = document.activeElement;
   if (!el || !el.dataset) return null;
@@ -166,7 +166,8 @@ function onInput(e) {
     const f = ctx.spec.lists[d.list].fields.find((x) => x.id === d.f);
     const item = ch.lists[d.list][+d.i];
     item[d.f] = f.type === "bool" ? t.checked : f.type === "number" ? parseNum(t.value) : t.value;
-    structural = f.type === "skillRef";
+    // Changing a counter's maximum (e.g. Shots) redraws the counter's pips.
+    structural = f.type === "skillRef" || ctx.spec.lists[d.list].fields.some((x) => x.type === "counter" && x.max === f.id);
   } else return;
   save();
   if (structural) render();
@@ -187,6 +188,16 @@ function onClick(e) {
   if (!b || !state.ctx) return;
   const ch = state.ctx.character;
   const d = b.dataset;
+  if ("ctr" in d) {
+    // Counter pips: tap the last full pip to spend one; tap any other to set the count there.
+    const item = ch.lists[d.ctr][+d.i];
+    const f = state.ctx.spec.lists[d.ctr].fields.find((x) => x.id === d.f);
+    const cur = counterValue(f, item);
+    item[d.f] = "reload" in d ? counterMax(f, item) : (cur === +d.v ? +d.v - 1 : +d.v);
+    save();
+    render();
+    return;
+  }
   if ("eye" in d) {
     if (!state.shown.delete(d.eye)) state.shown.add(d.eye);
     store.setPref("shown", [...state.shown]);

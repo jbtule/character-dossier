@@ -145,6 +145,8 @@ fields = [
 [lists.advances.itemFormulas]
 count = "1"
 
+# A `counter` field counts down from `max`: a number, or another field of the item (Loaded counts
+# down from Shots). Tap the last full pip to spend one; Reload refills it.
 [lists.weapons]
 label = "Weapons"
 itemLabel = "Weapon"
@@ -157,6 +159,7 @@ fields = [
   { id = "ap",     label = "AP",     type = "number",   role = "badge" },
   { id = "rof",    label = "RoF",    type = "number",   role = "badge" },
   { id = "shots",  label = "Shots",  type = "text",     role = "stat" },
+  { id = "loaded", label = "Loaded", type = "counter",  max = "shots" },
   { id = "notes",  label = "Notes",  type = "text" },
 ]
 

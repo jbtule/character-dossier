@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   blankCharacter, normalizeCharacter, computeSheet, evaluateInSheet, trackerMax, skillPool,
-  isCareerSkill, derivedOrder, interpolate,
+  isCareerSkill, derivedOrder, interpolate, counterMax, counterValue, blankItem,
 } from "../src/engine/sheet.js";
 import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
@@ -143,4 +143,17 @@ test("Deadlands: load limit is 20 lb per Strength step", () => {
   const ch = blankCharacter(deadlands);
   const limit = (str) => { ch.characteristics.strength = str; return value(computeSheet(deadlands, ch), "loadLimit"); };
   assert.deepEqual([4, 6, 8, 10, 12, 13, 14].map(limit), [20, 40, 60, 80, 100, 120, 140]);
+});
+
+test("counters: max comes from another field or a number; unset means full; values clamp", () => {
+  const loaded = { id: "loaded", type: "counter", max: "shots" };
+  assert.equal(counterMax(loaded, { shots: "6" }), 6);
+  assert.equal(counterMax(loaded, { shots: "2 sticks" }), 2);
+  assert.equal(counterMax(loaded, { shots: "" }), 0);
+  assert.equal(counterMax({ id: "x", type: "counter", max: 3 }, {}), 3);
+  assert.equal(counterValue(loaded, { shots: "6" }), 6);
+  assert.equal(counterValue(loaded, { shots: "6", loaded: 4 }), 4);
+  assert.equal(counterValue(loaded, { shots: "6", loaded: 9 }), 6);
+  assert.equal(counterValue(loaded, { shots: "6", loaded: -2 }), 0);
+  assert.equal(blankItem(deadlands, "weapons").loaded, null);
 });

@@ -73,3 +73,18 @@ test("header fields, card titles and card lines wrap; suggestion cells get room"
   assert.match(out, /<textarea rows="1"[^>]*data-list="weapons"[^>]*data-f="notes"[^>]*class="wrap"/);
   assert.match(out, /<input[^>]*data-list="advances"[^>]*data-f="kind"[^>]*style="min-width:[\d.]+ch"/);
 });
+
+test("weapon cards show a shots counter only when Shots has a number", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
+  ch.lists.weapons.push({ name: "Knife", skill: "fighting", shots: "" });
+  ch.lists.weapons[0].loaded = 4;
+  const r = renderSheet({ spec: dl, character: ch, shown: new Set() });
+  const out = r.body;
+  const pips = out.match(/data-ctr="weapons" data-i="0" data-f="loaded" data-v="\d+" class="pip( on)?"/g) ?? [];
+  assert.equal(pips.length, 6);
+  assert.equal(pips.filter((p) => p.endsWith(' on"')).length, 4);
+  assert.match(out, /<b>4\/6<\/b>/);
+  assert.match(out, /data-ctr="weapons" data-i="0" data-f="loaded" data-reload class="btn reload"/);
+  assert.doesNotMatch(out, /data-ctr="weapons" data-i="1"/);
+});
