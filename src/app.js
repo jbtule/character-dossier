@@ -507,8 +507,57 @@ function wire() {
   $("#picker").addEventListener("cancel", (e) => { if (!$("#picker").dataset.cancellable) e.preventDefault(); });
 }
 
+// ---------- updates ----------
+// Each deploy puts the app in a folder named after its commit (v-<sha>/). A Home Screen web app can
+// keep running an old copy, so on open and whenever it comes back to the foreground, fetch the
+// page fresh and compare its version folder with ours. If it's newer, reload: every edit is
+// already saved in this browser. If the person is typing or a dialog is open, offer a button.
+
+const VERSION = new URL(import.meta.url).pathname.match(/\/(v-[\w-]+)\//)?.[1] ?? null;
+let lastUpdateCheck = 0;
+let updatePending = false;
+
+async function latestVersion() {
+  const res = await fetch(location.pathname, { cache: "no-store" });
+  if (!res.ok) return null;
+  return (await res.text()).match(/src="(v-[\w-]+)\/app\.js"/)?.[1] ?? null;
+}
+
+const busy = () => !!document.querySelector("dialog[open]") || !!document.activeElement?.matches?.("input, textarea, select");
+
+function applyUpdate() {
+  try { sessionStorage.setItem("character-dossier:updated", "1"); } catch { /* private mode */ }
+  location.reload();
+}
+
+async function checkForUpdate({ force = false } = {}) {
+  if (!VERSION || updatePending || (!force && Date.now() - lastUpdateCheck < 60_000)) return;
+  lastUpdateCheck = Date.now();
+  let latest;
+  try { latest = await latestVersion(); } catch { return; } // offline: keep using this copy
+  if (!latest || latest === VERSION) return;
+  updatePending = true;
+  if (!busy()) return applyUpdate();
+  $("#update").hidden = false;
+}
+
+function announceUpdate() {
+  let updated = false;
+  try { updated = sessionStorage.getItem("character-dossier:updated") === "1"; sessionStorage.removeItem("character-dossier:updated"); } catch { /* ignore */ }
+  if (!updated) return;
+  const t = $("#toast");
+  t.textContent = "Updated to the latest version.";
+  t.hidden = false;
+  setTimeout(() => { t.hidden = true; }, 3000);
+}
+
 async function main() {
   wire();
+  announceUpdate();
+  $("#update-now").addEventListener("click", applyUpdate);
+  addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+  addEventListener("pageshow", (e) => { if (e.persisted) checkForUpdate({ force: true }); });
+  setTimeout(() => checkForUpdate({ force: true }), 1500);
   try {
     await loadSystems();
   } catch (err) {

@@ -134,6 +134,10 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 The toolbar holds the character dropdown, the one control used every session, and a ⋯ button. The ⋯ menu (a popover, with a class-toggle fallback for browsers without the Popover API) holds the occasional actions: New character, Import, Export, Print, Highlight color and Delete. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
 
+## Updates
+
+Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a new deploy never mixes old and new files. A Home Screen web app can still keep running an old copy (iOS resumes it from memory), so on open and whenever the app returns to the foreground (at most once a minute) it fetches the page with `cache: "no-store"` and compares the version folder it names with its own. If they differ it reloads; every edit is already in browser storage, so nothing is lost. If a text field is focused or a dialog is open, it shows an "A new version is ready · Update" bar at the bottom instead. After an update a toast says so. Offline, the check fails quietly and the current copy keeps working.
+
 ## Phone section index
 
 On narrow screens (900 px and below, where the sheet is one column) a slim index sits on the right edge: one short label per section, built from each panel's `data-nav` name. It appears while scrolling or when its thin edge tab is tapped, fades out after a few seconds so it doesn't cover the sheet, and highlights the section in the middle of the screen. Tapping a label scrolls to that section. A layout entry's `short` sets its label (`short = "Hindr."`); longer names are clipped automatically. Desktop and print don't show it.

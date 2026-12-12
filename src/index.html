@@ -44,6 +44,7 @@
 <button class="jump-tab" id="jump-tab" aria-label="Show section index" hidden></button>
 <main class="band"><div class="wrap">
   <p id="message" class="error" role="status"></p>
+  <div class="update-bar" id="update" role="status" hidden>A new version is ready. <button class="btn" id="update-now">Update</button></div>
   <div class="grid" id="body"></div>
   <footer>
     <p class="note disclaimer" id="disclaimer" hidden></p>
@@ -52,6 +53,8 @@
     <a class="badge" href="%REPO_URL%" title="Built from commit %SHA%"><span>character-dossier</span><span>%SHORT_SHA%</span></a>
   </footer>
 </div></main>
+
+<p class="toast" id="toast" role="status" hidden></p>
 
 <dialog id="print-dialog" aria-labelledby="print-title">
   <h2 id="print-title">Print this sheet</h2>

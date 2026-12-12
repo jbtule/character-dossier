@@ -225,6 +225,11 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
   .jump-tab:not([hidden]){display:block;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:19;width:14px;height:72px;padding:0;border:0;border-radius:8px 0 0 8px;background:color-mix(in srgb,var(--lead) 55%,transparent);cursor:pointer}
 }
 
+/* Updates: a bar offering the new version, and a toast after updating */
+.update-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;width:min(440px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--lead);border-radius:12px;background:var(--panel);color:var(--ink);font:14px Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.update-bar .btn{min-height:36px;padding:0 14px;font-size:14px}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:30;margin:0;padding:10px 16px;border-radius:10px;background:var(--chrome);color:#ece6d8;font:14px Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+
 /* System picker */
 dialog h2{font-family:"Chakra Petch",Inter,sans-serif}
 dialog .btn{font-family:Inter,system-ui,sans-serif}
@@ -274,7 +279,7 @@ dialog .field .note{font-weight:400}
   html{zoom:.76}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
-  .appbar,#message,.add,.del,.eye,.reload,.jump,.jump-tab,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  .appbar,#message,.add,.del,.eye,.reload,.jump,.jump-tab,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
   /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
      all) split grid items across pages, but never split an inline block, so each half-width panel
      moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue
