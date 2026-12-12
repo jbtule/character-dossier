@@ -1066,8 +1066,14 @@ function applyUpdate() {
   location.reload();
 }
 
-/** Returns "current", "updating", "offered" (update bar shown), "offline" or "skipped". */
-async function checkForUpdate({ force = false } = {}) {
+/**
+ * Returns "current", "updating", "offered" (update bar shown), "offline" or "skipped".
+ * `asked`: the person chose Check for updates, so a newer version (found now or earlier) is
+ * applied at once rather than offered: they're not mid-edit, and pointing them at a button
+ * elsewhere on the screen would only make them tap twice.
+ */
+async function checkForUpdate({ force = false, asked = false } = {}) {
+  if (asked && updatePending) { applyUpdate(); return "updating"; }
   if (!VERSION || updatePending || (!force && Date.now() - lastUpdateCheck < 60_000)) return "skipped";
   lastUpdateCheck = Date.now();
   let latest;
@@ -1075,7 +1081,7 @@ async function checkForUpdate({ force = false } = {}) {
   if (!latest) return "offline";
   if (latest === VERSION) return "current";
   updatePending = true;
-  if (!busy()) { applyUpdate(); return "updating"; }
+  if (asked || !busy()) { applyUpdate(); return "updating"; }
   $("#update").hidden = false;
   return "offered";
 }
@@ -1099,10 +1105,10 @@ async function main() {
   announceUpdate();
   $("#update-now").addEventListener("click", applyUpdate);
   $("#check-update").addEventListener("click", async () => {
-    const result = await checkForUpdate({ force: true });
+    const result = await checkForUpdate({ force: true, asked: true });
     if (result === "current") toast(`You're up to date (version ${VERSION?.replace(/^v-/, "") ?? "unknown"}).`);
     else if (result === "offline") toast("Couldn't check for updates. Are you offline?");
-    else if (result === "skipped") toast(updatePending ? "An update is ready. Tap Update at the bottom." : "This copy can't check for updates.");
+    else if (result === "skipped") toast("This copy can't check for updates.");
   });
   addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
   addEventListener("pageshow", (e) => { if (e.persisted) checkForUpdate({ force: true }); });
