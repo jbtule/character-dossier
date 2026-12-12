@@ -84,6 +84,14 @@ function render() {
   buildMini();
 }
 
+// ---------- sticky toolbar ----------
+// The toolbar sticks to the top. Its height (one row, or two on phones before scrolling) goes in
+// --appbar-h so the compact bar and section jumps sit just below it.
+function trackAppbar() {
+  const h = document.querySelector(".appbar")?.offsetHeight ?? 0;
+  document.documentElement.style.setProperty("--appbar-h", `${h}px`);
+}
+
 // ---------- compact header ----------
 // Once the header band scrolls out of view, a compact bar at the top keeps the essentials in sight:
 // portrait, name, trackers, key stats and active conditions. Tapping it jumps to the trackers.
@@ -95,7 +103,12 @@ function buildMini() {
   bar.hidden = false;
   bar.innerHTML = miniSummary(state.ctx);
   if (miniObserver) return;
-  miniObserver = new IntersectionObserver(([e]) => bar.classList.toggle("show", !e.isIntersecting && !!state.ctx), { threshold: 0 });
+  miniObserver = new IntersectionObserver(([e]) => {
+    const past = !e.isIntersecting && !!state.ctx;
+    bar.classList.toggle("show", past);
+    document.documentElement.classList.toggle("scrolled", past);
+    trackAppbar();
+  }, { threshold: 0 });
   miniObserver.observe(document.querySelector(".band.top"));
 }
 
@@ -472,6 +485,8 @@ function wire() {
   document.addEventListener("click", onClick);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });
   addEventListener("resize", fitAll);
+  addEventListener("resize", trackAppbar);
+  trackAppbar();
   $("#jump-tab").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
   $("#mini-head").addEventListener("click", () => {
     const target = document.getElementById("sec-trackers") ?? document.querySelector(".band.top");

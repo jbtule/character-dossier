@@ -28,7 +28,10 @@ input:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-vis
 input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 
 /* App bar */
-.appbar{background:var(--chrome);color:#ece6d8;font-family:Inter,system-ui,sans-serif;padding:8px max(4vw,16px)}
+/* The toolbar sticks to the top; once the header is scrolled past (html.scrolled) the title tucks
+   away on phones so the sticky part is one row. --appbar-h (set by app.js) places what sits below it. */
+.appbar{position:sticky;top:0;z-index:26;background:var(--chrome);color:#ece6d8;font-family:Inter,system-ui,sans-serif;padding:8px max(4vw,16px)}
+@media(max-width:600px){html.scrolled .appbar .brand{display:none}}
 .appbar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .brand{font:700 17px "Chakra Petch",var(--font-body);margin-right:auto;letter-spacing:.02em}
 .appbar select{background:#2a2f33;color:#ece6d8;border:1px solid #3b4247;border-radius:8px;min-height:40px;padding:0 10px;max-width:22em}
@@ -218,7 +221,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .swatch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 
 /* Compact header: slides in at the top once the header band is scrolled past */
-.mini-head{position:fixed;left:0;right:0;top:0;z-index:25;display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:6px max(4vw,12px);border:0;background:var(--lead-fill);color:var(--on-lead);text-align:left;font:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-110%);transition:transform .2s;visibility:hidden}
+.mini-head{position:fixed;left:0;right:0;top:var(--appbar-h,0px);z-index:25;display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:6px max(4vw,12px);border:0;background:var(--lead-fill);color:var(--on-lead);text-align:left;font:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-110%);transition:transform .2s;visibility:hidden}
 .mini-head.show{transform:none;visibility:visible}
 .mini-pic{flex:none;width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid color-mix(in srgb,var(--on-lead) 45%,transparent)}
 .mini-main{display:flex;flex-direction:column;min-width:0;flex:1}
@@ -230,13 +233,13 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .mini-stat b{font:700 15px var(--font-ui)}
 .mini-stat small{font-size:10px;opacity:.85}
 .mini-cond{flex:none;padding:2px 8px;border-radius:999px;background:var(--on-lead);color:var(--lead-fill);font:700 11px var(--font-ui)}
-.panel[data-nav]{scroll-margin-top:64px}
+.panel[data-nav]{scroll-margin-top:calc(var(--appbar-h,0px) + 64px)}
 
 /* Phone section index: a round Sections button in the bottom-right corner, away from the scroll
    bar, opens a list of sections above it */
 .jump,.jump-tab{display:none}
 @media(max-width:900px){
-  .panel[data-nav]{scroll-margin-top:72px}
+  .panel[data-nav]{scroll-margin-top:calc(var(--appbar-h,0px) + 72px)}
   .jump{display:flex;flex-direction:column;gap:2px;position:fixed;right:16px;bottom:72px;z-index:20;max-height:calc(100vh - 100px);overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .15s,transform .15s}
   .jump.show{opacity:1;transform:none;pointer-events:auto}
   .jump a{display:flex;align-items:center;min-width:112px;min-height:36px;padding:0 12px;border-radius:8px;color:var(--ink);font:600 14px var(--font-ui);text-decoration:none;white-space:nowrap}
