@@ -1,9 +1,8 @@
 // Dice sounds, modelled rather than recorded: no audio files to load or license.
 //
 // A die hitting a wooden table is a soft click (the contact), the die's own low, dull "tock"
-// (small dice a little higher) and a short, unpitched knock from the table. All of it is damped noise: plastic
-// and wood don't ring. Each of those is synthesized once into a small bank of
-// variations with an OfflineAudioContext; a roll then just plays bank entries (cheap even for a
+// (small dice a little higher) and the hollow wooden table ringing briefly at its own
+// resonances. Each of those is synthesized once into a small bank of variations with an OfflineAudioContext; a roll then just plays bank entries (cheap even for a
 // big pool) with a little pitch, loudness and stereo variation, through a short room reverb.
 // Every function takes any BaseAudioContext, so a roll can also be rendered offline to a file.
 
@@ -26,12 +25,20 @@ function rng(seed) {
   return () => ((x = (Math.imul(x ^ (x >>> 15), 2246822507) + 0x9e3779b9) >>> 0) / 2 ** 32);
 }
 
+// The table: a hollow wooden one. Its top and the air inside ring at a few fixed low-mid
+// frequencies; every die lands on the same table, so every hit excites the same ones (which is
+// what makes it read as one hollow table and not a pitch). [frequency Hz, decay s, weight]
+const TABLE = [[118, 0.035, 0.7], [186, 0.07, 1], [263, 0.055, 0.85], [342, 0.045, 0.7], [455, 0.035, 0.55], [590, 0.028, 0.4]];
+const TABLE_HIT = 0.013;
+const TABLE_TICK = 0.0045;
+
 // One impact, synthesized offline. kind "hit" is a die landing; "tick" is an edge touching
 // down while it tumbles (lighter contact, less table).
 //
-// Plastic and wood are heavily damped, so nothing here rings: every part is a burst of noise
-// shaped by low-Q filters and dying away within a few milliseconds. (Long, pure tones are what
-// make an impact sound like metal; a low pitched thump makes it sound like a rubber ball.)
+// The die is plastic, heavily damped: bursts of noise through low-Q filters, gone in a few
+// milliseconds. Only the hollow table rings, briefly, at several low-mid resonances at once.
+// (Long high tones are what make an impact sound like metal; a single low pitched thump makes it
+// sound like a rubber ball.)
 async function renderImpact(sampleRate, kind, size, seed) {
   const r = rng(seed);
   const hit = kind === "hit";
@@ -65,10 +72,26 @@ async function renderImpact(sampleRate, kind, size, seed) {
   burst(hit ? 3 : 2, 2400 + 800 * r(), 0.9, hit ? 0.35 : 0.3);
   burst(hit ? 20 : 11, f0, 2.5 + 1.5 * r(), hit ? 1.5 : 1.1);
   burst(hit ? 14 : 8, f0 * (1.55 + 0.2 * r()), 3 + 2 * r(), hit ? 0.6 : 0.4);
-  // The table: a dull, unpitched knock, with low weight from broad (unpitched) low noise.
-  if (hit) burst(30, 260 + 80 * r(), 0.9, 1.1);
-  if (hit) burst(24, 140 + 40 * r(), 0.8, 0.7);
-  else burst(10, 320 + 80 * r(), 1, 0.35);
+  // The table answers: its hollow body rings at its own few resonances (see TABLE).
+  // Struck by a short smooth pulse (the die's weight arriving), not noise: noise that short
+  // carries a random, often tiny, amount of low end, so the table would come and go.
+  const exc = ac.createBuffer(1, Math.ceil(sampleRate * 0.0015), sampleRate);
+  const e = exc.getChannelData(0);
+  const push = 0.9 + 0.2 * r();
+  for (let i = 0; i < e.length; i++) e[i] = push * Math.sin((Math.PI * i) / e.length);
+  const amount = hit ? TABLE_HIT : TABLE_TICK;
+  for (const [freq, decay, weight] of TABLE) {
+    const src = ac.createBufferSource();
+    src.buffer = exc;
+    const bp = ac.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = freq * (0.99 + 0.02 * r());
+    bp.Q.value = Math.PI * freq * decay; // rings for about `decay` seconds
+    const g = ac.createGain();
+    g.gain.value = amount * weight * Math.sqrt(bp.Q.value); // narrow bands pass less: make up for it
+    src.connect(bp).connect(g).connect(out);
+    src.start(0);
+  }
   // A landing often clicks twice (a corner, then a face): a quieter second contact.
   if (hit && r() < 0.6) burst(3, f0 * 1.2, 2.5, 0.45, 0.008 + 0.012 * r());
 
@@ -128,7 +151,7 @@ export function diceSounds(ac) {
     comp.attack.value = 0.002;
     comp.release.value = 0.12;
     const master = ac.createGain();
-    master.gain.value = 0.95;
+    master.gain.value = 1.1;
     bus.connect(comp);
     bus.connect(room).connect(wet).connect(comp);
     comp.connect(master).connect(ac.destination);

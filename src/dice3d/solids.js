@@ -210,23 +210,36 @@ const spinLeft = (plan, s) => (1 - s) ** plan.spinEase;
  */
 export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, duration = 2.1 + random() * 0.7, from = [-7, -4], height = 3 } = {}) {
   const tilt = (random() - 0.5) * 0.7;
-  const start = [end[0] + from[0] + (random() - 0.5) * 1.5, end[1] + from[1] + (random() - 0.5) * 1.5];
-  // Dice tumble end over end along their path: spin mostly about the horizontal axis across it.
+  // Each die comes in at its own angle (up to ±20° off the shared throw), so paths aren't parallel.
+  const veer = (random() - 0.5) * 0.7;
+  const fromVeered = [from[0] * Math.cos(veer) - from[1] * Math.sin(veer), from[0] * Math.sin(veer) + from[1] * Math.cos(veer)];
+  const start = [end[0] + fromVeered[0] + (random() - 0.5) * 1.5, end[1] + fromVeered[1] + (random() - 0.5) * 1.5];
   const dir = normalize([end[0] - start[0], end[1] - start[1], 0]);
   const across = cross([0, 0, 1], dir);
-  const spinAxis = normalize([across[0] + (random() - 0.5) * 0.8, across[1] + (random() - 0.5) * 0.8, (random() - 0.5) * 0.6]);
+  // How it moves: most dice tumble end over end (spin about the axis across their path), some
+  // roll with a twist, a few spin flat like a top. All keep rolling forward along the path.
+  const style = random();
+  const twist = style < 0.55 ? 0.25 : style < 0.85 ? 0.8 : 1.6;
+  const sideways = (random() - 0.5) * 0.9;
+  const spinAxis = normalize([
+    across[0] + dir[0] * sideways,
+    across[1] + dir[1] * sideways,
+    (random() < 0.5 ? -1 : 1) * twist * (0.4 + random() * 0.6),
+  ]);
   return {
     faceIndex,
     faceCount: s.faces.length,
     rest: restingQuat(s, faceIndex, tilt),
     spinAxis,
-    spin: (5 + random() * 6) * Math.PI,
+    // The spin axis drifts round as the die goes (up to ±0.6 rad), so it doesn't turn like a wheel.
+    precess: (random() - 0.5) * 1.2,
+    spin: (4 + random() * 9) * Math.PI,
     spinEase: SPIN_EASE[0] + random() * (SPIN_EASE[1] - SPIN_EASE[0]),
     rockAxis: normalize([dir[0] + (random() - 0.5) * 0.5, dir[1] + (random() - 0.5) * 0.5, 0]),
-    rock: 0.16 + random() * 0.1,
+    rock: 0.12 + random() * 0.16,
     start,
     end,
-    height: height * (0.8 + random() * 0.4),
+    height: height * (0.7 + random() * 0.6),
     delay,
     duration,
   };
@@ -242,7 +255,8 @@ export function pose(plan, t) {
   // Spin winds down to nothing, so the die finishes exactly at its resting orientation… The
   // angle still to turn shrinks over time, so it's measured backwards (−) from rest: that way the
   // die turns forward about spinAxis, rolling the way it travels.
-  let quaternion = qMul(qAxisAngle(plan.spinAxis, -plan.spin * spinLeft(plan, s)), plan.rest);
+  const axis = plan.precess ? qRotate(qAxisAngle([0, 0, 1], plan.precess * s), plan.spinAxis) : plan.spinAxis;
+  let quaternion = qMul(qAxisAngle(axis, -plan.spin * spinLeft(plan, s)), plan.rest);
   // …after rocking a little as it settles (the rock also dies away to nothing).
   if (s > SETTLE && s < 1) {
     const u = (s - SETTLE) / (1 - SETTLE);

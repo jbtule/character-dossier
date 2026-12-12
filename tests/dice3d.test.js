@@ -197,3 +197,16 @@ test("dice in one throw don't spin in lockstep", () => {
   assert.ok(Math.max(...lengths) - Math.min(...lengths) > 0.2);
   assert.ok(lengths.every((d) => d >= 2.1 && d <= 2.8));
 });
+
+test("throws vary: tumbling, twisting and spinning dice on different paths", () => {
+  const random = lcg(33);
+  const plans = Array.from({ length: 40 }, () => planThrow(solid(6), 0, [0, 0], { random }));
+  const upright = plans.map((p) => Math.abs(p.spinAxis[2]));
+  assert.ok(upright.some((z) => z < 0.3), "some tumble end over end");
+  assert.ok(upright.some((z) => z > 0.6), "some spin flat like a top");
+  const heading = plans.map((p) => Math.atan2(p.end[1] - p.start[1], p.end[0] - p.start[0]));
+  assert.ok(Math.max(...heading) - Math.min(...heading) > 0.4, "paths aren't parallel");
+  const spins = plans.map((p) => p.spin);
+  assert.ok(Math.max(...spins) > 1.8 * Math.min(...spins));
+  assert.ok(plans.some((p) => Math.abs(p.precess) > 0.3));
+});
