@@ -273,7 +273,7 @@ A gold d20 in front of a character sheet, on charcoal. It is kept to a few bold,
 | `apple-touch-icon.png` | iOS Home Screen, 180 px, flattened onto charcoal (iOS masks it itself and would turn transparent corners black) |
 | `icon-192.png`, `icon-512.png` | web manifest |
 
-The PNGs are committed, so only re-rendering needs a Mac. `src/manifest.webmanifest` sits with the other assets in the versioned folder; its `start_url` and `scope` point back to the site root, so a Home Screen install keeps its identity across deploys, and `display: standalone` opens it as its own app.
+The PNGs are committed, so only re-rendering needs a Mac. `src/manifest.webmanifest` sits with the other assets in the versioned folder; its short name, "Char Dossier", labels a Home Screen install (`apple-mobile-web-app-title` in `index.html` says the same for iOS); its `start_url` and `scope` point back to the site root, so a Home Screen install keeps its identity across deploys, and `display: standalone` opens it as its own app.
 
 ## Deployment
 
