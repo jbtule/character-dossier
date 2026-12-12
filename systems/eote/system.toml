@@ -65,6 +65,9 @@ skills = [
 
 # Current value is stored on the character. `maxField` is a number field the player
 # fills in; `max` would be a formula instead.
+# Stats shown in the compact bar at the top (with the trackers) once the header scrolls away.
+summary = ["soak"]
+
 trackers = [
   { id = "wounds", label = "Wounds", maxField = "woundThreshold" },
   { id = "strain", label = "Strain", maxField = "strainThreshold" },

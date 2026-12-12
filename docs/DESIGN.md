@@ -138,6 +138,10 @@ The toolbar holds the character dropdown, the one control used every session, an
 
 Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a new deploy never mixes old and new files. A Home Screen web app can still keep running an old copy (iOS resumes it from memory), so on open and whenever the app returns to the foreground (at most once a minute) it fetches the page with `cache: "no-store"` and compares the version folder it names with its own. If they differ it reloads; every edit is already in browser storage, so nothing is lost. If a text field is focused or a dialog is open, it shows an "A new version is ready · Update" bar at the bottom instead. After an update a toast says so. Offline, the check fails quietly and the current copy keeps working.
 
+## Compact header
+
+Once the header band scrolls out of view, a compact bar slides in at the top: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change, and tapping it jumps to the trackers panel. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
+
 ## Phone section index
 
 On narrow screens (900 px and below, where the sheet is one column) a round Sections button sits in the bottom-right corner, clear of the scroll bar (iOS lets you drag the scroll indicator at the right edge, so controls there get grabbed by scrolling). Tapping it opens a list of the sheet's sections, built from each panel's `data-nav` name; the section in the middle of the screen is highlighted. Tapping a section scrolls there and closes the list; tapping outside, the button again, or Escape closes it. It never opens on its own. Names over 14 characters use the layout entry's `short` (`short = "Hindr."`) or are clipped. Desktop and print don't show it.

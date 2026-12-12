@@ -1,6 +1,6 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
 import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait } from "./engine/sheet.js";
-import { renderSheet, refreshOutputs, esc, privateSections } from "./render.js";
+import { renderSheet, refreshOutputs, esc, privateSections, miniSummary } from "./render.js";
 import * as store from "./storage.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
@@ -81,6 +81,22 @@ function render() {
   restoreFocus(focus);
   fitAll();
   buildJump();
+  buildMini();
+}
+
+// ---------- compact header ----------
+// Once the header band scrolls out of view, a compact bar at the top keeps the essentials in sight:
+// portrait, name, trackers, key stats and active conditions. Tapping it jumps to the trackers.
+
+let miniObserver = null;
+function buildMini() {
+  const bar = $("#mini-head");
+  if (!state.ctx) { bar.hidden = true; bar.classList.remove("show"); return; }
+  bar.hidden = false;
+  bar.innerHTML = miniSummary(state.ctx);
+  if (miniObserver) return;
+  miniObserver = new IntersectionObserver(([e]) => bar.classList.toggle("show", !e.isIntersecting && !!state.ctx), { threshold: 0 });
+  miniObserver.observe(document.querySelector(".band.top"));
 }
 
 // ---------- phone section index ----------
@@ -204,7 +220,7 @@ function onInput(e) {
   } else return;
   save();
   if (structural) render();
-  else refreshOutputs(ctx, document.body);
+  else { refreshOutputs(ctx, document.body); buildMini(); }
 }
 
 // Text boxes grow to fit their text. Browsers with CSS field-sizing do this themselves.
@@ -444,6 +460,10 @@ function wire() {
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });
   addEventListener("resize", fitAll);
   $("#jump-tab").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
+  $("#mini-head").addEventListener("click", () => {
+    const target = document.getElementById("sec-trackers") ?? document.querySelector(".band.top");
+    target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  });
   $("#jump").addEventListener("click", (e) => {
     const a = e.target.closest("a[href^='#sec-']");
     if (!a) return;

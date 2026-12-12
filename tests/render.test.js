@@ -129,3 +129,16 @@ test("every sheet section carries its name and short label for the phone index",
   const navs = [...body.matchAll(/<section [^>]*id="([^"]+)"[^>]*data-nav="([^"]+)"[^>]*data-nav-short="([^"]+)"/g)].map((m) => `${m[1]}:${m[3]}`);
   assert.deepEqual(navs, ["sec-characteristics:Attrib", "sec-trackers:Cond.", "sec-skills:Skills", "sec-weapons:Weapons", "sec-edges:Edges", "sec-hindrances:Hindr.", "sec-gear:Gear", "sec-powers:Powers", "sec-advances:Adv.", "sec-notes:Notes"]);
 });
+
+test("the compact bar lists trackers, summary stats and active conditions", async () => {
+  const { miniSummary } = await import("../src/render.js");
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
+  ch.conditions = { shaken: true };
+  ch.powerPoints = 20; ch.trackers.power = 18;
+  const html = miniSummary({ spec: dl, character: ch });
+  const stats = [...html.matchAll(/<b>([^<]*)<\/b><small>([^<]*)<\/small>/g)].map((m) => `${m[2]} ${m[1]}`);
+  assert.deepEqual(stats, ["Wounds 1/3", "Fatigue 0/2", "Bennies 3/3", "Power 18/20", "Parry 6", "Toughness 9"]);
+  assert.match(html, /<span class="mini-name">Example Gunslinger<\/span>/);
+  assert.match(html, /<span class="mini-cond">Shaken<\/span>/);
+});

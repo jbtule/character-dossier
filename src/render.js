@@ -23,6 +23,33 @@ export function renderSheet(ctx) {
   return { header, body: sections.join("") + problems(ctx) };
 }
 
+/**
+ * The compact bar shown at the top once the header scrolls away: portrait, name, every tracker
+ * (current/max), the spec's `summary` stats (derived values or number fields) and active conditions.
+ */
+export function miniSummary(ctx) {
+  const { spec, character } = ctx;
+  ctx.sheet ??= computeSheet(spec, character);
+  const nameId = (spec.layout ?? []).find((s) => s.type === "header")?.fields?.[0];
+  const pic = validPortrait(character.portrait) ? `<img class="mini-pic" src="${esc(character.portrait)}" alt="">` : "";
+  const short = (name) => (name.length <= 10 ? name : shortLabel(name));
+  const chip = (value, label, full) => `<span class="mini-stat" title="${esc(full)}"><b>${value}</b><small>${esc(label)}</small></span>`;
+  const trackers = (spec.trackers ?? []).map((t) => {
+    const max = trackerMax(spec, character, ctx.sheet, t);
+    const cur = character.trackers?.[t.id] ?? 0;
+    return chip(esc(max.status === "ok" ? `${cur}/${max.value}` : cur), t.short ?? short(t.label), t.label);
+  });
+  const stats = (spec.summary ?? []).map((id) => {
+    const d = ctx.sheet.derived[id];
+    const f = spec.fields?.[id];
+    const v = d ? show(d) : esc(character[id] ?? "—");
+    const name = spec.derived?.[id]?.label ?? f?.label ?? id;
+    return chip(v, short(name), name);
+  });
+  const conds = (spec.conditions ?? []).filter((c) => character.conditions?.[c.id]).map((c) => `<span class="mini-cond">${esc(c.label)}</span>`);
+  return `${pic}<span class="mini-main"><span class="mini-top"><span class="mini-name">${esc(nameId ? character[nameId] || "Unnamed" : "")}</span>${conds.join("")}</span><span class="mini-stats">${[...trackers, ...stats].join("")}</span></span>`;
+}
+
 /** Re-render only computed outputs (after typing). */
 export function refreshOutputs(ctx, root) {
   ctx.sheet = computeSheet(ctx.spec, ctx.character);

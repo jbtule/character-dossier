@@ -82,12 +82,15 @@ conditions = [
   { id = "conviction", label = "Conviction", note = "+1d6 to all Trait and damage rolls until spent or reset." },
 ]
 
+# Stats shown in the compact bar at the top (with the trackers) once the header scrolls away.
+summary = ["parry", "toughness"]
+
 # A tracker's `note` shows while it's above 0; {n} is the current count.
 trackers = [
   { id = "wounds",  label = "Wounds",       max = "3", note = "-{n} to Pace and all Trait rolls. A 4th Wound: Incapacitated." },
   { id = "fatigue", label = "Fatigue",      max = "2", note = "-{n} to all Trait rolls. A 3rd level: Incapacitated." },
   { id = "bennies", label = "Bennies",      max = "3" },
-  { id = "power",   label = "Power Points", maxField = "powerPoints" },
+  { id = "power",   label = "Power Points", short = "Power", maxField = "powerPoints" },
 ]
 
 # Top-level character fields: text | number | longtext.
