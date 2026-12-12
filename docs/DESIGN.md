@@ -28,6 +28,8 @@ Conventions that keep specs readable:
 | `src/engine/formula.js` | Filtrex wrapper: compile cache, error values to `{ value, error }`, identifier scan for dependency order |
 | `src/engine/sheet.js` | Game-agnostic logic: blank characters, item formulas, derived values, tracker maximums, dice pools. No DOM; tested in Node |
 | `src/engine/dice.js` | Die faces, fair random rolls, exact outcome odds, chi-square goodness of fit. No DOM; tested in Node |
+| `src/engine/rolllog.js` | The device's roll log: face counts per die, each character's recent rolls, per-die stats and verdicts. No DOM; tested in Node |
+| `src/roller.js` | Markup for the dice roller dialog: tray, pool, results, history, stats |
 | `src/render.js` | One function per layout widget type, plus computed outputs (`data-out`) that refresh while typing |
 | `src/app.js`, `src/storage.js` | System picker, saved characters, import/export, edit handling |
 | `tools/build.mjs` | Builds `dist/`: copies `src/` and Filtrex, converts every `systems/<id>/system.toml` to `system.json`, and writes `systems/index.json` for the picker |
@@ -109,6 +111,17 @@ Randomness comes from `crypto.getRandomValues`. A 32-bit value becomes a face by
 2. **Deterministic:** rolls from a seeded generator and from scripted values check face mapping, totals, modifiers and symbol tallies.
 3. **Statistical:** every die in every shipped spec, and a few mixed pools, are rolled with the real crypto source and compared with the exact odds by Pearson's chi-square test. A test fails when a fair generator would fit this badly less than one time in a million, so a false alarm is negligible. A seeded test confirms the same check catches a loaded d6 and plain `x % 6` on a small source.
 
+### Dice roller
+
+The dice button beside ⋯ (in the header band and the compact bar) opens the roller: a tray of the system's rollable dice, the pool you're building (press a die to take it out), and Roll. The result shows each die's face, the total for numbered dice and the symbol tally. A symbol's optional `short` (`"S"`, `"Th"`) labels faces where space is tight.
+
+Every roll is logged on this device, under its own localStorage key so it never slows character saves. The log has two parts:
+
+- **Face counts** per system and die, never trimmed. They're the device check: Stats charts each die's faces against the even line a fair die tends to, with a chi-square verdict once every face is expected at least 5 times. "A little uneven" is p < 0.01 (a fair die does that 1 time in 100); "uneven" is p < 0.001. Reset clears a system's counts. A die whose number of faces changes in the spec starts counting again.
+- **History**: each character's last 500 rolls, newest first, stored as die ids and face indexes and rebuilt from the spec when shown. Deleting a character deletes its history but not the device's counts.
+
+Rolls aren't part of character files and aren't exported: they describe this device's dice, not the character.
+
 ### Die-type traits
 
 For games whose traits are die types rather than numbers:
@@ -150,7 +163,7 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 ## Actions menu
 
-There is no toolbar, just the app's name in a slim strip above the header band that scrolls away with the page (hidden in print). The character's name appears once, in the header band, with a ⋯ button at the top right; once the header scrolls away the compact bar shows the name with its own ⋯. Both open the same actions menu (a popover placed under whichever ⋯ opened it, with a class-toggle fallback for browsers without the Popover API). From the top: the app's name with its version and Check for updates; Portrait, Print and Highlight color; Switch character…, New character, Import and Export; and Delete last, on its own. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
+There is no toolbar, just the app's name in a slim strip above the header band that scrolls away with the page (hidden in print). The character's name appears once, in the header band, with a ⋯ button at the top right; once the header scrolls away the compact bar shows the name with its own ⋯. In games with rollable dice, a dice button sits beside each ⋯ and opens the dice roller. Both ⋯ buttons open the same actions menu (a popover placed under whichever ⋯ opened it, with a class-toggle fallback for browsers without the Popover API). From the top: the app's name with its version and Check for updates; Portrait, Print and Highlight color; Switch character…, New character, Import and Export; and Delete last, on its own. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
 
 Switching characters is rare at the table, so it has its own panel: Switch character… (shown with the count, disabled with only one character) opens a scrollable list of saved characters with portrait (or initial), name and game; the open one is ticked, and tapping another switches to it.
 

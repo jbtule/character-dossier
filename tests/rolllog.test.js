@@ -1,0 +1,158 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { loadSpecFile } from "../tools/spec-file.mjs";
+import { roll } from "../src/engine/dice.js";
+import {
+  emptyLog, normalizeLog, record, forgetCharacter, resetFaces, replay, history, dieStats, characterSummary,
+  verdict, HISTORY_LIMIT, MIN_PER_FACE,
+} from "../src/engine/rolllog.js";
+import { trayHtml, poolHtml, resultHtml, historyHtml, statsHtml, faceShort } from "../src/roller.js";
+
+const spec = (id) => loadSpecFile(fileURLToPath(new URL(`../systems/${id}/system.toml`, import.meta.url)));
+const eote = spec("eote");
+const deadlands = spec("deadlands");
+
+// A source that returns the given values in order.
+const script = (...values) => {
+  let i = 0;
+  return () => values[i++];
+};
+
+test("record counts faces per system and keeps each character's rolls, newest first", () => {
+  const log = emptyLog();
+  record(log, deadlands, "a", roll(deadlands, ["d6", "wild"], script(5, 0)), 1000);
+  record(log, deadlands, "a", roll(deadlands, ["d6"], script(5)), 2000);
+  record(log, deadlands, "b", roll(deadlands, ["d8"], script(2)), 3000);
+  assert.deepEqual(log.faces.deadlands.d6, [0, 0, 0, 0, 0, 2]);
+  assert.deepEqual(log.faces.deadlands.wild, [1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(log.faces.deadlands.d8, [0, 0, 1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(log.characters.a, [{ t: 2000, d: [["d6", 5]] }, { t: 1000, d: [["d6", 5], ["wild", 0]] }]);
+  assert.deepEqual(characterSummary(log, "a"), { rolls: 2, dice: { d6: 2, wild: 1 } });
+  assert.deepEqual(characterSummary(log, "nobody"), { rolls: 0, dice: {} });
+});
+
+test("history is capped; forgetting a character keeps the device's face counts", () => {
+  const log = emptyLog();
+  for (let i = 0; i < HISTORY_LIMIT + 10; i++) record(log, deadlands, "a", roll(deadlands, ["d4"], script(i % 4)), i);
+  assert.equal(log.characters.a.length, HISTORY_LIMIT);
+  assert.equal(log.characters.a[0].t, HISTORY_LIMIT + 9);
+  assert.equal(log.faces.deadlands.d4.reduce((a, b) => a + b), HISTORY_LIMIT + 10);
+  forgetCharacter(log, "a");
+  assert.equal(log.characters.a, undefined);
+  assert.equal(log.faces.deadlands.d4.reduce((a, b) => a + b), HISTORY_LIMIT + 10);
+  resetFaces(log, "deadlands");
+  assert.equal(log.faces.deadlands, undefined);
+});
+
+test("a die whose faces changed starts counting again", () => {
+  const log = { faces: { deadlands: { d6: [9, 9, 9, 9] } }, characters: {} };
+  record(log, deadlands, null, roll(deadlands, ["d6"], script(0)));
+  assert.deepEqual(log.faces.deadlands.d6, [1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(log.characters, {});
+});
+
+test("normalizeLog repairs missing or malformed storage", () => {
+  assert.deepEqual(normalizeLog(null), emptyLog());
+  assert.deepEqual(normalizeLog({ faces: [], characters: "x" }), emptyLog());
+  const ok = { faces: { eote: {} }, characters: { a: [] } };
+  assert.deepEqual(normalizeLog(ok), ok);
+});
+
+test("replay rebuilds a roll, or drops one the spec can't read any more", () => {
+  const r = roll(eote, ["ability", "difficulty"], script(6, 2));
+  const log = record(emptyLog(), eote, "a", r, 5);
+  const back = replay(eote, log.characters.a[0]);
+  assert.deepEqual({ ...back, time: undefined }, { ...r, time: undefined });
+  assert.equal(back.time, 5);
+  assert.equal(replay(eote, { t: 1, d: [["nope", 0]] }), null);
+  assert.equal(replay(eote, { t: 1, d: [["boost", 99]] }), null);
+  log.characters.a.push({ t: 0, d: [["gone", 0]] });
+  assert.equal(history(eote, log, "a").length, 1);
+});
+
+test("dieStats: counts, averages and verdicts", () => {
+  const log = emptyLog();
+  const stats = () => Object.fromEntries(dieStats(deadlands, log).map((s) => [s.id, s]));
+  assert.equal(stats().d6.n, 0);
+  assert.equal(stats().d6.needed, MIN_PER_FACE * 6);
+  assert.equal(stats().d6.verdict, "few");
+
+  // Perfectly even d6 rolls: fair, average 3.5.
+  for (let i = 0; i < 60; i++) record(log, deadlands, null, roll(deadlands, ["d6"], script(i % 6)));
+  let d6 = stats().d6;
+  assert.equal(d6.n, 60);
+  assert.equal(d6.mean, 3.5);
+  assert.equal(d6.expectedMean, 3.5);
+  assert.equal(d6.verdict, "fair");
+
+  // A d6 that only rolls 6s.
+  for (let i = 0; i < 60; i++) record(log, deadlands, null, roll(deadlands, ["d6"], script(5)));
+  d6 = stats().d6;
+  assert.equal(d6.verdict, "unlikely");
+
+  // Unskilled is d4 − 2: its fair average is 0.5.
+  assert.equal(stats().unskilled.expectedMean, 0.5);
+  // Symbol dice have no average.
+  assert.equal(dieStats(eote, log).find((s) => s.id === "boost").mean, null);
+});
+
+test("verdict thresholds", () => {
+  assert.equal(verdict({ p: 0.5 }, 3), "few");
+  assert.equal(verdict({ p: 0.5 }, 0), "fair");
+  assert.equal(verdict({ p: 0.005 }, 0), "odd");
+  assert.equal(verdict({ p: 0.0005 }, 0), "unlikely");
+});
+
+// ---------- roller markup ----------
+
+test("the tray offers every rollable die; the pool removes by position", () => {
+  const tray = trayHtml(eote);
+  for (const id of Object.keys(eote.dice)) assert.match(tray, new RegExp(`data-add-die="${id}"`));
+  assert.match(poolHtml(eote, []), /Add dice/);
+  const pool = poolHtml(eote, ["ability", "ability", "setback"]);
+  assert.equal(pool.match(/data-remove-die="\d"/g).length, 3);
+  assert.match(pool, /aria-label="Remove Setback"/);
+});
+
+test("results show faces, totals and symbol tallies", () => {
+  const dl = resultHtml(deadlands, roll(deadlands, ["d8", "unskilled"], script(7, 0)));
+  assert.match(dl, /<b>8<\/b>/);
+  assert.match(dl, /<b>−1<\/b>/); // unskilled rolled 1, minus 2
+  assert.match(dl, /Unskilled \(d4−2\): −1 \(1 − 2\)/);
+  assert.match(dl, /Total<\/small> <b>7<\/b>/);
+
+  const e = resultHtml(eote, roll(eote, ["ability", "proficiency", "setback"], script(6, 11, 0)));
+  assert.doesNotMatch(e, /Total/);
+  assert.match(e, /<b>SA<\/b>/);
+  assert.match(e, /<b>Tr<\/b>/);
+  assert.match(e, /<b>—<\/b>/);
+  assert.match(e, /<b>1<\/b> Success/);
+  assert.match(e, /<b>1<\/b> Triumph/);
+  assert.match(e, /Setback: Blank/);
+  assert.match(resultHtml(eote, roll(eote, ["boost"], script(0))), /All blanks/);
+});
+
+test("face short labels", () => {
+  assert.equal(faceShort(eote, "force", { value: 0, symbols: { dark: 2 } }), "DD");
+  assert.equal(faceShort(deadlands, "d6", { value: 4, symbols: {} }), "4");
+});
+
+test("history and stats render, escaping names", () => {
+  const log = emptyLog();
+  assert.match(historyHtml(eote, []), /No rolls yet/);
+  record(log, eote, "a", roll(eote, ["ability"], script(3)), Date.UTC(2026, 0, 2));
+  const h = historyHtml(eote, history(eote, log, "a"));
+  assert.match(h, /datetime="2026-01-02T00:00:00.000Z"/);
+  assert.match(h, /SS/);
+
+  const s = statsHtml(eote, dieStats(eote, log), characterSummary(log, "a"), "<Kira>");
+  assert.match(s, /&lt;Kira&gt;: 1 recent roll · 1 Ability/);
+  assert.match(s, /Roll it 39 more times/); // ability: 8 faces × 5 = 40, one rolled
+  assert.doesNotMatch(s, /<Kira>/);
+  assert.equal(s.match(/class="die-stats"/g).length, 1); // only dice rolled here get a chart
+  assert.match(s, /Not rolled here yet: Boost, Proficiency, Setback, Difficulty, Challenge, Force\./);
+  assert.match(s, /id="roll-reset"/);
+  assert.doesNotMatch(statsHtml(eote, dieStats(eote, emptyLog()), characterSummary(emptyLog(), "a"), "A"), /roll-reset/);
+  assert.match(s, /<caption>Ability faces<\/caption>/);
+});

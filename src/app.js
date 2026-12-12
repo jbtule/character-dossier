@@ -4,6 +4,9 @@ import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPor
 import * as store from "./storage.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
+import { roll, rollableDice } from "./engine/dice.js";
+import { normalizeLog, record, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
+import { trayHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml } from "./roller.js";
 
 const $ = (s) => document.querySelector(s);
 const asset = (p) => new URL(p, import.meta.url);
@@ -68,14 +71,14 @@ function render() {
   disclaimer.textContent = state.ctx?.spec.disclaimer ?? "";
   disclaimer.hidden = !disclaimer.textContent;
   if (!state.ctx) {
-    header.innerHTML = '<div><h1>Character Dossier</h1><p>Pick a game system to start a blank character sheet.</p></div>' + MENU_BUTTON;
+    header.innerHTML = '<div><h1>Character Dossier</h1><p>Pick a game system to start a blank character sheet.</p></div>' + headerActions();
     body.innerHTML = "";
     return;
   }
   const focus = rememberFocus();
   state.ctx.shown = state.shown;
   const { header: h, body: b } = renderSheet(state.ctx);
-  header.innerHTML = h + MENU_BUTTON;
+  header.innerHTML = h + headerActions();
   body.innerHTML = b;
   document.title = `${state.ctx.character.name || "New character"} · Character Dossier`;
   restoreFocus(focus);
@@ -97,6 +100,7 @@ function buildMini() {
   // The portrait sits outside the jump button so tapping it opens the full-size picture instead.
   $("#mini-pic").innerHTML = miniPortrait(state.ctx);
   $("#mini-jump").innerHTML = miniSummary(state.ctx);
+  $("#mini-head [data-roll-trigger]").hidden = !canRoll();
   if (miniObserver) return;
   miniObserver = new IntersectionObserver(([e]) => {
     const past = !e.isIntersecting && !!state.ctx;
@@ -305,6 +309,115 @@ function onClick(e) {
   }
 }
 
+// ---------- dice roller ----------
+// A dialog: add dice from the system's tray, roll, and see each face and the totals. Every roll is
+// logged on this device (storage.js, rolllog.js) for the History and Stats tabs.
+
+const roller = { pool: [], system: null, tab: "roll" };
+const canRoll = () => !!state.ctx && rollableDice(state.ctx.spec).length > 0;
+const ROLL_BUTTON = `<button class="menu-trigger roll-trigger" data-roll-trigger aria-label="Roll dice" title="Roll dice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></button>`;
+// The header band's top-right buttons: dice (when the game has rollable dice) and ⋯.
+const headerActions = () => `<div class="header-menu">${canRoll() ? ROLL_BUTTON : ""}${MENU_BUTTON}</div>`;
+const rollLog = () => normalizeLog(store.getRollLog());
+
+function openRoller() {
+  if (!state.ctx) return;
+  const { spec } = state.ctx;
+  // A different system's dice don't carry over.
+  if (roller.system !== spec.id) {
+    roller.pool = [];
+    roller.system = spec.id;
+    $("#roll-result").innerHTML = "";
+  }
+  $("#tray").innerHTML = trayHtml(spec);
+  renderPool();
+  showTab("roll");
+  $("#roller").showModal();
+}
+
+function renderPool() {
+  const { spec } = state.ctx;
+  $("#roll-pool").innerHTML = poolHtml(spec, roller.pool);
+  $("#roll-go").disabled = !roller.pool.length;
+  $("#roll-clear").disabled = !roller.pool.length;
+  const n = roller.pool.length;
+  $("#roll-go").textContent = n ? `Roll ${n} ${n === 1 ? "die" : "dice"}` : "Roll";
+  $("#roll-go").setAttribute("aria-label", n ? `Roll ${poolText(spec, roller.pool)}` : "Roll");
+}
+
+function showTab(tab) {
+  roller.tab = tab;
+  for (const b of document.querySelectorAll("#roller [role=tab]")) {
+    const on = b.dataset.tab === tab;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
+  for (const id of ["roll", "history", "stats"]) $(`#panel-${id}`).hidden = id !== tab;
+  const { spec, character } = state.ctx;
+  const log = rollLog();
+  if (tab === "history") $("#panel-history").innerHTML = historyHtml(spec, history(spec, log, state.currentId));
+  if (tab === "stats") $("#panel-stats").innerHTML = statsHtml(spec, dieStats(spec, log), characterSummary(log, state.currentId), character.name || "This character");
+}
+
+function rollPool() {
+  if (!roller.pool.length) return;
+  const { spec } = state.ctx;
+  const result = roll(spec, roller.pool);
+  store.putRollLog(record(rollLog(), spec, state.currentId, result));
+  $("#roll-result").innerHTML = resultHtml(spec, result);
+}
+
+function wireRoller() {
+  // Dice buttons beside each ⋯ (header band and compact bar).
+  document.addEventListener("click", (e) => { if (e.target.closest?.("[data-roll-trigger]")) openRoller(); });
+  $("#roller-close").addEventListener("click", () => $("#roller").close());
+  $("#tray").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-add-die]");
+    if (!b) return;
+    // Keep the pool grouped in the spec's die order.
+    const order = Object.keys(state.ctx.spec.dice);
+    roller.pool.push(b.dataset.addDie);
+    roller.pool.sort((a, c) => order.indexOf(a) - order.indexOf(c));
+    renderPool();
+  });
+  $("#roll-pool").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-remove-die]");
+    if (!b) return;
+    const i = +b.dataset.removeDie;
+    roller.pool.splice(i, 1);
+    renderPool();
+    // Keep focus in the pool: on the die that took this one's place, or the last one.
+    const left = $("#roll-pool").querySelectorAll("[data-remove-die]");
+    (left[Math.min(i, left.length - 1)] ?? $("#tray [data-add-die]"))?.focus();
+  });
+  $("#roll-clear").addEventListener("click", () => {
+    roller.pool = [];
+    $("#roll-result").innerHTML = "";
+    renderPool();
+    $("#tray [data-add-die]")?.focus();
+  });
+  $("#roll-go").addEventListener("click", rollPool);
+  const tabs = $("#roller .tabs");
+  tabs.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (b) showTab(b.dataset.tab);
+  });
+  tabs.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const all = [...tabs.querySelectorAll("[role=tab]")];
+    const i = all.findIndex((b) => b.dataset.tab === roller.tab);
+    const next = all[(i + (e.key === "ArrowRight" ? 1 : -1) + all.length) % all.length];
+    showTab(next.dataset.tab);
+    next.focus();
+  });
+  $("#panel-stats").addEventListener("click", (e) => {
+    if (e.target.id !== "roll-reset") return;
+    if (!confirm(`Reset the ${state.ctx.spec.name} dice counts on this device? Each character's roll history stays.`)) return;
+    store.putRollLog(resetFaces(rollLog(), state.ctx.spec.id));
+    showTab("stats");
+  });
+}
+
 // ---------- printing ----------
 // Print asks whether to include private sections (a GM copy) or leave them out (a player copy),
 // without changing which sections are revealed on screen. styles.css has the print layout.
@@ -415,7 +528,7 @@ function showCharacters() {
 // A popover opened by any ⋯ button (in the header band, and in the compact bar), placed under the
 // button that opened it. Browsers without the Popover API get a class toggle instead.
 
-const MENU_BUTTON = `<button class="menu-trigger header-menu" data-menu-trigger popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions">${'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'}</button>`;
+const MENU_BUTTON = `<button class="menu-trigger" data-menu-trigger popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions">${'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'}</button>`;
 const hasPopover = typeof HTMLElement !== "undefined" && "togglePopover" in HTMLElement.prototype;
 let menuTrigger = null;
 function placeMenu() {
@@ -570,6 +683,7 @@ function wire() {
     const name = state.ctx.character.name || "this character";
     if (!confirm(`Delete ${name} from this browser? Export it first if you want to keep a copy.`)) return;
     store.remove(state.currentId);
+    store.putRollLog(forgetCharacter(rollLog(), state.currentId));
     state.ctx = null;
     state.currentId = null;
     const next = store.list()[0];
@@ -596,6 +710,7 @@ function wire() {
     render();
   });
   wireMenu();
+  wireRoller();
   $("#print-all").addEventListener("click", () => choosePrint("all"));
   $("#print-public").addEventListener("click", () => choosePrint("public"));
   $("#print-cancel").addEventListener("click", () => $("#print-dialog").close());
