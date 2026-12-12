@@ -5,6 +5,14 @@
 :root{color-scheme:light dark;--bg:light-dark(#efe6d2,#16191b);--panel:light-dark(#fffaf0,#1f2427);--ink:light-dark(#1b1915,#ece6d8);--mute:light-dark(#6b6457,#9c978c);--line:light-dark(#d6c9ab,#353c40);--lead:light-dark(#0e6a80,#47b3cc);--lead2:light-dark(#d9eef2,#173740);--accent:#e9b81d;--red:light-dark(#b3321f,#e6765f);--chrome:light-dark(#1b1915,#0d0f10);--lead-fill:var(--lead);--on-lead:light-dark(#ffffff,#1b1915);--font-display:"Chakra Petch",Inter,sans-serif;--font-ui:"Chakra Petch",Inter,sans-serif;--font-body:Inter,system-ui,sans-serif}
 /* Frontier: aged paper, sepia ink, oxblood. Wood-type headlines, typewriter labels and numbers, 19th-century serif text. */
 :root[data-theme=frontier]{--bg:light-dark(#e6d8b8,#17120d);--panel:light-dark(#f5ecd6,#231b13);--ink:light-dark(#2b1d12,#ecdfc6);--mute:light-dark(#6f5a42,#a8957a);--line:light-dark(#c9b48a,#43362a);--lead:light-dark(#8a2b1d,#e0946f);--lead2:light-dark(#efd9c6,#3b2219);--accent:#b8862b;--red:light-dark(#a3261a,#ef7f66);--chrome:light-dark(#2b1d12,#0e0a07);--lead-fill:light-dark(#8a2b1d,#5e1d13);--on-lead:light-dark(#ffffff,#ffffff);--font-display:Rye,Georgia,serif;--font-ui:"Courier Prime","Courier New",monospace;--font-body:"Old Standard TT",Georgia,serif}
+/* Fantasy: vellum, iron-gall ink, forest green and gilt. Inscriptional capitals for headings and numbers, a Garamond for text. */
+:root[data-theme=fantasy]{--bg:light-dark(#e9dfc4,#121512);--panel:light-dark(#f7f0dc,#1b201b);--ink:light-dark(#231d14,#eae2cc);--mute:light-dark(#6a5d45,#a39b86);--line:light-dark(#cdbd92,#3a4338);--lead:light-dark(#1d5c45,#79c9a4);--lead2:light-dark(#e3ecdc,#1f3229);--accent:#c9a227;--red:light-dark(#9b2c22,#ec7d6b);--chrome:light-dark(#231d14,#0b0d0b);--lead-fill:light-dark(#1d5c45,#163d2e);--on-lead:light-dark(#ffffff,#ffffff);--font-display:"Cinzel Decorative",Cinzel,Georgia,serif;--font-ui:Cinzel,Georgia,serif;--font-body:"EB Garamond",Garamond,Georgia,serif}
+/* Its panels get a gilt inner rule, and section titles a small fleuron. */
+:root[data-theme=fantasy] .panel{box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px color-mix(in srgb,var(--accent) 45%,transparent)}
+:root[data-theme=fantasy] .panel h2::before{content:"❧ ";color:var(--accent);font-weight:400}
+:root[data-theme=fantasy] .dial{border-style:double;border-width:6px}
+:root[data-theme=fantasy] .g b{font:600 16px/1.2 var(--font-body)}
+:root[data-theme=fantasy] h1{font-size:clamp(28px,4.4vw,46px)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
@@ -82,6 +90,9 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .dial select{width:100%;padding:0;margin:0;border:0;background:transparent;color:inherit;text-align:center;text-align-last:center;font:700 clamp(20px,5.6vw,28px) var(--font-ui);letter-spacing:-.04em;-webkit-appearance:none;appearance:none;cursor:pointer}
 .dial input{width:100%;padding:0;margin:0;border:0;background:transparent;text-align:center;font:700 clamp(26px,4vw,38px) var(--font-ui);-webkit-appearance:none;appearance:none}
 .ch span{font-size:13px;color:var(--mute)}
+/* An ability's modifier under its dial (+2), and a skill's bonus after its dice (d20 +5) */
+.cmod{display:block;margin:-2px auto 2px;font:700 18px var(--font-ui);color:var(--lead)}
+.sbonus{min-width:2.4em;text-align:right;font:700 16px var(--font-ui);color:var(--lead)}
 
 /* Trackers */
 .gauges{display:grid;gap:12px}
@@ -114,7 +125,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .sk .nm em{font-style:normal;color:var(--mute);font-size:13px;margin-left:4px}
 .car{width:20px;height:20px;accent-color:var(--lead);margin:0}
 .pips{display:flex;gap:3px}
-.pips button{width:20px;height:24px;border:1px solid var(--lead);background:transparent;clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%,30% 50%);cursor:pointer;padding:0}
+.pips button{width:20px;height:24px;border:0;background:color-mix(in srgb,var(--lead) 16%,transparent);clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%,30% 50%);cursor:pointer;padding:0}
 .pips button.on{background:var(--lead)}
 .pool{display:flex;gap:3px;min-width:5.6em;justify-content:flex-end;align-items:center}
 .grp{font:600 14px var(--font-ui);color:var(--lead);margin:14px 0 2px}

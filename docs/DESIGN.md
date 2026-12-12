@@ -138,6 +138,15 @@ For games whose traits are die types rather than numbers:
 - `skillRankLabels = ["d4", "d6", …]` names the rank pips (tooltips and screen-reader labels).
 - A characteristic's `start` and a skill's `startRank` set what a new character begins with (Savage Worlds: every attribute d4, core skills d4). Imported characters keep their own values.
 
+### d20 modifiers
+
+For games that roll a d20 and add a bonus (the SRD 5.2 spec):
+
+- `characteristicModifier = "floor((value - 10) / 2)"` shows each characteristic's modifier under its dial (+2, −1). The formula sees the score as `value`. Formulas elsewhere see each modifier as `<id>Mod` (`dexterityMod`).
+- `skillModifier = "modifier + rank * proficiency"` shows a flat bonus after each skill's dice (d20 +5). It sees the whole sheet (derived values like `proficiency`), plus `characteristic` (the linked score), `modifier` (its modifier) and `rank` (the pips).
+- A skill's `maxRank` overrides `skillMaxRank` for that skill. Saving throws use 1 (proficient or not); skills use 2 (proficient, expertise).
+- A tracker with `compact = false` stays off the compact bar. Death saves only matter at 0 HP.
+
 ## Widgets
 
 The `layout` array lists sections in order. Each `type` maps to a widget:
@@ -148,7 +157,7 @@ The `layout` array lists sections in order. Each `type` maps to a widget:
 | `characteristics` | Dials |
 | `trackers` | Current / max bars with +/− buttons. A tracker's maximum is either `maxField` (a number field the player types in, editable on the tracker) or `max` (a formula). `extra` lists small stat boxes |
 | `skills` | Grouped rows: rank pips (1–`skillMaxRank`) and dice pool; `careerSkills: true` adds a career checkbox per skill |
-| `list` | Renders `lists[id]` as `cards` or `table` per its `display` |
+| `list` | Renders `lists[id]` as `cards` or `table` per its `display`. `extra` lists small stat boxes above the items (a spell list's save DC) |
 | `notes` | Large text areas for the `longtext` fields listed in `fields` |
 
 Each section takes `span`: `full` or `half` (two halves share a row). `label` overrides the section heading.
@@ -209,6 +218,7 @@ A spec picks a sheet theme by name: `theme = "frontier"`. Missing or unknown nam
 |---|---|---|
 | `default` | sand and teal, Chakra Petch and Inter | Edge of the Empire |
 | `frontier` | aged paper, sepia ink, oxblood; Rye headlines, Courier Prime labels and numbers, Old Standard TT text | Deadlands |
+| `fantasy` | vellum, iron-gall ink, forest green and gilt; Cinzel Decorative headlines, Cinzel labels and numbers, EB Garamond text; gilt inner rule on panels | Fifth Edition Fantasy (SRD 5.2) |
 
 A theme is a set of tokens under `:root[data-theme=<id>]` in `styles.css`: surface colors (`--bg`, `--panel`, `--ink`, `--mute`, `--line`), the highlight (`--lead`, `--lead2`, `--lead-fill` for the header band, `--on-lead` for text on it), `--red`, `--chrome`, and fonts (`--font-display` for headings, `--font-ui` for labels and numbers, `--font-body`). Layout CSS is shared, so every theme gets the same tested layout. Specs can't carry their own CSS: shared specs shouldn't be able to hide parts of the sheet or load outside resources.
 
