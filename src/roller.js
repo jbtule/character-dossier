@@ -99,6 +99,9 @@ export function historyHtml(spec, rolls) {
       `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die, spec)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span></li>`).join("")}</ol>`;
 }
 
+/** How many extra rolls "Roll more" throws per die: one full throw. */
+export const MORE_ROLLS = 150;
+
 const VERDICTS = {
   few: (s) => `Roll it ${s.needed} more time${s.needed === 1 ? "" : "s"} to check fairness`,
   fair: () => "Consistent with a fair die",
@@ -133,19 +136,21 @@ export function statsHtml(spec, stats, summary, name) {
   const needed = stats.reduce((n, s) => n + s.needed, 0);
   // Not enough rolls to judge yet: offer to roll them, all in one throw.
   const check = (id, n, text) => `<button type="button" class="btn check" data-check="${esc(id)}">${esc(text ?? `Roll ${n} now`)}</button>`;
+  // Enough to judge: offer more anyway, a full throw at a time; more rolls make the test sharper.
+  const more = (id, text) => `<button type="button" class="btn check" data-check="${esc(id)}" data-more="${MORE_ROLLS}">${esc(text ?? `Roll ${MORE_ROLLS} more`)}</button>`;
   const rows = stats.filter((s) => s.n).map((s) => {
     const mean = s.mean != null ? ` · average ${s.mean.toFixed(2)} (fair: ${s.expectedMean.toFixed(2)})` : "";
     const fit = s.verdict === "few" ? "" : ` <span class="note">χ² ${s.fit.statistic.toFixed(1)}, p ${pText(s.fit.p)}</span>`;
     return `<section class="die-stats" data-verdict="${s.verdict}">
       <h4>${dieIcon(spec.dice[s.id], s.id, spec)}${esc(dieLabel(spec, s.id))} <small>${s.n} rolled${mean}</small></h4>
       ${histogram(spec, s)}
-      <p class="verdict"><span class="mark" aria-hidden="true">${s.verdict === "fair" ? "✓" : s.verdict === "few" ? "…" : "!"}</span>${esc(VERDICTS[s.verdict](s))}${fit}${s.verdict === "few" ? check(s.id, s.needed) : ""}</p>
+      <p class="verdict"><span class="mark" aria-hidden="true">${s.verdict === "fair" ? "✓" : s.verdict === "few" ? "…" : "!"}</span>${esc(VERDICTS[s.verdict](s))}${fit}${s.verdict === "few" ? check(s.id, s.needed) : more(s.id)}</p>
     </section>`;
   }).join("");
   return `<h3>This character</h3>${mine}
     <h3>Dice on this device</h3>
     <p class="note">Every ${esc(spec.name ?? spec.id)} die rolled in this browser, by face. A fair die's bars even out near the line as rolls add up.</p>
-    ${needed ? `<p class="check-all">${check("all", needed, `Roll the ${needed} dice needed to check them all`)} <span class="note">They're thrown together and count only toward these stats, not a character's history.</span></p>` : ""}
+    <p class="check-all">${needed ? check("all", needed, `Roll the ${needed} dice needed to check them all`) : more("all", `Roll ${MORE_ROLLS} of each die`)} <span class="note">${needed ? "They're thrown together" : "Each die gets its own big throw"} and count only toward these stats, not a character's history.</span></p>
     ${rows}
     ${unrolled.length ? `<p class="note">Not rolled here yet: ${unrolled.map((s) => esc(dieLabel(spec, s.id))).join(", ")}.</p>` : ""}
     ${rows ? '<p><button type="button" class="btn" id="roll-reset">Reset these counts</button></p>' : ""}`;
