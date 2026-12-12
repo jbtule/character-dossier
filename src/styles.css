@@ -393,6 +393,13 @@ dialog .field .note{font-weight:400}
 .roll-result{min-height:120px;box-sizing:border-box} /* one row of dice and the totals, kept from the start */
 .roll-result:empty::before{content:"Roll to see the result";display:block;color:var(--mute);font-size:14px;padding-top:6px}
 .rolled-dice.concealed b,.roll-sum.concealed{visibility:hidden} /* laid out, not shown, while the dice roll */
+/* Big test throws pop over the roller, on a bigger table, with a close button to skip */
+.dice-show{width:min(960px,calc(100vw - 24px));padding:14px 16px 16px}
+.dice-show-head{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.dice-show-head h2{margin:0;font-size:20px}
+.dice-show-head .btn.icon{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0;margin-left:auto}
+.dice-show .dice-stage{margin-top:12px}
+.dice-show .dice-stage canvas{height:min(68vh,600px)}
 .roll-result{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
 .rolled-dice{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
 .rolled{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:56px;padding:8px;border:1px solid var(--line);border-radius:10px}
