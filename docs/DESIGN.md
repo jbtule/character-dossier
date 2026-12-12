@@ -191,7 +191,7 @@ Switching characters is rare at the table, so it has its own panel: Switch chara
 
 ## Updates
 
-Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a new deploy never mixes old and new files. A Home Screen web app can still keep running an old copy (iOS resumes it from memory), so on open and whenever the app returns to the foreground (at most once a minute) it fetches the page with `cache: "no-store"` and compares the version folder it names with its own. If they differ it reloads; every edit is already in browser storage, so nothing is lost. If a text field is focused or a dialog is open, it shows an "A new version is ready · Update" bar at the bottom instead. After an update a toast says so. Offline, the check fails quietly and the current copy keeps working.
+Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a new deploy never mixes old and new files. A Home Screen web app can still keep running an old copy (iOS resumes it from memory), so on open and whenever the app returns to the foreground (at most once a minute) it fetches the page with `cache: "no-store"` and compares the version folder it names with its own. If they differ it reloads; every edit is already in browser storage, so nothing is lost. If a text field is focused or a dialog is open, it shows an "A new version is ready · Update" bar at the bottom instead. Check for updates in the ⋯ menu always updates at once when a newer version is there (found then, or already waiting behind that bar): the person asked, and isn't mid-edit. After an update a toast says so. Offline, the check fails quietly and the current copy keeps working.
 
 ## Compact header
 
