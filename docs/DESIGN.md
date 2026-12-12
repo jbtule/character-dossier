@@ -249,6 +249,18 @@ Adding a theme: add a `:root[data-theme=<id>]` block, an entry in `src/themes.js
 - Encumbrance threshold = 5 + Brawn; over it, add setback dice to Agility and Brawn checks.
 - Wound and strain thresholds are entered by the player (species base + Brawn / Willpower).
 
+## App icon
+
+A gold d20 in front of a character sheet, on charcoal. It is kept to a few bold, flat shapes (a page with a folded corner and a header band; a die shaded by light rather than outlined), since fine detail reads as a drawing, not an icon, and turns to noise when small. The source is an Icon Composer document, `design/icon/dossier.icon`: SVG layers (the sheet, and the die with Liquid Glass) plus `icon.json` for depth, glass and shadow. `design/icon/favicon.icon` is the die alone, larger, for browser tabs, where the sheet would be noise. `swift tools/render-icons.swift` renders both with Icon Composer's `ictool` into `src/icons/`:
+
+| File | Used for |
+|---|---|
+| `favicon-32.png` | browser tab (die only) |
+| `apple-touch-icon.png` | iOS Home Screen, 180 px, flattened onto charcoal (iOS masks it itself and would turn transparent corners black) |
+| `icon-192.png`, `icon-512.png` | web manifest |
+
+The PNGs are committed, so only re-rendering needs a Mac. `src/manifest.webmanifest` sits with the other assets in the versioned folder; its `start_url` and `scope` point back to the site root, so a Home Screen install keeps its identity across deploys, and `display: standalone` opens it as its own app.
+
 ## Deployment
 
 GitHub Pages, built by `.github/workflows/pages.yml` on every push to `main`. The build puts all assets in `dist/v-<short sha>/` so each deploy gets fresh URLs (cache busting for modules and specs, not just the entry script); only `index.html` is at a stable URL. The footer badge shows the commit and links to the repo.
