@@ -174,7 +174,8 @@ function dice(ctx, pool) {
 const WIDGETS = {
   header(ctx, sec) {
     const [nameId, ...rest] = sec.fields ?? [];
-    const name = nameId ? `<h1>${fieldInput(ctx, nameId, { placeholder: label(ctx, nameId), "aria-label": label(ctx, nameId), autocomplete: "off" })}</h1>` : "";
+    // The name wraps onto a second line rather than running under the ⋯ button.
+    const name = nameId ? `<h1>${fieldInput(ctx, nameId, { wrap: true, placeholder: label(ctx, nameId), "aria-label": label(ctx, nameId), autocomplete: "off" })}</h1>` : "";
     const ids = rest.map((id) => `<span>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { wrap: true })}</span>`).join("");
     const badges = (sec.badges ?? []).map((id) => statBox(ctx, id)).join("");
     const pic = ctx.character.portrait;

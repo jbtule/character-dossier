@@ -68,14 +68,14 @@ function render() {
   disclaimer.textContent = state.ctx?.spec.disclaimer ?? "";
   disclaimer.hidden = !disclaimer.textContent;
   if (!state.ctx) {
-    header.innerHTML = '<div><h1>Character Dossier</h1><p>Pick a game system to start a blank character sheet.</p></div>';
+    header.innerHTML = '<div><h1>Character Dossier</h1><p>Pick a game system to start a blank character sheet.</p></div>' + MENU_BUTTON;
     body.innerHTML = "";
     return;
   }
   const focus = rememberFocus();
   state.ctx.shown = state.shown;
   const { header: h, body: b } = renderSheet(state.ctx);
-  header.innerHTML = h;
+  header.innerHTML = h + MENU_BUTTON;
   body.innerHTML = b;
   document.title = `${state.ctx.character.name || "New character"} · Character Dossier`;
   restoreFocus(focus);
@@ -84,31 +84,25 @@ function render() {
   buildMini();
 }
 
-// ---------- sticky toolbar ----------
-// The toolbar sticks to the top. Its height (one row, or two on phones before scrolling) goes in
-// --appbar-h so the compact bar and section jumps sit just below it.
-function trackAppbar() {
-  const h = document.querySelector(".appbar")?.offsetHeight ?? 0;
-  document.documentElement.style.setProperty("--appbar-h", `${h}px`);
-}
-
 // ---------- compact header ----------
 // Once the header band scrolls out of view, a compact bar at the top keeps the essentials in sight:
-// portrait, name, trackers, key stats and active conditions. Tapping it jumps to the trackers.
+// portrait, name, trackers, key stats and active conditions, plus the ⋯ menu. Tapping the stats
+// jumps to the trackers.
 
 let miniObserver = null;
 function buildMini() {
   const bar = $("#mini-head");
   if (!state.ctx) { bar.hidden = true; bar.classList.remove("show"); return; }
   bar.hidden = false;
-  bar.innerHTML = miniSummary(state.ctx);
+  $("#mini-jump").innerHTML = miniSummary(state.ctx);
   if (miniObserver) return;
   miniObserver = new IntersectionObserver(([e]) => {
     const past = !e.isIntersecting && !!state.ctx;
     bar.classList.toggle("show", past);
-    document.documentElement.classList.toggle("scrolled", past);
-    trackAppbar();
-  }, { threshold: 0 });
+    if (!past && $("#menu").matches?.(":popover-open") && menuTrigger?.closest("#mini-head")) closeMenu();
+    // The header counts as scrolled past once it's under the compact bar's space (about 64 px),
+    // not only once it has left the screen, so a jump to the first section still shows the bar.
+  }, { threshold: 0, rootMargin: "-64px 0px 0px 0px" });
   miniObserver.observe(document.querySelector(".band.top"));
 }
 
@@ -158,11 +152,9 @@ function buildJump() {
 
 function renderToolbar() {
   const all = store.list();
-  const sel = $("#characters");
-  sel.innerHTML = all.length
-    ? all.map((c) => `<option value="${esc(c.id)}" ${c.id === state.currentId ? "selected" : ""}>${esc(c.character.name || "Unnamed")} · ${esc(systemName(c.character.system))}</option>`).join("")
-    : '<option value="">No characters yet</option>';
-  sel.disabled = !all.length;
+  // Switching characters lives in its own panel (⋯ → Switch character…), which can grow long.
+  $("#switch").disabled = all.length < 2;
+  $("#switch span").textContent = all.length > 1 ? `Switch character… (${all.length})` : "Switch character…";
   $("#export").disabled = !state.ctx;
   $("#delete").disabled = !state.ctx;
   $("#print").disabled = !state.ctx;
@@ -402,12 +394,29 @@ function showPortrait() {
   $("#portrait-view").showModal();
 }
 
-// ---------- actions menu ----------
-// A popover under the ⋯ button. Browsers without the Popover API get a class toggle instead.
+// ---------- characters panel ----------
+// ⋯ → Switch character… opens a scrollable list of saved characters (portrait, name, game).
 
+function showCharacters() {
+  const all = store.list();
+  $("#chars-list").innerHTML = all.map((c) => {
+    const ch = c.character;
+    const pic = validPortrait(ch.portrait) ? `<img src="${esc(ch.portrait)}" alt="">` : `<span class="initial" aria-hidden="true">${esc((ch.name || "?").trim().charAt(0).toUpperCase())}</span>`;
+    return `<button class="char-item" data-switch="${esc(c.id)}" ${c.id === state.currentId ? 'aria-current="true"' : ""}>${pic}<span><b>${esc(ch.name || "Unnamed")}</b><small>${esc(systemName(ch.system))}</small></span>${c.id === state.currentId ? '<span class="tick" aria-label="open now">✓</span>' : ""}</button>`;
+  }).join("");
+  $("#chars-dialog").showModal();
+}
+
+// ---------- actions menu ----------
+// A popover opened by any ⋯ button (in the header band, and in the compact bar), placed under the
+// button that opened it. Browsers without the Popover API get a class toggle instead.
+
+const MENU_BUTTON = `<button class="menu-trigger header-menu" data-menu-trigger popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions">${'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'}</button>`;
 const hasPopover = typeof HTMLElement !== "undefined" && "togglePopover" in HTMLElement.prototype;
+let menuTrigger = null;
 function placeMenu() {
-  const r = $("#menu-btn").getBoundingClientRect();
+  if (!menuTrigger?.isConnected) return;
+  const r = menuTrigger.getBoundingClientRect();
   const m = $("#menu");
   m.style.top = `${r.bottom + 6}px`;
   m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
@@ -416,25 +425,31 @@ function closeMenu() {
   const m = $("#menu");
   if (hasPopover) m.hidePopover?.();
   else m.classList.remove("open");
-  $("#menu-btn").setAttribute("aria-expanded", "false");
+  menuTrigger?.setAttribute("aria-expanded", "false");
 }
 function wireMenu() {
   const m = $("#menu");
-  const btn = $("#menu-btn");
+  // Remember which ⋯ opened the menu (this runs before the popover opens).
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest?.("[data-menu-trigger]");
+    if (t) menuTrigger = t;
+  }, true);
   if (hasPopover) {
     m.addEventListener("toggle", (e) => {
       const open = e.newState === "open";
-      btn.setAttribute("aria-expanded", String(open));
+      menuTrigger?.setAttribute("aria-expanded", String(open));
       if (open) { placeMenu(); m.querySelector("button:not(:disabled)")?.focus(); }
     });
   } else {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const open = m.classList.toggle("open");
-      btn.setAttribute("aria-expanded", String(open));
-      if (open) placeMenu();
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-menu-trigger]");
+      if (t) {
+        e.stopPropagation();
+        const open = m.classList.toggle("open");
+        t.setAttribute("aria-expanded", String(open));
+        if (open) placeMenu();
+      } else if (!m.contains(e.target)) closeMenu();
     });
-    document.addEventListener("click", (e) => { if (!m.contains(e.target)) closeMenu(); });
   }
   // Every action closes the menu, except the color picker, which stays open while you choose.
   m.addEventListener("click", (e) => { if (e.target.closest("button")) closeMenu(); });
@@ -501,11 +516,9 @@ function wire() {
   document.addEventListener("click", onClick);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });
   addEventListener("resize", fitAll);
-  addEventListener("resize", trackAppbar);
-  trackAppbar();
   $("#jump-tab").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
   addEventListener("scroll", wakeJumpTab, { passive: true });
-  $("#mini-head").addEventListener("click", () => {
+  $("#mini-jump").addEventListener("click", () => {
     const target = document.getElementById("sec-trackers") ?? document.querySelector(".band.top");
     target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   });
@@ -525,7 +538,15 @@ function wire() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setJump(false); });
   addEventListener("beforeprint", makePrintCopies);
   addEventListener("afterprint", removePrintCopies);
-  $("#characters").addEventListener("change", (e) => openCharacter(e.target.value));
+  $("#switch").addEventListener("click", showCharacters);
+  $("#chars-list").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-switch]");
+    if (!b) return;
+    $("#chars-dialog").close();
+    if (b.dataset.switch !== state.currentId) { await openCharacter(b.dataset.switch); scrollTo({ top: 0 }); }
+  });
+  $("#chars-close").addEventListener("click", () => $("#chars-dialog").close());
+  $("#chars-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $("#new").addEventListener("click", () => showPicker({ cancellable: true }));
   $("#export").addEventListener("click", exportCharacter);
   $("#color").addEventListener("input", (e) => {

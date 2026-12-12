@@ -130,9 +130,11 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 ⋯ → Portrait… sets an image for the open character (any game). The app scales it to 512 px on the longest side and stores it on the character as a JPEG data URL (`character.portrait`, roughly 50–150 KB), so it goes along with Export and Import and needs no server. Only inline PNG/JPEG/WebP/GIF data URLs under about 1.5 MB are shown: a shared character file can't make the sheet load anything from elsewhere. It shows in the header band beside the name (on phones, below the name beside the details) and prints. Remove portrait clears it. Tapping the portrait opens it full size in a dialog with the character's name; Close, Escape or a tap outside dismisses it.
 
-## Toolbar
+## Actions menu
 
-The toolbar holds the character dropdown, the one control used every session, and a ⋯ button. The ⋯ menu (a popover, with a class-toggle fallback for browsers without the Popover API) holds the occasional actions: New character, Import, Export, Print, Highlight color and Delete. Arrow keys move through it, Escape closes it, and every action closes it except the color picker. Its last items are Check for updates (says whether this copy is current, or updates it) and the version: the short commit it was built from, linking to that commit.
+There is no toolbar: the character's name appears once, in the header band, with a ⋯ button at the top right; once the header scrolls away the compact bar shows the name with its own ⋯. Both open the same actions menu (a popover placed under whichever ⋯ opened it, with a class-toggle fallback for browsers without the Popover API): Switch character…, New character, Import, Export, Portrait, Print, Highlight color and Delete, ending with Check for updates and the version. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
+
+Switching characters is rare at the table, so it has its own panel: Switch character… (shown with the count, disabled with only one character) opens a scrollable list of saved characters with portrait (or initial), name and game; the open one is ticked, and tapping another switches to it.
 
 ## Updates
 
@@ -140,7 +142,7 @@ Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a 
 
 ## Compact header
 
-The toolbar (character dropdown and ⋯ menu) sticks to the top of the screen; on phones its title row tucks away once the header is scrolled past, so the sticky part is one row. app.js keeps its height in `--appbar-h`. Once the header band scrolls out of view, a compact bar slides in just below the toolbar: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change, and tapping it jumps to the trackers panel. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
+Once the header band scrolls under the compact bar's space, a compact bar slides in at the top: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change; tapping the stats jumps to the trackers panel, and its ⋯ opens the actions menu. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
 
 ## Phone section index
 
@@ -150,7 +152,7 @@ On narrow screens (900 px and below, where the sheet is one column) a round Sect
 
 Print… in the ⋯ menu asks whether to include the sheet's private sections, so one character can print as a GM copy or a player copy without changing which sections are revealed on screen. The choice is passed to CSS as `html[data-print=all|public]`; left-out fields keep their place and their label says "(private, not printed)". Printing from the browser's own menu, with no choice made, leaves out whatever is hidden on screen. The dialog also has an optional label ("Draft 1", "GM copy") that prints small at the top right of the first page and is remembered per browser. Systems without private sections get the label and a single Print button.
 
-The print stylesheet (last in `styles.css`) forces light mode on white, keeps the two-column layout and the theme's fonts and colors, hides app controls (toolbar, add/remove, eyes, tracker buttons, footer badge) and keeps panels whole except the long skills list. Text boxes don't print as form controls (browsers, Safari especially, give them fixed heights and odd page breaks): on `beforeprint`, app.js puts a plain-text copy after each one that prints in its place and breaks across pages normally, and removes the copies on `afterprint`. Left-out private text takes no space. Panels are laid out as inline blocks on paper, not grid items: WebKit (Safari) splits grid items and table rows across pages but never splits an inline block, so each half-width panel and the skills panel move to the next page whole, while full-width notes can still continue between lines. `tools/print-webkit.swift` prints a sheet through WebKit to PDF, to check Safari's page breaks without Safari. A typical Deadlands sheet fits on two Letter pages.
+The print stylesheet (last in `styles.css`) forces light mode on white, keeps the two-column layout and the theme's fonts and colors, hides app controls (⋯ buttons, compact bar, add/remove, eyes, tracker buttons, footer badge) and keeps panels whole except the long skills list. Text boxes don't print as form controls (browsers, Safari especially, give them fixed heights and odd page breaks): on `beforeprint`, app.js puts a plain-text copy after each one that prints in its place and breaks across pages normally, and removes the copies on `afterprint`. Left-out private text takes no space. Panels are laid out as inline blocks on paper, not grid items: WebKit (Safari) splits grid items and table rows across pages but never splits an inline block, so each half-width panel and the skills panel move to the next page whole, while full-width notes can still continue between lines. `tools/print-webkit.swift` prints a sheet through WebKit to PDF, to check Safari's page breaks without Safari. A typical Deadlands sheet fits on two Letter pages.
 
 ## Look and feel
 
@@ -169,7 +171,7 @@ A theme is a set of tokens under `:root[data-theme=<id>]` in `styles.css`: surfa
 
 `src/themes.js` mirrors each theme's surface and highlight colors for the contrast math (a character's own highlight color is checked against the active theme's surfaces) and lists its Google Fonts, which load only when a sheet with that theme opens. `tests/themes.test.js` keeps the two in sync and checks that accent text and header text meet contrast in both modes.
 
-The toolbar, ⋯ menu, dialogs and system picker keep the app's own look; only the sheet and footer change.
+The ⋯ menu, dialogs and system picker keep the app's own look; only the sheet and footer change.
 
 Adding a theme: add a `:root[data-theme=<id>]` block, an entry in `src/themes.js`, and run the tests.
 
