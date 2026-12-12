@@ -218,7 +218,7 @@ The default theme matches the hand-built reference sheet kept in `local/`: sand 
 
 ### Themes
 
-A spec picks the default sheet theme by name: `theme = "frontier"`. Missing or unknown names use `default` (labelled Dossier).
+A spec picks the default sheet theme by name: `theme = "frontier"`. Missing or unknown names use `default` (labelled Sci-fi).
 
 A character can override it in ⋯ → Style…, which holds three settings, saved on the character and exported with it:
 
@@ -230,7 +230,7 @@ Only known theme ids and modes are applied, so an imported file can't put anythi
 
 | Theme | Feel | Used by |
 |---|---|---|
-| `default` | sand and teal, Chakra Petch and Inter | Edge of the Empire |
+| `default` (Sci-fi) | sand and teal, Chakra Petch and Inter | Edge of the Empire |
 | `frontier` | aged paper, sepia ink, oxblood; Rye headlines, Courier Prime labels and numbers, Old Standard TT text | Deadlands |
 | `fantasy` | vellum, iron-gall ink, forest green and gilt; Cinzel Decorative headlines, Cinzel labels and numbers, EB Garamond text; gilt inner rule on panels | Fifth Edition Fantasy (SRD 5.2) |
 
