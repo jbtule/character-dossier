@@ -2,6 +2,8 @@
 // undoable newest-first. The app keeps a snapshot of the character as last saved; on each save it
 // diffs the new state against it. Nothing here touches the DOM or storage.
 
+import { THEMES } from "./themes.js";
+
 const LIMIT = 100; // entries kept per character
 const MERGE_MS = 8000; // repeated edits to the same value within this window merge (typing)
 
@@ -132,7 +134,12 @@ function itemName(spec, list, item) {
 export function describe(spec, e, character) {
   const [g, k, i, f] = e.path;
   if (g === "portrait") return `Portrait ${e.text}`;
-  if (g === "color") return "Highlight color changed";
+  if (g === "color") return e.new ? "Highlight color changed" : "Highlight color reset to the theme's";
+  if (g === "theme") {
+    const name = (id) => (id && Object.hasOwn(THEMES, id) ? THEMES[id].label : "game default");
+    return `Theme: ${name(e.old)} → ${name(e.new)}`;
+  }
+  if (g === "mode") return `Light or dark: ${e.old || "match device"} → ${e.new || "match device"}`;
   if (g === "characteristics") {
     const c = spec.characteristics?.find((x) => x.id === k);
     const fmt = (v) => spec.characteristicValues?.find((o) => o.value === v)?.label ?? show(v);

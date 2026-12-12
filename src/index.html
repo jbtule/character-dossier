@@ -25,7 +25,7 @@
   <button role="menuitem" id="portrait-remove"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Remove portrait</button>
   <button role="menuitem" id="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Change history…</button>
   <button role="menuitem" id="print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Print…</button>
-  <label class="swatch" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.6-9-7.6Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg>Highlight color<i></i><input type="color" id="color" aria-label="Highlight color"></label>
+  <button role="menuitem" id="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.6-9-7.6Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg>Style…<i class="swatch-dot"></i></button>
   <hr>
   <button role="menuitem" id="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M16 5a3 3 0 0 1 0 6M18 15c1.7.7 2.7 2.3 3 5"/></svg><span>Switch character…</span></button>
   <button role="menuitem" id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New character</button>
@@ -75,6 +75,31 @@
     <button class="btn primary" id="print-all">Include them</button>
     <button class="btn primary" id="print-go">Print</button>
   </div>
+</dialog>
+
+<dialog id="style-dialog" aria-labelledby="style-title">
+  <h2 id="style-title">Style</h2>
+  <p class="note">For this character only. It's saved with the character and goes with it when you export.</p>
+  <fieldset>
+    <legend>Theme</legend>
+    <div class="style-themes" id="style-themes"></div>
+  </fieldset>
+  <fieldset>
+    <legend>Light or dark</legend>
+    <div class="seg" id="style-mode">
+      <label><input type="radio" name="style-mode" value=""><span>Match device</span></label>
+      <label><input type="radio" name="style-mode" value="light"><span>Light</span></label>
+      <label><input type="radio" name="style-mode" value="dark"><span>Dark</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Highlight color</legend>
+    <div class="style-color">
+      <input type="color" id="color" aria-label="Highlight color">
+      <button class="btn" id="color-reset">Use the theme's color</button>
+    </div>
+  </fieldset>
+  <div class="dlg-actions"><button class="btn primary" id="style-close">Done</button></div>
 </dialog>
 
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">

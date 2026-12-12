@@ -3,7 +3,7 @@
 
 export const THEMES = {
   default: {
-    label: "Default",
+    label: "Dossier",
     surfaces: {
       light: { bg: "#efe6d2", panel: "#fffaf0", ink: "#1b1915" },
       dark: { bg: "#16191b", panel: "#1f2427", ink: "#1b1915" },
