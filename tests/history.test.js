@@ -70,3 +70,9 @@ test("portrait changes are noted but not undoable, and history is capped", () =>
   const many = record([], Array.from({ length: 150 }, (_, i) => ({ kind: "set", path: ["f" + i], old: 0, new: 1 })));
   assert.equal(many.length, 100);
 });
+
+test("style changes read in plain words", () => {
+  assert.equal(describe(spec, { kind: "set", path: ["theme"], old: null, new: "fantasy" }), "Theme: game default → Fantasy");
+  assert.equal(describe(spec, { kind: "set", path: ["mode"], old: "dark", new: null }), "Light or dark: dark → match device");
+  assert.equal(describe(spec, { kind: "set", path: ["color"], old: "#123456", new: null }), "Highlight color reset to the theme's");
+});

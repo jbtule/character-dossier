@@ -49,7 +49,7 @@ The spec doesn't carry catalogs of species, careers, talents or gear: the player
 
 A new character is blank: every field empty, characteristics unset, no ranks, no career skills, empty lists.
 
-A character can also carry an optional `color` (`"#rrggbb"`), set from Highlight color in the ⋯ menu. It is an engine-level field, not part of any spec: `src/color.js` turns it into the highlight tokens using WCAG contrast. The header band (`--lead-fill`) is the picked color exactly, and its text (`--on-lead`) is white or ink, whichever contrasts more. Accent text (`--lead`) is darkened (light mode) or lightened (dark mode) only as far as needed to reach 4.5:1 against the page and panel backgrounds; `--lead2` is a tint of it. Missing or invalid values fall back to the default teal, and a test checks that the stylesheet's default `--on-lead` follows the same rule.
+A character can also carry an optional `color` (`"#rrggbb"`), set in ⋯ → Style…. It is an engine-level field, not part of any spec: `src/color.js` turns it into the highlight tokens using WCAG contrast. The header band (`--lead-fill`) is the picked color exactly, and its text (`--on-lead`) is white or ink, whichever contrasts more. Accent text (`--lead`) is darkened (light mode) or lightened (dark mode) only as far as needed to reach 4.5:1 against the page and panel backgrounds; `--lead2` is a tint of it. Missing or invalid values fall back to the theme's own highlight, and a test checks that the stylesheet's default `--on-lead` follows the same rule.
 
 ## Formulas: Filtrex 3
 
@@ -182,7 +182,7 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 ## Actions menu
 
-There is no toolbar, just the app's name in a slim strip above the header band that scrolls away with the page (hidden in print). The character's name appears once, in the header band, with a ⋯ button at the top right; once the header scrolls away the compact bar shows the name with its own ⋯. In games with rollable dice, a dice button sits beside each ⋯ and opens the dice roller. Both ⋯ buttons open the same actions menu (a popover placed under whichever ⋯ opened it, with a class-toggle fallback for browsers without the Popover API). From the top: the app's name with its version and Check for updates; Portrait, Print and Highlight color; Switch character…, New character, Import and Export; and Delete last, on its own. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
+There is no toolbar, just the app's name in a slim strip above the header band that scrolls away with the page (hidden in print). The character's name appears once, in the header band, with a ⋯ button at the top right; once the header scrolls away the compact bar shows the name with its own ⋯. In games with rollable dice, a dice button sits beside each ⋯ and opens the dice roller. Both ⋯ buttons open the same actions menu (a popover placed under whichever ⋯ opened it, with a class-toggle fallback for browsers without the Popover API). From the top: the app's name with its version, Check for updates and Share app; Portrait, Change history, Print and Style; Switch character…, New character, Import and Export; and Delete last, on its own. Arrow keys move through it, Escape closes it, and every action closes it.
 
 Switching characters is rare at the table, so it has its own panel: Switch character… (shown with the count, disabled with only one character) opens a scrollable list of saved characters with portrait (or initial), name and game; the open one is ticked, and tapping another switches to it.
 
@@ -218,11 +218,19 @@ The default theme matches the hand-built reference sheet kept in `local/`: sand 
 
 ### Themes
 
-A spec picks a sheet theme by name: `theme = "frontier"`. Missing or unknown names use `default`.
+A spec picks the default sheet theme by name: `theme = "frontier"`. Missing or unknown names use `default` (labelled Sci-fi).
+
+A character can override it in ⋯ → Style…, which holds three settings, saved on the character and exported with it:
+
+- **Theme**: the game's default, or any theme by name (`character.theme`).
+- **Light or dark**: match the device, or force one (`character.mode`, `"light"` or `"dark"`, set as `html[data-mode]`, which sets `color-scheme`).
+- **Highlight color**: `character.color`, with a button to go back to the theme's own.
+
+Only known theme ids and modes are applied, so an imported file can't put anything else on the page. Print always uses light mode on white.
 
 | Theme | Feel | Used by |
 |---|---|---|
-| `default` | sand and teal, Chakra Petch and Inter | Edge of the Empire |
+| `default` (Sci-fi) | sand and teal, Chakra Petch and Inter | Edge of the Empire |
 | `frontier` | aged paper, sepia ink, oxblood; Rye headlines, Courier Prime labels and numbers, Old Standard TT text | Deadlands |
 | `fantasy` | vellum, iron-gall ink, forest green and gilt; Cinzel Decorative headlines, Cinzel labels and numbers, EB Garamond text; gilt inner rule on panels | Fifth Edition Fantasy (SRD 5.2) |
 

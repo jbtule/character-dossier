@@ -33,14 +33,28 @@ async function loadSpec(id) {
 // Per-character highlight color. color.js turns one hex into contrast-checked accent tokens
 // for light and dark mode; unset or invalid falls back to the stylesheet defaults.
 const TOKENS = { lead: "--lead", lead2: "--lead2", fill: "--lead-fill", onLead: "--on-lead" };
-const DEFAULT_COLOR = () => themeFor(state.ctx?.spec).lead[matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"];
+const DEFAULT_COLOR = () => THEMES[sheetTheme()].lead[isDark() ? "dark" : "light"];
 
-// The open character's system picks the sheet theme; its web fonts load the first time it's used.
+// The sheet's look. The game's spec picks the default theme; a character can pick another
+// (character.theme) and force light or dark (character.mode). Both are set in ⋯ → Style….
+// Only known values are used, so an imported file can't put anything else on the page.
+const MODES = ["light", "dark"];
+const sheetTheme = () => {
+  const t = state.ctx?.character.theme;
+  return typeof t === "string" && Object.hasOwn(THEMES, t) ? t : themeId(state.ctx?.spec);
+};
+const sheetMode = () => (MODES.includes(state.ctx?.character.mode) ? state.ctx.character.mode : "");
+const isDark = () => (sheetMode() ? sheetMode() === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+
+// A theme's web fonts load the first time it's used.
 const loadedFonts = new Set();
 function applyTheme() {
-  const id = themeId(state.ctx?.spec);
-  if (id === "default") delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = id;
+  const id = sheetTheme();
+  const root = document.documentElement;
+  if (id === "default") delete root.dataset.theme;
+  else root.dataset.theme = id;
+  if (sheetMode()) root.dataset.mode = sheetMode();
+  else delete root.dataset.mode;
   const fonts = THEMES[id].fonts;
   if (fonts && !loadedFonts.has(fonts)) {
     loadedFonts.add(fonts);
@@ -52,7 +66,7 @@ function applyColor() {
   const c = state.ctx?.character.color;
   const root = document.documentElement.style;
   if (isHex(c)) {
-    const t = highlightTokens(c, themeFor(state.ctx?.spec).surfaces);
+    const t = highlightTokens(c, THEMES[sheetTheme()].surfaces);
     for (const [k, prop] of Object.entries(TOKENS)) root.setProperty(prop, `light-dark(${t[k].light},${t[k].dark})`);
   } else {
     for (const prop of Object.values(TOKENS)) root.removeProperty(prop);
@@ -173,9 +187,41 @@ function renderToolbar() {
   const hasPortrait = !!state.ctx && validPortrait(state.ctx.character.portrait);
   $("#portrait span").textContent = hasPortrait ? "Change portrait…" : "Portrait…";
   $("#portrait-remove").hidden = !hasPortrait;
+  $("#style").disabled = !state.ctx;
+}
+
+// ---------- style panel ----------
+// ⋯ → Style…: theme, light or dark, and highlight color for this character. Changes apply as you pick.
+
+function showStyle() {
+  if (!state.ctx) return;
+  const ch = state.ctx.character;
+  const own = themeId(state.ctx.spec);
+  const chip = (id) => {
+    const t = THEMES[id];
+    const m = isDark() ? "dark" : "light";
+    return `<i class="theme-chip" style="--chip-bg:${t.surfaces[m].panel};--chip-lead:${(t.fill ?? t.lead)[m]}"></i>`;
+  };
+  const choice = (value, id, label) => `<label><input type="radio" name="style-theme" value="${esc(value)}" ${(ch.theme ?? "") === value || (value === "" && !Object.hasOwn(THEMES, ch.theme ?? "")) ? "checked" : ""}>${chip(id)}<span>${esc(label)}</span></label>`;
+  $("#style-themes").innerHTML = choice("", own, `Game default (${THEMES[own].label})`) + Object.keys(THEMES).map((id) => choice(id, id, THEMES[id].label)).join("");
+  for (const r of document.querySelectorAll("[name=style-mode]")) r.checked = r.value === sheetMode();
+  syncColor();
+  if (!$("#style-dialog").open) $("#style-dialog").showModal();
+}
+
+function syncColor() {
   const c = state.ctx?.character.color;
-  $("#color").disabled = !state.ctx;
   $("#color").value = isHex(c) ? c : DEFAULT_COLOR();
+  $("#color-reset").disabled = !isHex(c);
+}
+
+function setStyle(key, value) {
+  if (!state.ctx) return;
+  if (value) state.ctx.character[key] = value;
+  else delete state.ctx.character[key];
+  save();
+  render();
+  showStyle();
 }
 
 const FOCUS_KEYS = ["cond", "eye", "field", "char", "rank", "r", "career", "tracker", "d", "ctr", "list", "i", "f", "v", "reload", "add", "del"];
@@ -738,7 +784,6 @@ function wireMenu() {
       } else if (!m.contains(e.target)) closeMenu();
     });
   }
-  // Every action closes the menu, except the color picker, which stays open while you choose.
   m.addEventListener("click", (e) => { if (e.target.closest("button")) closeMenu(); });
   m.addEventListener("keydown", (e) => {
     if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
@@ -842,12 +887,19 @@ function wire() {
   $("#chars-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $("#new").addEventListener("click", () => showPicker({ cancellable: true }));
   $("#export").addEventListener("click", exportCharacter);
+  $("#style").addEventListener("click", showStyle);
+  $("#style-close").addEventListener("click", () => $("#style-dialog").close());
+  $("#style-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  $("#style-themes").addEventListener("change", (e) => setStyle("theme", e.target.value));
+  $("#style-mode").addEventListener("change", (e) => setStyle("mode", e.target.value));
   $("#color").addEventListener("input", (e) => {
     if (!state.ctx) return;
     state.ctx.character.color = e.target.value;
     applyColor();
+    $("#color-reset").disabled = false;
     save();
   });
+  $("#color-reset").addEventListener("click", () => setStyle("color", ""));
   $("#import").addEventListener("click", () => $("#file").click());
   $("#file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ""; });
   $("#delete").addEventListener("click", async () => {
