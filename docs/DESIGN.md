@@ -35,6 +35,7 @@ Conventions that keep specs readable:
 | `src/render.js` | One function per layout widget type, plus computed outputs (`data-out`) that refresh while typing |
 | `src/app.js`, `src/storage.js` | System picker, saved characters, import/export, edit handling |
 | `tools/build.mjs` | Builds `dist/`: copies `src/`, Filtrex and the QR code module, bundles the 3D dice with three.js (esbuild), converts every `systems/<id>/system.toml` to `system.json`, and writes `systems/index.json` for the picker |
+| `tools/social-card.mjs` | Renders `src/social/card.jpg`, the 1200×630 link preview: a Fifth Edition wizard (with a portrait made in Image Playground, `design/social/wren-portrait.jpg`) in the Fantasy, Sci-fi (dark) and Frontier themes, cut into three slanted bands over a title bar (app icon, name and tagline). Card-only CSS pins the layout so every element sits in the same place in each theme, and words that cross a cut are redrawn shifted so they carry on in the next theme's font without a doubled or missing letter (`CARD_DEBUG=1` prints element positions per theme). Needs Chrome; run `npm run social-card` after changing the look. The JPEG is committed |
 | `tools/spec-file.mjs` | Reads a spec file (TOML, or JSON for older specs) for the build, tools and tests |
 
 Adding a game: add `systems/<id>/system.toml` (its `id` must match the folder). The build picks it up and it appears in the picker. No engine changes.
@@ -197,6 +198,10 @@ Once the header band scrolls under the compact bar's space, a compact bar slides
 ## Phone section index
 
 On narrow screens (900 px and below, where the sheet is one column) a round Sections button appears in the bottom-right corner while the page is scrolling (it fades out about 1.5 s after scrolling stops, and stays while its list is open), clear of the scroll bar (iOS lets you drag the scroll indicator at the right edge, so controls there get grabbed by scrolling). Tapping it opens a list: Top (the header band), the sheet's sections built from each panel's `data-nav` name, and Copyright (the footer); the section in the middle of the screen is highlighted. Tapping a section scrolls there and closes the list; tapping outside, the button again, or Escape closes it. It never opens on its own. Names over 14 characters use the layout entry's `short` (`short = "Hindr."`) or are clipped. Desktop and print don't show it.
+
+## Social card
+
+Links to the app unfurl with `src/social/card.jpg` (Open Graph and Twitter card tags in `index.html`). `og:image` needs an absolute URL, so the Pages workflow passes the site's address from `configure-pages` to the build as `SITE_URL`; a local build leaves the links relative. The card sits in the versioned asset folder, so a new deploy gives it a new URL and previews pick up changes.
 
 ## Sharing the app
 
