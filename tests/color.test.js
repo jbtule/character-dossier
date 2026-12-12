@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { contrast, highlightTokens, textOn, SURFACES, TEXT_MIN } from "../src/color.js";
+import { contrast, highlightTokens, textOn, dieEdges, DIE_MIN, SURFACES, TEXT_MIN } from "../src/color.js";
 
 test("contrast matches known WCAG values", () => {
   assert.equal(contrast("#000000", "#ffffff").toFixed(1), "21.0");
@@ -36,4 +36,17 @@ test("stylesheet defaults agree with the contrast rule", () => {
   assert.ok(lead && onLead, "default --lead and --on-lead are declared");
   assert.equal(onLead[1], textOn(lead[1]));
   assert.equal(onLead[2], textOn(lead[2]));
+});
+
+test("dice that nearly match the panel get an outline, only in that mode", () => {
+  assert.deepEqual(dieEdges("#222222"), { light: false, dark: true }); // EotE setback
+  assert.deepEqual(dieEdges("#d9d4c7"), { light: true, dark: false }); // EotE force
+  assert.deepEqual(dieEdges("#5b2a86"), { light: false, dark: true }); // EotE difficulty
+  assert.deepEqual(dieEdges("#2f9a4c"), { light: false, dark: false }); // ability: fine in both
+  assert.deepEqual(dieEdges("#e9b81d"), { light: false, dark: false }); // proficiency: bright enough
+  assert.deepEqual(dieEdges("not a color"), { light: false, dark: false });
+  // The rule: below DIE_MIN against that mode's panel.
+  for (const c of ["#222222", "#d9d4c7", "#7fc4e8", "#6b4a2b"]) {
+    for (const mode of ["light", "dark"]) assert.equal(dieEdges(c)[mode], contrast(c, SURFACES[mode].panel) < DIE_MIN);
+  }
 });

@@ -5,6 +5,8 @@ import {
   computeSheet, evaluateInSheet, trackerMax, skillPool, isCareerSkill, interpolate, counterMax, counterValue,
   validPortrait,
 } from "./engine/sheet.js";
+import { dieEdges } from "./color.js";
+import { themeFor } from "./themes.js";
 
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const attrs = (o) => Object.entries(o).filter(([, v]) => v != null && v !== false).map(([k, v]) => (v === true ? k : `${k}="${esc(v)}"`)).join(" ");
@@ -159,8 +161,12 @@ function statBox(ctx, id) {
 // ---------- dice ----------
 
 // A die with `text` (e.g. "d8") shows as a labelled chip; otherwise as a colored shape.
-export function dieIcon(d, die) {
-  const style = `--die:${esc(d.color ?? "#888")}`;
+export function dieIcon(d, die, spec) {
+  // A die color that nearly matches the panel gets an outline in that mode (color.js dieEdges).
+  const color = d.color ?? "#888";
+  const edge = dieEdges(color, themeFor(spec).surfaces);
+  const ring = (need) => (need ? "var(--mute)" : "var(--die)");
+  const style = `--die:${esc(color)}${edge.light || edge.dark ? `;--die-edge:light-dark(${ring(edge.light)},${ring(edge.dark)})` : ""}`;
   if (d.text != null) return `<i class="die die-text" style="${style}" title="${esc(d.label ?? die)}">${esc(d.text)}</i>`;
   return `<i class="die die-${esc(d.shape ?? "circle")}" style="${style}" title="${esc(d.label ?? die)}"></i>`;
 }
@@ -169,7 +175,7 @@ function dice(ctx, pool) {
   const out = [];
   for (const [die, n] of Object.entries(pool ?? {})) {
     const d = ctx.spec.dice?.[die] ?? {};
-    for (let i = 0; i < n; i++) out.push(dieIcon(d, die));
+    for (let i = 0; i < n; i++) out.push(dieIcon(d, die, ctx.spec));
   }
   const total = Object.entries(pool ?? {}).map(([die, n]) => (n ? `${n} ${ctx.spec.dice?.[die]?.label ?? die}` : "")).filter(Boolean).join(", ");
   return `<span class="sr">${esc(total || "No dice")}</span>${out.join("")}`;
