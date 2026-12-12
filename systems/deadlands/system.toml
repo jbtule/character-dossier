@@ -127,7 +127,7 @@ parry     = { label = "Parry",      formula = "2 + (if fighting > 0 then 1 + fig
 armor     = { label = "Armor",      formula = 'sumOf("gear", "wornArmor")' }
 toughness = { label = "Toughness",  formula = "2 + floor(min(vigor, 12) / 2) + floor(max(0, vigor - 12) / 2) + armor + toughBonus" }
 load      = { label = "Load",       formula = 'sumOf("gear", "weight")' }
-loadLimit = { label = "Load limit", formula = "5 * min(strength, 12)" }
+loadLimit = { label = "Load limit", formula = "10 * (min(strength, 12) - 2) + 20 * max(0, strength - 12)" }
 loadOver  = { label = "Over by",    formula = "max(0, load - loadLimit)" }
 
 # ---------- Lists ----------
@@ -211,7 +211,7 @@ label = "Load"
 value = "load"
 max = "loadLimit"
 overNote = "{loadOver} lb over your load limit: Agility and Strength rolls take an encumbrance penalty."
-note = "Load limit is 5 × Strength die, in pounds. Only worn armor adds to Toughness."
+note = "Load limit is 20 lb per Strength step (d4 20, d6 40, d8 60…). Only worn armor adds to Toughness."
 
 # ---------- Layout ----------
 # Sections in order. `span` is "full" or "half" (two half sections share a row).

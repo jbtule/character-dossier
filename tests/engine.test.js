@@ -105,8 +105,8 @@ test("Deadlands: derived values use die sizes and skill ranks", () => {
   assert.equal(value(sheet, "armor"), 1); // worn duster only
   assert.equal(value(sheet, "toughness"), 9); // 2 + half of Vigor d12+1 (6) + armor 1
   assert.equal(value(sheet, "load"), 35);
-  assert.equal(value(sheet, "loadLimit"), 30); // 5 × Strength d6
-  assert.equal(value(sheet, "loadOver"), 5);
+  assert.equal(value(sheet, "loadLimit"), 40); // 20 lb per Strength step: d6
+  assert.equal(value(sheet, "loadOver"), 0); // 35 lb is under 40
 });
 
 test("Deadlands: a skill roll is one trait die plus the wild die", () => {
@@ -132,9 +132,15 @@ test("Deadlands: core skills start at d4, and Advances are counted", () => {
   assert.deepEqual(Object.values(blank.characteristics), [4, 4, 4, 4, 4]);
   const sheet = computeSheet(deadlands, blank);
   assert.equal(value(sheet, "toughness"), 4);
-  assert.equal(value(sheet, "loadLimit"), 20);
+  assert.equal(value(sheet, "loadLimit"), 20); // d4
 });
 
 test("EotE: no skill has a starting rank", () => {
   assert.deepEqual(blankCharacter(eote).skills, {});
+});
+
+test("Deadlands: load limit is 20 lb per Strength step", () => {
+  const ch = blankCharacter(deadlands);
+  const limit = (str) => { ch.characteristics.strength = str; return value(computeSheet(deadlands, ch), "loadLimit"); };
+  assert.deepEqual([4, 6, 8, 10, 12, 13, 14].map(limit), [20, 40, 60, 80, 100, 120, 140]);
 });
