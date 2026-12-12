@@ -50,7 +50,8 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .who:has(.portrait){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pic name" "pic ids"}
 .who-name{grid-area:name;min-width:0}
 .who .ids{grid-area:ids}
-.portrait{grid-area:pic;width:128px;height:128px;object-fit:cover;border-radius:10px;border:2px solid color-mix(in srgb,var(--on-lead) 45%,transparent);background:var(--panel)}
+.portrait-btn{grid-area:pic;display:block;padding:0;border:0;background:none;cursor:zoom-in;border-radius:10px}
+.portrait{display:block;width:128px;height:128px;object-fit:cover;border-radius:10px;border:2px solid color-mix(in srgb,var(--on-lead) 45%,transparent);background:var(--panel)}
 /* Phones: the name gets the full width; the portrait sits beside the details below it */
 @media(max-width:600px){.who:has(.portrait){grid-template-areas:"name name" "pic ids";column-gap:12px}.portrait{width:76px;height:76px;border-radius:8px;margin-top:14px}}
 .top h1 input{background:transparent;border:0;color:inherit;font:inherit;width:100%;padding:0}
@@ -250,6 +251,12 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .update-bar .btn{min-height:36px;padding:0 14px;font-size:14px}
 @media(max-width:900px){.update-bar:not([hidden]){bottom:76px}} /* above the Sections button */
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:30;margin:0;padding:10px 16px;border-radius:10px;background:var(--chrome);color:#ece6d8;font:14px Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+
+/* Full-size portrait viewer */
+#portrait-view{padding:12px;width:auto;max-width:min(92vw,560px);text-align:center}
+#portrait-view img{display:block;width:min(86vw,512px);height:auto;max-height:78vh;object-fit:contain;border-radius:10px}
+#portrait-view figcaption{margin-top:10px;font:700 18px var(--font-display);color:var(--ink)}
+#portrait-view .dlg-actions{margin-top:10px;justify-content:center}
 
 /* System picker */
 dialog h2{font-family:"Chakra Petch",Inter,sans-serif}

@@ -178,7 +178,9 @@ const WIDGETS = {
     const ids = rest.map((id) => `<span>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { wrap: true })}</span>`).join("");
     const badges = (sec.badges ?? []).map((id) => statBox(ctx, id)).join("");
     const pic = ctx.character.portrait;
-    const portrait = validPortrait(pic) ? `<img class="portrait" ${attrs({ src: pic, alt: `Portrait of ${ctx.character[nameId] || "this character"}` })}>` : "";
+    const who = ctx.character[nameId] || "this character";
+    // The portrait is a button: tapping it opens the full-size picture (app.js).
+    const portrait = validPortrait(pic) ? `<button class="portrait-btn" data-portrait-view aria-label="View the portrait of ${esc(who)} full size"><img class="portrait" ${attrs({ src: pic, alt: `Portrait of ${who}` })}></button>` : "";
     return `<div class="who">${portrait}<div class="who-name">${name}</div><div class="ids">${ids}</div></div><div class="xp">${badges}</div>`;
   },
 

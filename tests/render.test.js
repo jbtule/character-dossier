@@ -97,6 +97,7 @@ test("portraits: only inline images are shown in the header", async () => {
   const png = "data:image/png;base64,iVBORw0KGgo=";
   assert.ok(validPortrait(png));
   assert.match(header(png), /<img class="portrait" src="data:image\/png;base64,iVBORw0KGgo=" alt="Portrait of Example Gunslinger">/);
+  assert.match(header(png), /<button class="portrait-btn" data-portrait-view aria-label="View the portrait of Example Gunslinger full size">/);
   for (const bad of ["https://example.com/x.png", "data:text/html;base64,PGI+", "javascript:alert(1)", 'data:image/png;base64,AA" onerror="x', undefined]) {
     assert.equal(validPortrait(bad), false, String(bad));
     assert.doesNotMatch(header(bad), /<img/);

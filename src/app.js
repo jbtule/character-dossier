@@ -235,6 +235,7 @@ const fitAll = () => document.querySelectorAll("#header textarea, #body textarea
 function onClick(e) {
   const b = e.target.closest("button");
   if (!b || !state.ctx) return;
+  if ("portraitView" in b.dataset) return showPortrait();
   const ch = state.ctx.character;
   const d = b.dataset;
   if ("ctr" in d) {
@@ -358,6 +359,18 @@ async function setPortrait(file) {
   } catch (err) {
     msg.textContent = `Couldn't use ${file.name} as a portrait: ${err.message}`;
   }
+}
+
+// Full-size portrait: a dialog with the picture and the character's name. Closes on Close,
+// Escape, or a tap outside the picture.
+function showPortrait() {
+  const ch = state.ctx?.character;
+  if (!ch || !validPortrait(ch.portrait)) return;
+  const name = ch.name || "Unnamed";
+  $("#portrait-full").src = ch.portrait;
+  $("#portrait-full").alt = `Portrait of ${name}`;
+  $("#portrait-caption").textContent = name;
+  $("#portrait-view").showModal();
 }
 
 // ---------- actions menu ----------
@@ -507,6 +520,8 @@ function wire() {
   $("#picker-cancel").addEventListener("click", () => $("#picker").close());
   $("#picker-import").addEventListener("click", () => { $("#picker-error").textContent = ""; $("#file").click(); });
   $("#print").addEventListener("click", askPrint);
+  $("#portrait-close").addEventListener("click", () => $("#portrait-view").close());
+  $("#portrait-view").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $("#portrait").addEventListener("click", () => $("#portrait-file").click());
   $("#portrait-file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f && state.ctx) setPortrait(f); e.target.value = ""; });
   $("#portrait-remove").addEventListener("click", () => {
