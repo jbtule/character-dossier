@@ -10,10 +10,10 @@
           "image-name": "d20.svg",
           "name": "d20",
           "position": {
-            "scale": 1.45,
+            "scale": 1.5,
             "translation-in-points": [
-              -138.0,
-              -138.0
+              -192,
+              -192
             ]
           }
         }

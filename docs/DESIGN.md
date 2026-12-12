@@ -237,7 +237,7 @@ Adding a theme: add a `:root[data-theme=<id>]` block, an entry in `src/themes.js
 
 ## App icon
 
-A gold d20 in front of a character sheet, on charcoal. The source is an Icon Composer document, `design/icon/dossier.icon`: SVG layers (the sheet, and the die with Liquid Glass) plus `icon.json` for depth, glass and shadow. `design/icon/favicon.icon` is the die alone, larger, for browser tabs, where the sheet would be noise. `swift tools/render-icons.swift` renders both with Icon Composer's `ictool` into `src/icons/`:
+A gold d20 in front of a character sheet, on charcoal. It is kept to a few bold, flat shapes (a page with a folded corner and a header band; a die shaded by light rather than outlined), since fine detail reads as a drawing, not an icon, and turns to noise when small. The source is an Icon Composer document, `design/icon/dossier.icon`: SVG layers (the sheet, and the die with Liquid Glass) plus `icon.json` for depth, glass and shadow. `design/icon/favicon.icon` is the die alone, larger, for browser tabs, where the sheet would be noise. `swift tools/render-icons.swift` renders both with Icon Composer's `ictool` into `src/icons/`:
 
 | File | Used for |
 |---|---|
