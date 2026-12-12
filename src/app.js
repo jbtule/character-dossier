@@ -489,8 +489,10 @@ function openRoller() {
     roller.pool = [];
     roller.system = spec.id;
     $("#roll-result").innerHTML = "";
-    $("#dice-stage").hidden = true;
   }
+  // The dice table is there from the start (when the game's dice have 3D shapes), so the first
+  // roll doesn't push everything down.
+  $("#dice-stage").hidden = !(threeD && rollableDice(spec).some((id) => solid(dieFaces(spec.dice[id]).length)));
   $("#tray").innerHTML = trayHtml(spec);
   renderPool();
   showTab("roll");
@@ -526,6 +528,7 @@ function showTab(tab) {
 // The 3D tray loads on the first roll (the build bundles it with three.js). If WebGL or the module
 // isn't available, rolls still work: the result just shows without the animation.
 let tray = null;
+let threeD = true; // false once WebGL or the 3D module has failed: no dice table then
 async function getTray() {
   tray ??= import("./dice3d/scene.js").then((m) => m.createTray($("#dice-canvas")));
   return tray;
@@ -539,12 +542,12 @@ async function show3d(spec, result) {
     .map((d) => ({ d, faces: dieFaces(spec.dice[d.die]).length }))
     .filter(({ faces }) => solid(faces))
     .map(({ d, faces }) => ({ key: `${spec.id}:${d.die}`, faceCount: faces, labels: dieFaceLabels(spec, d.die), color: spec.dice[d.die].color, face: d.face }));
+  if ($("#dice-stage").hidden) return;
+  const t = await getTray();
   if (!dice.length) {
-    $("#dice-stage").hidden = true;
+    t.clear(); // nothing here has a 3D shape: an empty table, not the last roll's dice
     return;
   }
-  $("#dice-stage").hidden = false;
-  const t = await getTray();
   await t.roll(dice, { motion: !reducedMotion(), sound: soundOn() });
 }
 
@@ -556,15 +559,18 @@ async function rollPool() {
   store.putRollLog(record(rollLog(), spec, state.currentId, result));
   roller.rolling = true;
   renderPool();
-  $("#roll-result").innerHTML = "";
+  // Lay the result out now, hidden, so revealing it when the dice stop moves nothing.
+  $("#roll-result").innerHTML = resultHtml(spec, result, { concealed: true });
   try {
     await show3d(spec, result);
   } catch (err) {
     console.warn("3D dice unavailable:", err);
     $("#dice-stage").hidden = true;
     tray = null;
+    threeD = false;
   }
   roller.rolling = false;
+  // Same layout, now visible: setting it fresh also lets screen readers announce it.
   $("#roll-result").innerHTML = resultHtml(spec, result);
   renderPool();
 }
@@ -600,7 +606,7 @@ function wireRoller() {
   $("#roll-clear").addEventListener("click", () => {
     roller.pool = [];
     $("#roll-result").innerHTML = "";
-    $("#dice-stage").hidden = true;
+    getTray().then((t) => t.clear()).catch(() => {});
     renderPool();
     $("#tray [data-add-die]")?.focus();
   });

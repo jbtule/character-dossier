@@ -390,7 +390,9 @@ dialog .field .note{font-weight:400}
 .dice-stage{margin-top:14px;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,var(--lead2),transparent 75%),var(--bg);border:1px solid var(--line);overflow:hidden}
 .dice-stage canvas{display:block;width:100%;height:clamp(180px,42vw,280px)}
 #roll-sound[aria-pressed=true] .off,#roll-sound[aria-pressed=false] .on{display:none}
-.roll-result:empty{display:none}
+.roll-result{min-height:120px;box-sizing:border-box} /* one row of dice and the totals, kept from the start */
+.roll-result:empty::before{content:"Roll to see the result";display:block;color:var(--mute);font-size:14px;padding-top:6px}
+.rolled-dice.concealed b,.roll-sum.concealed{visibility:hidden} /* laid out, not shown, while the dice roll */
 .roll-result{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
 .rolled-dice{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
 .rolled{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:56px;padding:8px;border:1px solid var(--line);border-radius:10px}
