@@ -108,7 +108,10 @@ function buildMini() {
     bar.classList.toggle("show", past);
     document.documentElement.classList.toggle("scrolled", past);
     trackAppbar();
-  }, { threshold: 0 });
+    // The header counts as scrolled past once it's under the toolbar and the compact bar's space
+    // (about 150 px: two toolbar rows plus the bar), not only once it has left the screen. A
+    // section jump that leaves a sliver of header behind the toolbar still shows the bar.
+  }, { threshold: 0, rootMargin: "-150px 0px 0px 0px" });
   miniObserver.observe(document.querySelector(".band.top"));
 }
 
