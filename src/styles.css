@@ -219,7 +219,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .char-item .tick{flex:none;font-weight:700;color:var(--lead)}
 .menu hr{border:0;border-top:1px solid #3b4247;margin:4px 2px}
 .menu .danger{color:#f08a74}
-.menu-ver{margin:2px 12px 4px;font-size:12px;color:#9c978c}
+.menu-ver{margin:6px 12px 4px;font-size:12px;color:#9c978c}
 .menu-app{font:700 11px "Chakra Petch",Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .menu-ver a{color:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .swatch{position:relative}
