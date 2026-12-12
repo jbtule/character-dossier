@@ -181,7 +181,19 @@ export function diceSounds(ac) {
     bus.connect(room).connect(wet).connect(comp);
     comp.connect(master).connect(ac.destination);
 
+    const playing = new Set(); // scheduled or sounding, so a skipped throw can be silenced
     return {
+      /** Stop every impact that is playing or scheduled. */
+      stopAll() {
+        for (const src of playing) {
+          try {
+            src.stop();
+          } catch {
+            // already stopped
+          }
+        }
+        playing.clear();
+      },
       /** Play one impact at audio time `when`; size 0 (small die) … 1 (large); pan −1 … 1. */
       play(kind, when, strength, size = 0.5, pan = 0) {
         if (strength < 0.01) return;
@@ -199,6 +211,8 @@ export function diceSounds(ac) {
           node = node.connect(p);
         }
         node.connect(bus);
+        playing.add(src);
+        src.onended = () => playing.delete(src);
         src.start(Math.max(when, ac.currentTime));
       },
     };

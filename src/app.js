@@ -579,7 +579,8 @@ async function rollPool() {
 }
 
 // Stats: roll the dice a fairness check still needs (one die type, or "all"), in big zoomed-out
-// throws on the dice table, which moves into the Stats tab for the throw. These count only
+// throws on the dice table, which pops over the roller for the show; its close button (or
+// Escape) skips the rest. The rolls are decided and counted either way. These count only
 // toward the device's face counts, not a character's history: nobody rolled them for anyone.
 const FAIRNESS_BATCH = 150; // most dice in one throw
 // `more` rolls that many of each die even when the check has enough (grouped by die, so each
@@ -596,16 +597,30 @@ async function fairnessRoll(which, more = 0) {
   for (const b of document.querySelectorAll("#panel-stats [data-check], #roll-reset")) b.disabled = true;
   const stage = $("#dice-stage");
   const home = [stage.parentNode, stage.nextSibling];
+  const show = $("#dice-show");
   let animate = !stage.hidden;
+  let finished = false;
+  // Closing the pop-over (its button or Escape) skips the rest of the show.
+  const onClose = () => {
+    if (finished) return;
+    animate = false;
+    tray?.then((t) => t.skip()).catch(() => {});
+  };
   if (animate) {
-    $("#panel-stats").prepend(stage);
-    stage.scrollIntoView({ block: "nearest" });
+    show.append(stage);
+    show.addEventListener("close", onClose);
+    show.showModal();
   }
+  const throws = Math.ceil(ids.length / FAIRNESS_BATCH);
   try {
     for (let i = 0; i < ids.length; i += FAIRNESS_BATCH) {
-      const result = roll(spec, ids.slice(i, i + FAIRNESS_BATCH));
+      const batch = ids.slice(i, i + FAIRNESS_BATCH);
+      const result = roll(spec, batch);
       store.putRollLog(record(rollLog(), spec, null, result));
       if (!animate) continue;
+      const kinds = [...new Set(batch)];
+      $("#dice-show-title").textContent = `Rolling ${batch.length} ${kinds.length === 1 ? spec.dice[kinds[0]].label ?? kinds[0] : "dice"}`;
+      $("#dice-show-sub").textContent = throws > 1 ? `Throw ${i / FAIRNESS_BATCH + 1} of ${throws}` : "";
       try {
         const dice = dice3d(spec, result);
         // Pull the camera back so the whole throw fits with the dice at their normal size.
@@ -621,6 +636,9 @@ async function fairnessRoll(which, more = 0) {
       }
     }
   } finally {
+    finished = true;
+    show.removeEventListener("close", onClose);
+    if (show.open) show.close();
     home[0].insertBefore(stage, home[1]);
     if (!threeD) stage.hidden = true;
     getTray().then((t) => t.clear()).catch(() => {});
@@ -681,6 +699,7 @@ function wireRoller() {
     showTab(next.dataset.tab);
     next.focus();
   });
+  $("#dice-show-close").addEventListener("click", () => $("#dice-show").close());
   $("#panel-stats").addEventListener("click", async (e) => {
     const check = e.target.closest("[data-check]");
     if (check) {

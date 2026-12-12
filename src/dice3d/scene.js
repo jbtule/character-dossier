@@ -249,8 +249,23 @@ export function createTray(canvas) {
     });
   }
 
+  /** End a throw now: every die drops straight onto its final face, and the sounds stop. */
+  function skip() {
+    const ac = audioContext();
+    if (ac) diceSounds(ac).then((s) => s.stopAll()).catch(() => {});
+    if (!finish) return;
+    cancelAnimationFrame(frame);
+    const end = throwLength(objects.map((o) => o.plan));
+    objects.forEach((o) => place(o, end));
+    renderer.render(scene, camera);
+    const done = finish;
+    finish = null;
+    done();
+  }
+
   return {
     roll,
+    skip,
     /** Build the sound bank ahead of the first roll (call from a click: browsers need one). */
     warmUp: () => {
       const ac = audioContext();
