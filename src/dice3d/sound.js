@@ -41,20 +41,22 @@ function rng(seed) {
  */
 export const PARTS = {
   hit: [
-    { f: 165, ring: 0.022, gain: 0.27, board: true }, // the hollow board's thump: the "thock"
-    { f: 600, q: 3, decay: 0.012, gain: 1.7 },
-    { f: 1100, q: 3, decay: 0.012, gain: 1.27 },
-    { f: 2050, ring: 0.018, gain: 4.3 }, // the die's clack: its own resonances
-    { f: 2650, ring: 0.015, gain: 1.9 },
-    { f: 3300, ring: 0.012, gain: 1.65 },
-    { f: 4200, q: 2.2, decay: 0.006, gain: 1.7 }, // the sharp edge of the contact
+    { f: 165, ring: 0.022, gain: 0.32, board: true }, // the hollow board's thump: the "thock"
+    { f: 600, q: 3, decay: 0.0131, gain: 1.88 },
+    { f: 1100, q: 3, decay: 0.0131, gain: 1.15 },
+    // The die's clack: broad bands of noise around its resonances. (As narrow ringing tones,
+    // these sounded like tin: plastic is too damped to ring that purely.)
+    { f: 2050, q: 10, decay: 0.0131, gain: 2.24 },
+    { f: 2650, q: 10, decay: 0.0109, gain: 1.55 },
+    { f: 3300, q: 10, decay: 0.00879, gain: 1.44 },
+    { f: 4200, q: 3, decay: 0.00657, gain: 1.87 }, // the sharp edge of the contact
   ],
   tick: [
-    { f: 165, ring: 0.02, gain: 0.19, board: true },
-    { f: 650, q: 2.5, decay: 0.0136, gain: 2.5 },
-    { f: 1050, q: 2.5, decay: 0.0136, gain: 1.1 },
-    { f: 2000, ring: 0.017, gain: 2.2 },
-    { f: 3200, q: 2, decay: 0.0068, gain: 0.81 },
+    { f: 165, ring: 0.02, gain: 0.207, board: true },
+    { f: 650, q: 2.5, decay: 0.0142, gain: 2.53 },
+    { f: 1050, q: 2.5, decay: 0.0142, gain: 1.31 },
+    { f: 2000, q: 9, decay: 0.0115, gain: 1.65 },
+    { f: 3200, q: 2, decay: 0.00713, gain: 0.787 },
   ],
 };
 
