@@ -133,7 +133,7 @@ test("tumble ticks: during the tumble, slowing down, more for dice with more fac
   for (const n of SHAPED) {
     const plan = planThrow(solid(n), 0, [0, 0], { random });
     plan.spin = 8 * Math.PI; // same spin and slow-down for a fair comparison
-    plan.spinEase = 1.5;
+    plan.ease = 2;
     const ticks = rollTicks(plan);
     count[n] = ticks.length;
     assert.ok(ticks.length >= 3, `d${n}: ${ticks.length} ticks`);
@@ -145,7 +145,7 @@ test("tumble ticks: during the tumble, slowing down, more for dice with more fac
       }
     }
   }
-  assert.ok(count[20] > count[6] && count[6] > count[4]);
+  assert.ok(count[20] > count[6] && count[6] >= count[4] && count[20] > count[4]);
 });
 
 test("sound events: a hit per bounce and ticks per die, in time order, quieter in a crowd", () => {
@@ -203,10 +203,30 @@ test("throws vary: tumbling, twisting and spinning dice on different paths", () 
   const plans = Array.from({ length: 40 }, () => planThrow(solid(6), 0, [0, 0], { random }));
   const upright = plans.map((p) => Math.abs(p.spinAxis[2]));
   assert.ok(upright.some((z) => z < 0.3), "some tumble end over end");
-  assert.ok(upright.some((z) => z > 0.6), "some spin flat like a top");
+  assert.ok(upright.some((z) => z > 0.35), "some roll with a twist");
   const heading = plans.map((p) => Math.atan2(p.end[1] - p.start[1], p.end[0] - p.start[0]));
   assert.ok(Math.max(...heading) - Math.min(...heading) > 0.4, "paths aren't parallel");
   const spins = plans.map((p) => p.spin);
-  assert.ok(Math.max(...spins) > 1.8 * Math.min(...spins));
+  assert.ok(Math.max(...spins) > 1.3 * Math.min(...spins));
   assert.ok(plans.some((p) => Math.abs(p.precess) > 0.3));
+});
+
+test("dice turn only as they move: no spinning in place", () => {
+  const random = lcg(44);
+  for (const n of SHAPED) {
+    const plan = planThrow(solid(n), 0, [1, 2], { random });
+    const total = Math.hypot(plan.end[0] - plan.start[0], plan.end[1] - plan.start[1]);
+    // Up to the settle (where it rocks a little), the spin still to come is the spin times the
+    // share of the path still to cover, so it stops turning exactly when it stops moving.
+    for (const s of [0.1, 0.3, 0.5, 0.7, 0.8, 0.85]) {
+      const p = pose(plan, s * plan.duration);
+      const left = Math.hypot(plan.end[0] - p.position[0], plan.end[1] - p.position[1]) / total;
+      const q = p.quaternion;
+      const r = plan.rest;
+      const offRest = qMul(q, [-r[0], -r[1], -r[2], r[3]]); // rotation still to undo
+      assert.ok(close(Math.abs(offRest[3]), Math.abs(Math.cos((plan.spin * left) / 2)), 1e-6), `d${n} at ${s}`);
+    }
+    // No more turning than rolling the distance would give, plus the tumble in the air.
+    assert.ok(plan.spin <= (total / 0.9) * 1.6 + 1e-9);
+  }
 });

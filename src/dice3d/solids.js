@@ -178,9 +178,13 @@ const ARCS = [
 ];
 export const TUMBLE = { from: ARCS.at(-1).end, to: 0.96 };
 const SETTLE = 0.86;
-// How sharply the spin slows (bigger: more of it early). Each die gets its own, so dice in one
-// throw don't turn in lockstep.
-const SPIN_EASE = [1.25, 1.85];
+// How sharply a die slows down (bigger: more of its travel early). Each die gets its own, so dice
+// in one throw don't move in lockstep. Travel and spin share it: a rolling die turns as far as it
+// moves, so it stops turning when it stops moving.
+const EASE = [1.7, 2.5];
+// About how far a die's center sits above the table (world units): rolling a distance d turns
+// it d / ROLL_RADIUS radians.
+const ROLL_RADIUS = 0.9;
 
 /** Height above the floor at progress s ∈ [0, 1], as a fraction of the throw height. */
 export function bounceHeight(s) {
@@ -198,11 +202,10 @@ export function bounceHeight(s) {
 /** When each impact happens (progress) and how hard (0–1). */
 export const IMPACTS = ARCS.map((a) => ({ at: a.end, strength: Math.sqrt(a.height) }));
 
-const easeOut = (s, p) => 1 - (1 - s) ** p;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
-// Spin still to come at progress s, as a fraction of the whole spin.
-const spinLeft = (plan, s) => (1 - s) ** plan.spinEase;
+// Travel (and spin) still to come at progress s, as a fraction of the whole.
+const spinLeft = (plan, s) => (1 - s) ** plan.ease;
 
 /**
  * Plan one die's throw. `random` returns numbers in [0, 1) (Math.random is fine: the face is
@@ -217,9 +220,8 @@ export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, 
   const dir = normalize([end[0] - start[0], end[1] - start[1], 0]);
   const across = cross([0, 0, 1], dir);
   // How it moves: most dice tumble end over end (spin about the axis across their path), some
-  // roll with a twist, a few spin flat like a top. All keep rolling forward along the path.
-  const style = random();
-  const twist = style < 0.55 ? 0.25 : style < 0.85 ? 0.8 : 1.6;
+  // roll with a twist. All roll forward along the path.
+  const twist = random() < 0.7 ? 0.2 : 0.6;
   const sideways = (random() - 0.5) * 0.9;
   const spinAxis = normalize([
     across[0] + dir[0] * sideways,
@@ -233,8 +235,9 @@ export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, 
     spinAxis,
     // The spin axis drifts round as the die goes (up to ±0.6 rad), so it doesn't turn like a wheel.
     precess: (random() - 0.5) * 1.2,
-    spin: (4 + random() * 9) * Math.PI,
-    spinEase: SPIN_EASE[0] + random() * (SPIN_EASE[1] - SPIN_EASE[0]),
+    // As far as rolling the distance would turn it, plus up to 60% more from the tumble in the air.
+    spin: (Math.hypot(end[0] - start[0], end[1] - start[1]) / ROLL_RADIUS) * (1 + random() * 0.6),
+    ease: EASE[0] + random() * (EASE[1] - EASE[0]),
     rockAxis: normalize([dir[0] + (random() - 0.5) * 0.5, dir[1] + (random() - 0.5) * 0.5, 0]),
     rock: 0.12 + random() * 0.16,
     start,
@@ -248,7 +251,7 @@ export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, 
 /** Where a planned die is at time t (seconds): { position: [x, y, z], quaternion, done }. */
 export function pose(plan, t) {
   const s = clamp01((t - plan.delay) / plan.duration);
-  const travel = easeOut(s, 2);
+  const travel = 1 - spinLeft(plan, s);
   const x = plan.start[0] + (plan.end[0] - plan.start[0]) * travel;
   const y = plan.start[1] + (plan.end[1] - plan.start[1]) * travel;
   const z = plan.height * bounceHeight(s);
@@ -272,7 +275,7 @@ export function pose(plan, t) {
  */
 export function rollTicks(plan) {
   const step = (Math.PI / 2) * Math.sqrt(6 / plan.faceCount);
-  const e = plan.spinEase;
+  const e = plan.ease;
   const turned = (s) => plan.spin * (1 - spinLeft(plan, s));
   const ticks = [];
   const first = turned(TUMBLE.from);
