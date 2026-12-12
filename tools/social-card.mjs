@@ -27,32 +27,99 @@ const BANDS = [
 ];
 const TAGLINE = "Spec-driven character sheets for tabletop RPGs";
 
-// Card-only CSS: pins the geometry so every theme puts each element in the same place, and lays the
-// header out in thirds (portrait and name | fields | header boxes) so the cuts between bands fall in
-// gaps rather than through text. Only fonts, colors and borders differ. Not used by the app.
+// Card-only CSS: pins the geometry so every theme puts each element in the same place; only fonts,
+// colors and borders differ. Not used by the app.
 const ALIGN_CSS = `
   .app-name{display:none}
   .top{box-sizing:border-box;height:330px}
   .top .wrap{display:block;position:relative;height:250px}
-  .who{display:block}
-  .portrait-btn{position:absolute;left:0;top:0}
-  .portrait{width:112px;height:112px}
-  .who-name{position:absolute;left:0;top:128px;width:350px;padding:0 !important}
-  .top h1{font-size:34px !important;line-height:42px !important}
-  .top h1 textarea.wrap{height:84px;line-height:42px;overflow:hidden}
-  .ids{position:absolute;left:440px;top:0;width:360px;margin:0;display:grid;grid-template-columns:1fr;gap:6px}
-  .ids>span:nth-child(n+5){display:none}
-  .ids label{height:18px;line-height:18px;font-size:13px;margin:0}
-  .ids textarea.wrap{height:34px;line-height:30px;font-size:20px;white-space:nowrap;overflow:hidden;padding:2px 0}
-  .xp{position:absolute;left:890px;top:66px;display:grid;grid-template-columns:repeat(2,160px);gap:12px}
-  .xp>div{box-sizing:border-box;width:160px;height:84px;padding:10px 6px}
-  .xp input,.xp output{width:100%;height:36px;line-height:36px;font-size:26px}
+  .who:has(.portrait){grid-template-columns:128px minmax(0,1fr)}
+  .who-name{padding-right:0 !important}
+  .top h1{height:60px;font-size:46px !important;line-height:60px !important;white-space:nowrap;overflow:visible}
+  .top h1 textarea.wrap{height:60px;line-height:60px;white-space:nowrap;overflow:visible}
+  .ids{grid-template-columns:repeat(2,230px);gap:12px 24px;margin-top:10px}
+  .ids label{height:18px;line-height:18px;font-size:13px;margin:0;white-space:nowrap}
+  .ids textarea.wrap{height:34px;line-height:30px;font-size:20px;white-space:nowrap;overflow:visible;padding:2px 0}
+  .xp{position:absolute;top:170px;right:0;flex-wrap:nowrap;gap:10px}
+  .xp>div{box-sizing:border-box;width:140px;height:88px;padding:10px 6px}
+  .xp input,.xp output{width:100%;height:38px;line-height:38px;font-size:26px}
   .xp small{height:20px;line-height:20px;font-size:14px;white-space:nowrap}
   .panel{box-sizing:border-box}
   .panel h2{height:34px;line-height:34px;font-size:24px;margin:0 0 14px;white-space:nowrap}
   .dial{box-sizing:border-box;width:112px;max-width:112px;border-width:6px}
   .cmod{height:28px;line-height:28px}
 `;
+
+// Text that can be cut by a seam. Each theme keeps its own letter spacing, but a word crossing a seam
+// is shifted sideways in the band to the right so its letters pick up where the band to the left
+// left off: the word carries on in the next theme's font with no doubled or missing letter.
+const TEXT = ["#f-name", ".ids label", ".ids textarea", ".xp input", ".xp output", ".xp small", "#sec-characteristics h2", ".dial input", ".cmod", ".ch > span"];
+
+// In the page: each matched element's letters as [{ ch, x, w }] in page coordinates, plus its box.
+function measureText(selectors) {
+  const out = {};
+  const probe = (el, text) => {
+    const cs = getComputedStyle(el);
+    const span = document.createElement("span");
+    span.textContent = text;
+    Object.assign(span.style, { position: "absolute", left: "0", top: "0", whiteSpace: "pre", font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, fontVariant: cs.fontVariant });
+    document.body.append(span);
+    const node = span.firstChild, base = span.getBoundingClientRect().left, total = span.getBoundingClientRect().width;
+    const r = document.createRange();
+    const chars = [...text].map((ch, i) => { r.setStart(node, i); r.setEnd(node, i + 1); const b = r.getBoundingClientRect(); return { ch, x: b.left - base, w: b.width }; });
+    span.remove();
+    return { chars, total };
+  };
+  for (const sel of selectors) {
+    document.querySelectorAll(sel).forEach((el, k) => {
+      const box = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      const form = el.matches("input, textarea, output");
+      const text = form ? (el.value ?? el.textContent) : [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
+      if (!text) return;
+      const m = probe(el, text);
+      let origin;
+      if (form) {
+        const left = box.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
+        const width = box.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+        origin = cs.textAlign === "center" ? left + (width - m.total) / 2 : left;
+      } else {
+        const r = document.createRange();
+        const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+        r.setStart(node, node.textContent.indexOf(text[0]));
+        r.setEnd(node, node.textContent.indexOf(text[0]) + 1);
+        origin = r.getBoundingClientRect().left;
+      }
+      out[`${sel}#${k}`] = { text, y: box.top + box.height / 2 + scrollY, chars: m.chars.map((c) => ({ ...c, x: c.x + origin + scrollX })) };
+    });
+  }
+  return out;
+}
+
+// In the page: hide each element's own text and redraw its letters shifted by dx[key] (0 if none).
+function placeText([selectors, dx]) {
+  const own = measureText(selectors);
+  const layer = document.createElement("div");
+  Object.assign(layer.style, { position: "absolute", left: "0", top: "0", pointerEvents: "none" });
+  document.body.append(layer);
+  for (const sel of selectors) {
+    document.querySelectorAll(sel).forEach((el, k) => {
+      const key = `${sel}#${k}`, mine = own[key];
+      if (!mine || !dx[key]) return;
+      const cs = getComputedStyle(el), box = el.getBoundingClientRect();
+      const form = el.matches("input, textarea, output");
+      const top = box.top + scrollY + (form ? parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth) : 0);
+      const lh = cs.lineHeight === "normal" ? `${box.height}px` : cs.lineHeight;
+      mine.chars.forEach((c) => {
+        const span = document.createElement("span");
+        span.textContent = c.ch;
+        Object.assign(span.style, { position: "absolute", left: `${c.x + dx[key]}px`, top: `${top}px`, lineHeight: lh, whiteSpace: "pre", font: cs.font, lineHeight: lh, color: cs.color, textTransform: cs.textTransform, fontVariant: cs.fontVariant });
+        layer.append(span);
+      });
+      el.style.setProperty("color", "transparent", "important"); // a theme's ::before flourish keeps its own color
+      if (form) el.style.setProperty("-webkit-text-fill-color", "transparent", "important");
+    });
+  }
+}
 
 // A level 5 wizard with a portrait, filled in enough to show off the header, abilities and combat panels.
 function character() {
@@ -75,8 +142,7 @@ const server = spawn(process.execPath, [path.join(root, "tools/serve.mjs"), path
 const browser = await chromium.launch({ executablePath: CHROME });
 try {
   await new Promise((r) => setTimeout(r, 500));
-  const shots = [];
-  for (const band of BANDS) {
+  const open = async (band) => {
     const page = await browser.newPage({ viewport: { width: Math.round(W / ZOOM), height: Math.round(SH / ZOOM) }, deviceScaleFactor: 2 * ZOOM, colorScheme: band.mode });
     const store = { characters: { wren: { character: { ...character(), theme: band.theme, mode: band.mode }, updated: 1 } }, current: "wren" };
     await page.addInitScript((s) => localStorage.setItem("character-dossier:v1", s), JSON.stringify(store));
@@ -85,6 +151,37 @@ try {
     await page.addStyleTag({ content: ALIGN_CSS });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
+    return page;
+  };
+  const slant = 120; // how far each cut leans, in px
+  const cuts = [0, W / 3, (2 * W) / 3, W];
+  // Where each theme naturally puts every letter (the geometry is pinned, so only letters differ).
+  const natural = [];
+  for (const band of BANDS) {
+    const page = await open(band);
+    natural.push(await page.evaluate(`(${measureText})(${JSON.stringify(TEXT)})`));
+    await page.close();
+  }
+  // Seam i (between band i and i+1) in page pixels: x at a given page y.
+  const seamX = (i, y) => (cuts[i + 1] + slant / 2 - (slant * Math.min(y * ZOOM, SH)) / SH) / ZOOM;
+  // Shift each band's copy of a word so the first letter past the seam lines up with the band before.
+  const shifts = BANDS.map(() => ({}));
+  for (let b = 1; b < BANDS.length; b++) {
+    for (const [key, mine] of Object.entries(natural[b])) {
+      const prev = natural[b - 1][key];
+      if (!prev || prev.text !== mine.text) continue;
+      const y = mine.y;
+      const before = prev.chars.map((c) => c.x + (shifts[b - 1][key] ?? 0));
+      const k = before.findIndex((x, i) => x + prev.chars[i].w / 2 > seamX(b - 1, y));
+      if (k > 0) shifts[b][key] = before[k] - mine.chars[k].x;
+    }
+  }
+
+  const shots = [];
+  for (const band of BANDS) {
+    const page = await open(band);
+    await page.evaluate(`const measureText = ${measureText}; (${placeText})(${JSON.stringify([TEXT, shifts[BANDS.indexOf(band)]])})`);
+    await page.waitForTimeout(200);
     if (process.env.CARD_DEBUG) {
       console.log(band.theme, JSON.stringify(await page.evaluate(() => ["#f-name", ".portrait", "#f-classLevel", "#f-alignment", ".xp>div:nth-child(1)", ".xp>div:nth-child(4)", ".top", ".chars .ch:nth-child(2) .dial", ".chars .ch:nth-child(3) .dial", ".chars .ch:nth-child(4) .dial", ".chars .ch:nth-child(5) .dial"].map((q) => { const b = document.querySelector(q)?.getBoundingClientRect(); return b ? `${q} ${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}×${Math.round(b.height)}` : `${q} missing`; }))));
     }
@@ -93,9 +190,6 @@ try {
   }
 
   // Three full renders stacked; each shows through its own slanted band, with a thin rule between.
-  const slant = 40; // how far each cut leans, in px
-  // The cuts fall in the gaps the layout above leaves: between the header thirds and between dials 2|3 and 4|5.
-  const cuts = [0, W / 3, (2 * W) / 3, W];
   const poly = (i) => {
     const l = i === 0 ? -slant : cuts[i], r = i === BANDS.length - 1 ? W + slant : cuts[i + 1];
     return `polygon(${l + slant / 2}px 0, ${r + slant / 2}px 0, ${r - slant / 2}px ${SH}px, ${l - slant / 2}px ${SH}px)`;
