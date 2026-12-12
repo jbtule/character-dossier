@@ -128,7 +128,7 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 ## Portraits
 
-⋯ → Portrait… sets an image for the open character (any game). The app scales it to 512 px on the longest side and stores it on the character as a JPEG data URL (`character.portrait`, roughly 50–150 KB), so it goes along with Export and Import and needs no server. Only inline PNG/JPEG/WebP/GIF data URLs under about 1.5 MB are shown: a shared character file can't make the sheet load anything from elsewhere. It shows in the header band beside the name (on phones, below the name beside the details) and prints. Remove portrait clears it.
+⋯ → Portrait… sets an image for the open character (any game). The app scales it to 512 px on the longest side and stores it on the character as a JPEG data URL (`character.portrait`, roughly 50–150 KB), so it goes along with Export and Import and needs no server. Only inline PNG/JPEG/WebP/GIF data URLs under about 1.5 MB are shown: a shared character file can't make the sheet load anything from elsewhere. It shows in the header band beside the name (on phones, below the name beside the details) and prints. Remove portrait clears it. Tapping the portrait opens it full size in a dialog with the character's name; Close, Escape or a tap outside dismisses it.
 
 ## Toolbar
 
