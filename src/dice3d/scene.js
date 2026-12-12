@@ -5,7 +5,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, BufferGeometry, Float32BufferAttribute,
   Mesh, MeshStandardMaterial, MeshBasicMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace, Quaternion,
 } from "three";
-import { solid, planThrow, pose, throwLength, soundEvents } from "./solids.js";
+import { solid, planThrow, pose, throwLength, soundEvents, scatter } from "./solids.js";
 import { textOn, mix, isHex } from "../color.js";
 import { audioContext, diceSounds } from "./sound.js";
 
@@ -120,27 +120,6 @@ function shadowTexture() {
   return new CanvasTexture(c);
 }
 
-// ---------- layout ----------
-
-// Resting spots in rows across the visible table, shrinking the dice if they don't fit.
-function layout(count, halfW, halfH) {
-  for (let scale = 1; ; scale *= 0.88) {
-    const gap = 3.6 * scale;
-    const cols = Math.max(1, Math.floor((2 * halfW - 0.6) / gap));
-    const rows = Math.ceil(count / cols);
-    if (rows * gap <= 2 * halfH - 0.4 || scale < 0.3) {
-      const spots = [];
-      for (let i = 0; i < count; i++) {
-        const r = Math.floor(i / cols);
-        const inRow = Math.min(cols, count - r * cols);
-        const c = i % cols;
-        spots.push([(c - (inRow - 1) / 2) * gap, ((rows - 1) / 2 - r) * gap]);
-      }
-      return { spots, scale };
-    }
-  }
-}
-
 // ---------- the tray ----------
 
 /**
@@ -213,7 +192,7 @@ export function createTray(canvas) {
     clear();
     await document.fonts?.load?.(`700 40px ${font}`).catch(() => {});
     const { halfW, halfH } = size(zoom);
-    const { spots, scale } = layout(dice.length, halfW, halfH);
+    const { spots, scale } = scatter(dice.length, halfW, halfH);
     const from = [-halfW - 3, -halfH - 1.5];
     dice.forEach((d, i) => {
       const s = solid(d.faceCount);

@@ -312,3 +312,69 @@ export function soundEvents(plans, halfWidth = 8) {
     ];
   }).sort((a, b) => a.at - b.at);
 }
+
+// ---------- where dice come to rest ----------
+
+/** Resting spots in neat rows across the table (the fallback when a throw is too crowded). */
+export function gridLayout(count, halfW, halfH) {
+  for (let scale = 1; ; scale *= 0.88) {
+    const gap = 3.6 * scale;
+    const cols = Math.max(1, Math.floor((2 * halfW - 0.6) / gap));
+    const rows = Math.ceil(count / cols);
+    if (rows * gap <= 2 * halfH - 0.4 || scale < 0.3) {
+      const spots = [];
+      for (let i = 0; i < count; i++) {
+        const r = Math.floor(i / cols);
+        const inRow = Math.min(cols, count - r * cols);
+        const c = i % cols;
+        spots.push([(c - (inRow - 1) / 2) * gap, ((rows - 1) / 2 - r) * gap]);
+      }
+      return { spots, scale };
+    }
+  }
+}
+
+// Closest two dice may rest, center to center, at full size (a die is about 2.7 units across).
+const MIN_GAP = 2.9;
+
+/**
+ * Where dice come to rest: scattered in a loose cluster, not a grid. The cluster grows with the
+ * number of dice and sits somewhere a little different each throw; each die lands at a random spot
+ * at least MIN_GAP from the others, so none overlap. Crowded throws shrink the dice a little, and
+ * fall back to the grid if even that doesn't fit. Returns { spots: [[x, y]], scale }.
+ */
+export function scatter(count, halfW, halfH, random = Math.random) {
+  if (count <= 0) return { spots: [], scale: 1 };
+  for (let scale = 1; scale >= 0.3; scale *= 0.88) {
+    const gap = MIN_GAP * scale;
+    // Keep every die inside the table, with a margin for its size.
+    const maxX = halfW - 1.5 * scale;
+    const maxY = halfH - 1.4 * scale;
+    if (maxX <= 0 || maxY <= 0) continue;
+    // A cluster about big enough for the dice; it widens a few times if they won't fit.
+    const size = gap * (0.35 + 0.5 * Math.sqrt(count));
+    let rx = Math.min(maxX, size * 1.1);
+    let ry = Math.min(maxY, size * 0.75);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const cx = (random() - 0.5) * 2 * (maxX - rx) * 0.6;
+      const cy = (random() - 0.5) * 2 * (maxY - ry) * 0.6;
+      const spots = [];
+      for (let i = 0; i < count; i++) {
+        let placed = false;
+        for (let tries = 0; tries < 120 && !placed; tries++) {
+          const x = cx + (random() * 2 - 1) * rx;
+          const y = cy + (random() * 2 - 1) * ry;
+          if (spots.every(([px, py]) => Math.hypot(px - x, py - y) >= gap)) {
+            spots.push([x, y]);
+            placed = true;
+          }
+        }
+        if (!placed) break;
+      }
+      if (spots.length === count) return { spots, scale };
+      rx = Math.min(maxX, rx * 1.2);
+      ry = Math.min(maxY, ry * 1.2);
+    }
+  }
+  return gridLayout(count, halfW, halfH);
+}
