@@ -142,4 +142,8 @@ test("the compact bar lists trackers, summary stats and active conditions", asyn
   assert.deepEqual(stats, ["Wounds 1/3", "Fatigue 0/2", "Bennies 3/3", "Power 18/20", "Parry 6", "Toughness 9"]);
   assert.match(html, /<span class="mini-name">Example Gunslinger<\/span>/);
   assert.match(html, /<span class="mini-cond">Shaken<\/span>/);
+  const { miniPortrait } = await import("../src/render.js");
+  assert.equal(miniPortrait({ spec: dl, character: ch }), "");
+  assert.match(miniPortrait({ spec: dl, character: { ...ch, portrait: "data:image/png;base64,iVBORw0KGgo=" } }), /<button class="mini-pic-btn" data-portrait-view/);
+  assert.doesNotMatch(html, /<img/); // the stats button holds no portrait
 });
