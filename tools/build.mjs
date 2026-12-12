@@ -20,6 +20,9 @@ const repoUrl = process.env.GITHUB_REPOSITORY
   ? `${process.env.GITHUB_SERVER_URL || "https://github.com"}/${process.env.GITHUB_REPOSITORY}`
   : git("remote", "get-url", "origin").replace(/^git@github\.com:/, "https://github.com/").replace(/\.git$/, "") || "#";
 const assets = `v-${shortSha}`;
+// The site's address, for the social card's absolute links (og:image needs one). The Pages workflow
+// passes it; a local build leaves the links relative.
+const siteUrl = process.env.SITE_URL ? process.env.SITE_URL.replace(/\/?$/, "/") : "";
 const assetDir = path.join(out, assets);
 
 fs.rmSync(out, { recursive: true, force: true });
@@ -74,7 +77,8 @@ const html = fs.readFileSync(path.join(root, "src/index.html"), "utf8")
   .replaceAll("%ASSETS%", assets)
   .replaceAll("%SHORT_SHA%", shortSha)
   .replaceAll("%SHA%", sha)
-  .replaceAll("%REPO_URL%", repoUrl);
+  .replaceAll("%REPO_URL%", repoUrl)
+  .replaceAll("%SITE_URL%", siteUrl);
 fs.writeFileSync(path.join(out, "index.html"), html);
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
 
