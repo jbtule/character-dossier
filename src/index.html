@@ -16,8 +16,7 @@
 <nav class="appbar" aria-label="Characters"><div class="wrap">
   <span class="brand">Character Dossier</span>
   <div class="tools" role="group" aria-label="Character">
-    <label class="sr" for="characters">Character</label>
-    <select id="characters"></select>
+    <span class="current" id="current-name"></span>
     <button class="btn icon" id="menu-btn" popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </div>
   <input type="file" id="file" accept="application/json,.json" hidden>
@@ -25,6 +24,9 @@
 </div></nav>
 
 <div id="menu" class="menu" popover role="menu" aria-label="Character actions">
+  <p class="menu-head" id="menu-chars-head">Characters</p>
+  <div class="menu-chars" id="menu-chars" role="group" aria-labelledby="menu-chars-head"></div>
+  <hr>
   <button role="menuitem" id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New character</button>
   <button role="menuitem" id="import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>Import…</button>
   <button role="menuitem" id="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 17v3h16v-3"/></svg>Export</button>

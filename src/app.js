@@ -161,11 +161,12 @@ function buildJump() {
 
 function renderToolbar() {
   const all = store.list();
-  const sel = $("#characters");
-  sel.innerHTML = all.length
-    ? all.map((c) => `<option value="${esc(c.id)}" ${c.id === state.currentId ? "selected" : ""}>${esc(c.character.name || "Unnamed")} · ${esc(systemName(c.character.system))}</option>`).join("")
-    : '<option value="">No characters yet</option>';
-  sel.disabled = !all.length;
+  // The toolbar shows who's open; switching characters lives in the ⋯ menu.
+  const cur = all.find((c) => c.id === state.currentId);
+  $("#current-name").textContent = cur ? `${cur.character.name || "Unnamed"} · ${systemName(cur.character.system)}` : "No character open";
+  $("#menu-chars").innerHTML = all.length
+    ? all.map((c) => `<button role="menuitemradio" data-switch="${esc(c.id)}" aria-checked="${c.id === state.currentId}"><span class="tick" aria-hidden="true">${c.id === state.currentId ? "✓" : ""}</span><span><b>${esc(c.character.name || "Unnamed")}</b><small>${esc(systemName(c.character.system))}</small></span></button>`).join("")
+    : '<p class="menu-empty">No characters yet</p>';
   $("#export").disabled = !state.ctx;
   $("#delete").disabled = !state.ctx;
   $("#print").disabled = !state.ctx;
@@ -528,7 +529,10 @@ function wire() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setJump(false); });
   addEventListener("beforeprint", makePrintCopies);
   addEventListener("afterprint", removePrintCopies);
-  $("#characters").addEventListener("change", (e) => openCharacter(e.target.value));
+  $("#menu-chars").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-switch]");
+    if (b && b.dataset.switch !== state.currentId) openCharacter(b.dataset.switch);
+  });
   $("#new").addEventListener("click", () => showPicker({ cancellable: true }));
   $("#export").addEventListener("click", exportCharacter);
   $("#color").addEventListener("input", (e) => {

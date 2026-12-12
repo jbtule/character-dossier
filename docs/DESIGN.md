@@ -132,7 +132,7 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 ## Toolbar
 
-The toolbar holds the character dropdown, the one control used every session, and a ⋯ button. The ⋯ menu (a popover, with a class-toggle fallback for browsers without the Popover API) holds the occasional actions: New character, Import, Export, Print, Highlight color and Delete. Arrow keys move through it, Escape closes it, and every action closes it except the color picker. Its last items are Check for updates (says whether this copy is current, or updates it) and the version: the short commit it was built from, linking to that commit.
+The toolbar shows the open character's name and system as plain text, with the ⋯ button right after it. Switching characters is rare at the table, so it isn't a dropdown in the toolbar: the ⋯ menu (a popover, with a class-toggle fallback for browsers without the Popover API) starts with a Characters list (the open one ticked; tap another to switch), then New character, Import, Export, Portrait, Print, Highlight color and Delete, and ends with Check for updates and the version. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
 
 ## Updates
 

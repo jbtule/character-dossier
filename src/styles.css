@@ -37,8 +37,10 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .appbar select{background:#2a2f33;color:#ece6d8;border:1px solid #3b4247;border-radius:8px;min-height:40px;padding:0 10px;max-width:22em}
 .appbar .btn{background:#2a2f33;color:#ece6d8;border-color:#3b4247;font-size:14px;min-height:40px;padding:0 12px}
 .tools{display:flex;min-width:0}
-.tools select{flex:1 1 10em;min-width:0;border-radius:8px 0 0 8px}
-.tools select:focus-visible{position:relative;z-index:1}
+/* Toolbar: the open character's name (plain text), then the ⋯ menu right after it */
+.tools{align-items:center;gap:4px}
+.current{flex:0 1 auto;min-width:0;max-width:26em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600;color:#ece6d8;padding:0 2px}
+.tools #menu-btn{border-radius:8px}
 .tools .btn.icon{display:grid;place-items:center;min-width:44px;min-height:40px;padding:0;border-radius:0;margin-left:-1px}
 .tools .btn.icon:last-child{border-radius:0 8px 8px 0}
 .tools .btn.icon:hover,.tools .btn.icon:focus-visible{position:relative;z-index:1}
@@ -212,6 +214,15 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .menu>button:disabled,.menu>label:has(input:disabled){opacity:.4;cursor:default}
 .menu svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .menu>[hidden]{display:none}
+.menu-head{margin:4px 12px 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9c978c}
+.menu-chars{display:flex;flex-direction:column;max-height:40vh;overflow-y:auto}
+.menu-chars>button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 12px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.menu-chars>button:hover,.menu-chars>button:focus-visible{background:#323a3f;outline:none}
+.menu-chars>button[aria-checked=true]{background:#2b3236}
+.menu-chars .tick{width:18px;flex:none;text-align:center;font-weight:700}
+.menu-chars b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.menu-chars small{display:block;font-size:12px;color:#9c978c}
+.menu-empty{margin:4px 12px;font-size:13px;color:#9c978c}
 .menu hr{border:0;border-top:1px solid #3b4247;margin:4px 2px}
 .menu .danger{color:#f08a74}
 .menu-ver{margin:2px 12px 4px;font-size:12px;color:#9c978c}
@@ -300,7 +311,7 @@ dialog .field .note{font-weight:400}
 .error{color:var(--red);font-size:14px}
 
 @media(max-width:900px){.grid,.skills{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.brand{flex-basis:100%}.tools{flex:1 1 100%}.tools select{max-width:none}.stats{gap:6px}.stats label{padding:6px 8px}.th .tn{flex:1 1 calc(100% - 50px);order:0}.th .del{order:1}.th label{order:2}.th label:first-of-type{margin-left:0}.top .wrap{grid-template-columns:minmax(0,1fr)}.xp>div{flex:1 1 0;padding:8px 6px}.xp input,.xp output{width:100%}.sk{grid-template-columns:22px minmax(0,1fr) auto}.sk .nm{grid-column:2/-1}.sk .pips{grid-column:2}.sk .pool{grid-column:3}.chars{grid-template-columns:repeat(3,minmax(0,1fr))}.g{grid-template-columns:4.6em minmax(0,1fr)}.g .ctl{grid-column:1/-1;justify-content:flex-end}table{font-size:14px}}
+@media(max-width:600px){.brand{flex-basis:100%}.tools{flex:1 1 100%}.current{flex:1 1 auto;max-width:none}.stats{gap:6px}.stats label{padding:6px 8px}.th .tn{flex:1 1 calc(100% - 50px);order:0}.th .del{order:1}.th label{order:2}.th label:first-of-type{margin-left:0}.top .wrap{grid-template-columns:minmax(0,1fr)}.xp>div{flex:1 1 0;padding:8px 6px}.xp input,.xp output{width:100%}.sk{grid-template-columns:22px minmax(0,1fr) auto}.sk .nm{grid-column:2/-1}.sk .pips{grid-column:2}.sk .pool{grid-column:3}.chars{grid-template-columns:repeat(3,minmax(0,1fr))}.g{grid-template-columns:4.6em minmax(0,1fr)}.g .ctl{grid-column:1/-1;justify-content:flex-end}table{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* ---------- Print ----------
