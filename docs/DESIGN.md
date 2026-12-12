@@ -132,7 +132,7 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 ## Actions menu
 
-There is no toolbar: the character's name appears once, in the header band, with a ⋯ button at the top right; once the header scrolls away the compact bar shows the name with its own ⋯. Both open the same actions menu (a popover placed under whichever ⋯ opened it, with a class-toggle fallback for browsers without the Popover API): Switch character…, New character, Import, Export, Portrait, Print, Highlight color and Delete, ending with Check for updates and the version. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
+There is no toolbar, just the app's name in a slim strip above the header band that scrolls away with the page (hidden in print). The character's name appears once, in the header band, with a ⋯ button at the top right; once the header scrolls away the compact bar shows the name with its own ⋯. Both open the same actions menu (a popover placed under whichever ⋯ opened it, with a class-toggle fallback for browsers without the Popover API): Switch character…, New character, Import, Export, Portrait, Print, Highlight color and Delete, ending with Check for updates and the app's name with its version. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
 
 Switching characters is rare at the table, so it has its own panel: Switch character… (shown with the count, disabled with only one character) opens a scrollable list of saved characters with portrait (or initial), name and game; the open one is ticked, and tapping another switches to it.
 
@@ -142,7 +142,7 @@ Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a 
 
 ## Compact header
 
-Once the header band scrolls under the compact bar's space, a compact bar slides in at the top: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change; tapping the stats jumps to the trackers panel, and its ⋯ opens the actions menu. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
+Once the header band scrolls under the compact bar's space, a compact bar slides in at the top: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change; tapping its portrait opens the full-size picture, tapping the stats jumps to the trackers panel, and its ⋯ opens the actions menu. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
 
 ## Phone section index
 

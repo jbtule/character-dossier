@@ -30,13 +30,15 @@
   <button role="menuitem" id="delete" class="danger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Delete character</button>
   <hr>
   <button role="menuitem" id="check-update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Check for updates</button>
-  <p class="menu-ver">Version <a href="%REPO_URL%/commit/%SHA%" target="_blank" rel="noopener">%SHORT_SHA%</a></p>
+  <p class="menu-ver"><span class="menu-app">Character Dossier</span> · version <a href="%REPO_URL%/commit/%SHA%" target="_blank" rel="noopener">%SHORT_SHA%</a></p>
 </div>
 
 <p class="print-stamp" id="print-stamp" hidden></p>
+<p class="app-name">Character Dossier</p>
 <header class="band top" id="sheet-top" data-nav="Top"><div class="wrap" id="header"></div></header>
 
 <div class="mini-head" id="mini-head" hidden>
+  <span class="mini-pic-slot" id="mini-pic"></span>
   <button class="mini-jump" id="mini-jump" aria-label="Jump to condition"></button>
   <button class="menu-trigger" data-menu-trigger popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
 </div>

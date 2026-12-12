@@ -1,6 +1,6 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
 import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait } from "./engine/sheet.js";
-import { renderSheet, refreshOutputs, esc, privateSections, miniSummary } from "./render.js";
+import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait } from "./render.js";
 import * as store from "./storage.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
@@ -94,6 +94,8 @@ function buildMini() {
   const bar = $("#mini-head");
   if (!state.ctx) { bar.hidden = true; bar.classList.remove("show"); return; }
   bar.hidden = false;
+  // The portrait sits outside the jump button so tapping it opens the full-size picture instead.
+  $("#mini-pic").innerHTML = miniPortrait(state.ctx);
   $("#mini-jump").innerHTML = miniSummary(state.ctx);
   if (miniObserver) return;
   miniObserver = new IntersectionObserver(([e]) => {

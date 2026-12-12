@@ -8,6 +8,8 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+/* The app's name: a slim strip above the header band that scrolls away with the page */
+.app-name{margin:0;padding:5px max(4vw,16px);background:var(--chrome);color:color-mix(in srgb,#ece6d8 75%,transparent);font:700 11px/1.4 "Chakra Petch",Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .wrap{max-width:1240px;margin:0 auto}
 h1,h2,.disp{font-family:var(--font-display);letter-spacing:-.01em}
 h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0}
@@ -218,6 +220,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .menu hr{border:0;border-top:1px solid #3b4247;margin:4px 2px}
 .menu .danger{color:#f08a74}
 .menu-ver{margin:2px 12px 4px;font-size:12px;color:#9c978c}
+.menu-app{font:700 11px "Chakra Petch",Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .menu-ver a{color:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .swatch{position:relative}
 .swatch i{width:16px;height:16px;margin-left:auto;border-radius:50%;background:var(--lead);border:1px solid rgba(255,255,255,.4)}
@@ -227,7 +230,9 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .mini-head{position:fixed;left:0;right:0;top:0;z-index:25;display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:6px max(4vw,12px);border:0;background:var(--lead-fill);color:var(--on-lead);text-align:left;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-110%);transition:transform .2s;visibility:hidden}
 .mini-jump{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .mini-head.show{transform:none;visibility:visible}
-.mini-pic{flex:none;width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid color-mix(in srgb,var(--on-lead) 45%,transparent)}
+.mini-pic-slot:empty{display:none}
+.mini-pic-btn{display:block;flex:none;padding:0;border:0;background:none;cursor:zoom-in;border-radius:6px}
+.mini-pic{display:block;flex:none;width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid color-mix(in srgb,var(--on-lead) 45%,transparent)}
 .mini-main{display:flex;flex-direction:column;min-width:0;flex:1}
 .mini-top{display:flex;align-items:center;gap:6px;min-width:0}
 .mini-name{font:700 14px var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -316,7 +321,7 @@ dialog .field .note{font-weight:400}
   html{zoom:.76}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
-  .menu-trigger,#message,.add,.del,.eye,.reload,.jump,.jump-tab,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  .app-name,.menu-trigger,#message,.add,.del,.eye,.reload,.jump,.jump-tab,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
   /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
      all) split grid items across pages, but never split an inline block, so each half-width panel
      moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue

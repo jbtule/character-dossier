@@ -24,14 +24,13 @@ export function renderSheet(ctx) {
 }
 
 /**
- * The compact bar shown at the top once the header scrolls away: portrait, name, every tracker
+ * The compact bar shown at the top once the header scrolls away: name, every tracker
  * (current/max), the spec's `summary` stats (derived values or number fields) and active conditions.
  */
 export function miniSummary(ctx) {
   const { spec, character } = ctx;
   ctx.sheet ??= computeSheet(spec, character);
   const nameId = (spec.layout ?? []).find((s) => s.type === "header")?.fields?.[0];
-  const pic = validPortrait(character.portrait) ? `<img class="mini-pic" src="${esc(character.portrait)}" alt="">` : "";
   const short = (name) => (name.length <= 10 ? name : shortLabel(name));
   const chip = (value, label, full) => `<span class="mini-stat" title="${esc(full)}"><b>${value}</b><small>${esc(label)}</small></span>`;
   const trackers = (spec.trackers ?? []).map((t) => {
@@ -47,7 +46,14 @@ export function miniSummary(ctx) {
     return chip(v, short(name), name);
   });
   const conds = (spec.conditions ?? []).filter((c) => character.conditions?.[c.id]).map((c) => `<span class="mini-cond">${esc(c.label)}</span>`);
-  return `${pic}<span class="mini-main"><span class="mini-top"><span class="mini-name">${esc(nameId ? character[nameId] || "Unnamed" : "")}</span>${conds.join("")}</span><span class="mini-stats">${[...trackers, ...stats].join("")}</span></span>`;
+  return `<span class="mini-main"><span class="mini-top"><span class="mini-name">${esc(nameId ? character[nameId] || "Unnamed" : "")}</span>${conds.join("")}</span><span class="mini-stats">${[...trackers, ...stats].join("")}</span></span>`;
+}
+
+/** The compact bar's portrait: a button that opens the full-size picture (app.js), or "". */
+export function miniPortrait(ctx) {
+  const { character } = ctx;
+  if (!validPortrait(character.portrait)) return "";
+  return `<button class="mini-pic-btn" data-portrait-view aria-label="View the portrait full size"><img class="mini-pic" src="${esc(character.portrait)}" alt=""></button>`;
 }
 
 /** Re-render only computed outputs (after typing). */
