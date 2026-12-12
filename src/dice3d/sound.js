@@ -1,10 +1,9 @@
 // Dice sounds, modelled rather than recorded: no audio files to load or license.
 //
-// A die hitting a wooden table is a muffled click (the contact), the die's dull tock, the
-// rounded "thock" of its mass knocking the wood (small dice a little higher), and the hollow
-// table ringing briefly at its own resonances. Each of those is synthesized once into a small
-// bank of variations with an OfflineAudioContext; a roll then just plays bank entries (cheap even
-// for a big pool) with a little pitch, loudness and stereo variation, through a short room reverb.
+// A die hitting a wooden table is a soft click (the contact), the die's own deep, dull "tock"
+// (small dice a little higher) and the hollow wooden table ringing briefly at its own
+// resonances. Each of those is synthesized once into a small bank of variations with an OfflineAudioContext; a roll then just plays bank entries (cheap even for a
+// big pool) with a little pitch, loudness and stereo variation, through a short room reverb.
 // Every function takes any BaseAudioContext, so a roll can also be rendered offline to a file.
 
 const SIZES = [0, 0.5, 1]; // small (d4/d6) … large (d12/d20) dice
@@ -26,10 +25,10 @@ function rng(seed) {
   return () => ((x = (Math.imul(x ^ (x >>> 15), 2246822507) + 0x9e3779b9) >>> 0) / 2 ** 32);
 }
 
-// The table: a hollow wooden one. Its top and the air inside ring briefly (wood is well damped)
-// at a few fixed low-mid frequencies; every die lands on the same table, so every hit excites the same ones (which is
+// The table: a hollow wooden one. Its top and the air inside ring at a few fixed low-mid
+// frequencies; every die lands on the same table, so every hit excites the same ones (which is
 // what makes it read as one hollow table and not a pitch). [frequency Hz, decay s, weight]
-const TABLE = [[92, 0.015, 0.6], [118, 0.018, 1], [186, 0.03, 1], [263, 0.025, 0.85], [342, 0.02, 0.7], [455, 0.016, 0.55], [590, 0.013, 0.4]];
+const TABLE = [[92, 0.03, 0.6], [118, 0.035, 1], [186, 0.07, 1], [263, 0.055, 0.85], [342, 0.045, 0.7], [455, 0.035, 0.55], [590, 0.028, 0.4]];
 const TABLE_HIT = 0.013;
 const TABLE_TICK = 0.0045;
 
@@ -47,7 +46,7 @@ async function renderImpact(sampleRate, kind, size, seed) {
   const ac = new OfflineAudioContext(1, length, sampleRate);
   const out = ac.createBiquadFilter();
   out.type = "lowpass";
-  out.frequency.value = 2600; // muffle the attack: a thock, not a click
+  out.frequency.value = 2800; // take the fizz off
   out.connect(ac.destination);
 
   // A burst of noise lasting `ms`, decaying fast, through a band-pass filter.
@@ -70,31 +69,10 @@ async function renderImpact(sampleRate, kind, size, seed) {
 
   // The die: a hard, bright click with two damped body colours (smaller dice brighter).
   const f0 = (700 - 250 * size) * (0.9 + 0.2 * r());
-  burst(hit ? 3 : 2, 1500 + 500 * r(), 0.9, hit ? 0.2 : 0.16);
-  burst(hit ? 24 : 13, f0, 2.5 + 1.5 * r(), hit ? 1.1 : 0.85);
-  burst(hit ? 16 : 9, f0 * (1.55 + 0.2 * r()), 3 + 2 * r(), hit ? 0.4 : 0.28);
-
-  // The thock: the die's mass knocking into the wood, a short rounded low-mid body. Its pitch
-  // falls fast (from about 1.6× to its own) and it's gone in a few tens of milliseconds; a pitch
-  // that held or ran long would boing like a rubber ball instead.
-  const fk = (300 - 45 * size) * (0.92 + 0.16 * r());
-  const knock = ac.createOscillator();
-  knock.type = "sine";
-  knock.frequency.setValueAtTime(fk * 1.6, 0);
-  knock.frequency.exponentialRampToValueAtTime(fk, 0.008);
-  const kenv = ac.createGain();
-  kenv.gain.setValueAtTime(0, 0);
-  kenv.gain.linearRampToValueAtTime(hit ? 0.08 : 0.04, 0.0015);
-  kenv.gain.setTargetAtTime(0, 0.0015, hit ? 0.006 : 0.004);
-  knock.connect(kenv).connect(out);
-  knock.start(0);
-  knock.stop(0.1);
-  // The wood itself: a dry, noisy knock in the mids where wood is loudest. Noise, not a tone, so
-  // it sounds like wood rather than ringing.
-  burst(hit ? 14 : 8, 430 + 180 * r(), 1.3, hit ? 1.1 : 0.65);
-  burst(hit ? 8 : 5, 850 + 250 * r(), 1.8, hit ? 0.25 : 0.18);
-
-  // The table answers: its hollow body rings briefly at its own few resonances (see TABLE).
+  burst(hit ? 3 : 2, 1500 + 500 * r(), 0.9, hit ? 0.25 : 0.22);
+  burst(hit ? 24 : 13, f0, 2.5 + 1.5 * r(), hit ? 1.6 : 1.2);
+  burst(hit ? 16 : 9, f0 * (1.55 + 0.2 * r()), 3 + 2 * r(), hit ? 0.6 : 0.4);
+  // The table answers: its hollow body rings at its own few resonances (see TABLE).
   // Struck by a short smooth pulse (the die's weight arriving), not noise: noise that short
   // carries a random, often tiny, amount of low end, so the table would come and go.
   const exc = ac.createBuffer(1, Math.ceil(sampleRate * 0.0015), sampleRate);
@@ -166,7 +144,7 @@ export function diceSounds(ac) {
     const room = ac.createConvolver();
     room.buffer = roomImpulse(ac);
     const wet = ac.createGain();
-    wet.gain.value = 0.07;
+    wet.gain.value = 0.12;
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.ratio.value = 4;
