@@ -83,6 +83,10 @@ Shown next to every skill, and next to any list field of type `skillRef` with `s
 
 A die with a `text` value (e.g. `text = "d8"`) is drawn as a labelled chip instead of a colored shape, and is left out of the skills key. That's how die-type systems work without engine code: Deadlands (Savage Worlds) defines one die per step (`unskilled`, `d4` … `d12`) plus `wild`, and its `skillRoll` picks the step from the rank, so Shooting at rank 4 shows "d10 d6".
 
+### Conditions
+
+`conditions = [{ id, label, note }]` lists on/off states such as Shaken or Distracted. They show as toggle buttons under the trackers; each active one lists its `note`, a one-line reminder. The character stores only the ones that are on (`character.conditions`). Deadlands has Shaken, Distracted, Vulnerable, Stunned and Conviction.
+
 ### Counters
 
 A list field of type `counter` counts down from a maximum, e.g. shots left in a gun. `max` is a number or the id of another field in the same item; Deadlands weapons use `{ id = "loaded", type = "counter", max = "shots" }`, so the leading number in Shots sets the pips. Unset means full. Tapping the last full pip spends one, tapping another sets the count there, and the refill button (`refillLabel`, default "Reload") fills it up. A counter whose maximum isn't a number (a knife's empty Shots) isn't shown.

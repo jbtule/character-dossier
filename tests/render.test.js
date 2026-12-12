@@ -102,3 +102,15 @@ test("portraits: only inline images are shown in the header", async () => {
     assert.doesNotMatch(header(bad), /<img/);
   }
 });
+
+test("conditions render as toggles, with reminders for the active ones", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, { system: "deadlands", conditions: { shaken: true } });
+  const out = renderSheet({ spec: dl, character: ch, shown: new Set() }).body;
+  assert.equal((out.match(/data-cond="/g) ?? []).length, 5);
+  assert.match(out, /class="cond on" data-cond="shaken" aria-pressed="true"/);
+  assert.match(out, /class="cond" data-cond="distracted" aria-pressed="false"/);
+  assert.match(out, /<li><b>Shaken:<\/b> Free actions only/);
+  assert.doesNotMatch(out, /<li><b>Distracted/);
+  assert.deepEqual(normalizeCharacter(dl, { system: "deadlands" }).conditions, {});
+});

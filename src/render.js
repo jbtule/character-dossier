@@ -42,6 +42,19 @@ function panel(sec, inner, title, tools = "") {
 
 // ---------- field inputs ----------
 
+// ---------- conditions ----------
+// The spec's `conditions` are on/off states (Shaken, Distracted…) shown as toggle buttons in the
+// trackers panel. Active ones list their `note`, a one-line reminder of what they do.
+
+function conditions(ctx) {
+  const list = ctx.spec.conditions ?? [];
+  if (!list.length) return "";
+  const on = ctx.character.conditions ?? {};
+  const chips = list.map((c) => `<button ${attrs({ class: on[c.id] ? "cond on" : "cond", "data-cond": c.id, "aria-pressed": String(!!on[c.id]), title: c.note ?? null })}>${esc(c.label)}</button>`).join("");
+  const notes = list.filter((c) => on[c.id] && c.note).map((c) => `<li><b>${esc(c.label)}:</b> ${esc(c.note)}</li>`).join("");
+  return `<div class="conds" role="group" aria-label="Conditions">${chips}</div>${notes ? `<ul class="cond-notes">${notes}</ul>` : ""}`;
+}
+
 // ---------- privacy ----------
 // Private fields and lists get an eye button. They start hidden (blurred and inert); the eye
 // reveals them. ctx.shown is a Set of revealed keys: "f:<fieldId>" for a field, "l:<listId>" for a list.
@@ -146,7 +159,7 @@ const WIDGETS = {
   trackers(ctx, sec) {
     const gauges = (ctx.spec.trackers ?? []).map((t) => `<div class="g"><b>${esc(t.label)}</b><div data-out="tracker:${esc(t.id)}" class="tw">${OUTPUTS.tracker(ctx, t.id)}</div><span class="ctl"><button class="btn" ${attrs({ "data-tracker": t.id, "data-d": -1, "aria-label": `${t.label} down` })}>−</button><span class="n"><span data-out="trackerN:${esc(t.id)}">${OUTPUTS.trackerN(ctx, t.id)}</span> / ${t.maxField ? fieldInput(ctx, t.maxField, { class: "max", "aria-label": label(ctx, t.maxField), placeholder: "—" }) : `<span data-out="trackerMax:${esc(t.id)}">${OUTPUTS.trackerMax(ctx, t.id)}</span>`}</span><button class="btn" ${attrs({ "data-tracker": t.id, "data-d": 1, "aria-label": `${t.label} up` })}>+</button></span></div>`).join("");
     const extra = sec.extra?.length ? `<div class="mini">${sec.extra.map((id) => statBox(ctx, id)).join("")}</div>` : "";
-    return panel(sec, `<div class="gauges">${gauges}</div>${extra}`, sec.label ?? "Trackers");
+    return panel(sec, `<div class="gauges">${gauges}</div>${conditions(ctx)}${extra}`, sec.label ?? "Trackers");
   },
 
   skills(ctx, sec) {

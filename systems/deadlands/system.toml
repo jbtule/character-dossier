@@ -72,6 +72,16 @@ skills = [
   { id = "persuasion",     label = "Persuasion",       characteristic = "spirit",  group = "Spirit", startRank = 1 },
 ]
 
+# On/off conditions, shown as toggles under the trackers. The note is a reminder shown while
+# the condition is on; check the rules for the details.
+conditions = [
+  { id = "shaken",     label = "Shaken",     note = "Free actions only. Spirit roll at the start of your turn to recover, or spend a Benny." },
+  { id = "distracted", label = "Distracted", note = "-2 to all your Trait rolls until the end of your next turn." },
+  { id = "vulnerable", label = "Vulnerable", note = "Actions and attacks against you are at +2 until the end of your next turn." },
+  { id = "stunned",    label = "Stunned",    note = "Prone, Distracted and Vulnerable; no actions. Vigor roll each turn to recover." },
+  { id = "conviction", label = "Conviction", note = "Conviction in play. See the setting rules for what it adds." },
+]
+
 trackers = [
   { id = "wounds",  label = "Wounds",       max = "3" },
   { id = "fatigue", label = "Fatigue",      max = "2" },

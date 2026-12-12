@@ -16,6 +16,8 @@ export function blankCharacter(spec) {
   ch.skills = Object.fromEntries((spec.skills ?? []).filter((s) => s.startRank > 0).map((s) => [s.id, s.startRank]));
   ch.careerSkills = [];
   ch.trackers = Object.fromEntries((spec.trackers ?? []).map((t) => [t.id, 0]));
+  // On/off states from the spec's `conditions` (Shaken, Distracted…): all off for a new character.
+  ch.conditions = {};
   ch.lists = Object.fromEntries(Object.keys(spec.lists ?? {}).map((id) => [id, []]));
   return ch;
 }
@@ -31,6 +33,7 @@ export function normalizeCharacter(spec, character) {
   const ch = { ...blank, ...character };
   ch.characteristics = { ...blank.characteristics, ...(character.characteristics ?? {}) };
   ch.trackers = { ...blank.trackers, ...(character.trackers ?? {}) };
+  ch.conditions = character.conditions && typeof character.conditions === "object" ? { ...character.conditions } : {};
   ch.lists = { ...blank.lists, ...(character.lists ?? {}) };
   ch.skills ??= {};
   if (!Array.isArray(ch.careerSkills)) ch.careerSkills = [];

@@ -101,7 +101,7 @@ function renderToolbar() {
   $("#color").value = isHex(c) ? c : DEFAULT_COLOR();
 }
 
-const FOCUS_KEYS = ["eye", "field", "char", "rank", "r", "career", "tracker", "d", "ctr", "list", "i", "f", "v", "reload", "add", "del"];
+const FOCUS_KEYS = ["cond", "eye", "field", "char", "rank", "r", "career", "tracker", "d", "ctr", "list", "i", "f", "v", "reload", "add", "del"];
 function rememberFocus() {
   const el = document.activeElement;
   if (!el || !el.dataset) return null;
@@ -212,6 +212,9 @@ function onClick(e) {
     const r = +d.r;
     ch.skills[d.rank] = (ch.skills[d.rank] ?? 0) === r ? r - 1 : r;
     if (!ch.skills[d.rank]) delete ch.skills[d.rank];
+  } else if ("cond" in d) {
+    ch.conditions = { ...ch.conditions, [d.cond]: !ch.conditions?.[d.cond] };
+    if (!ch.conditions[d.cond]) delete ch.conditions[d.cond];
   } else if ("tracker" in d) {
     ch.trackers[d.tracker] = Math.max(0, (+ch.trackers[d.tracker] || 0) + +d.d);
   } else if ("add" in d) {
