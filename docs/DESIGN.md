@@ -34,7 +34,7 @@ Conventions that keep specs readable:
 | `src/dice3d/scene.js`, `sound.js` | The three.js dice tray and synthesized impact sounds. Bundled with three.js by the build, loaded on the first roll |
 | `src/render.js` | One function per layout widget type, plus computed outputs (`data-out`) that refresh while typing |
 | `src/app.js`, `src/storage.js` | System picker, saved characters, import/export, edit handling |
-| `tools/build.mjs` | Builds `dist/`: copies `src/` and Filtrex, bundles the 3D dice with three.js (esbuild), converts every `systems/<id>/system.toml` to `system.json`, and writes `systems/index.json` for the picker |
+| `tools/build.mjs` | Builds `dist/`: copies `src/`, Filtrex and the QR code module, bundles the 3D dice with three.js (esbuild), converts every `systems/<id>/system.toml` to `system.json`, and writes `systems/index.json` for the picker |
 | `tools/spec-file.mjs` | Reads a spec file (TOML, or JSON for older specs) for the build, tools and tests |
 
 Adding a game: add `systems/<id>/system.toml` (its `id` must match the folder). The build picks it up and it appears in the picker. No engine changes.
@@ -197,6 +197,10 @@ Once the header band scrolls under the compact bar's space, a compact bar slides
 ## Phone section index
 
 On narrow screens (900 px and below, where the sheet is one column) a round Sections button appears in the bottom-right corner while the page is scrolling (it fades out about 1.5 s after scrolling stops, and stays while its list is open), clear of the scroll bar (iOS lets you drag the scroll indicator at the right edge, so controls there get grabbed by scrolling). Tapping it opens a list: Top (the header band), the sheet's sections built from each panel's `data-nav` name, and Copyright (the footer); the section in the middle of the screen is highlighted. Tapping a section scrolls there and closes the list; tapping outside, the button again, or Escape closes it. It never opens on its own. Names over 14 characters use the layout entry's `short` (`short = "Hindr."`) or are clipped. Desktop and print don't show it.
+
+## Sharing the app
+
+⋯ → Share app… shows a QR code for the app's address (origin and path only, with no query, hash, character or setting), plus Copy link and, where the browser offers it, the system Share sheet. The code is drawn as SVG, black on white with a 4-module quiet zone in every theme, so phones can scan it. It uses [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), which the build copies to `vendor/qrcode.mjs`. It loads only when the panel opens.
 
 ## Change history
 

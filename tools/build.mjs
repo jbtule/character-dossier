@@ -51,6 +51,8 @@ fs.rmSync(path.join(assetDir, "dice3d", "sound.js")); // only the bundle uses it
 // Filtrex (single self-contained ES module)
 fs.mkdirSync(path.join(assetDir, "vendor"));
 fs.copyFileSync(path.join(root, "node_modules/filtrex/dist/esm/filtrex.mjs"), path.join(assetDir, "vendor/filtrex.mjs"));
+// QR codes for ⋯ → Share app (one self-contained ES module, MIT; loaded only when the panel opens)
+fs.copyFileSync(path.join(root, "node_modules/qrcode-generator/dist/qrcode.mjs"), path.join(assetDir, "vendor/qrcode.mjs"));
 
 // Systems: convert each spec (TOML or JSON) to JSON and write an index for the system picker
 const systems = [];

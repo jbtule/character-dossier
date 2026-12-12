@@ -230,6 +230,38 @@ function save() {
   state.snapshot = now;
 }
 
+// ---------- share the app ----------
+// ⋯ → Share app… shows a QR code for the app's address: no characters, settings, query or hash.
+
+const appUrl = () => `${location.origin}${location.pathname.replace(/index\.html$/, "")}`;
+
+/** A QR code as SVG: dark modules on white with the standard 4-module quiet zone, whatever the theme. */
+function qrSvg(qrcode, text) {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount();
+  let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="QR code for ${esc(text)}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+async function showShare() {
+  const url = appUrl();
+  $("#share-url").textContent = url;
+  $("#share-native").hidden = !navigator.share;
+  $("#share-copy").textContent = "Copy link";
+  $("#share-qr").innerHTML = "";
+  $("#share-dialog").showModal();
+  try {
+    const { default: qrcode } = await import("qrcode-generator");
+    $("#share-qr").innerHTML = qrSvg(qrcode, url);
+  } catch (err) {
+    console.warn("QR code unavailable:", err);
+    $("#share-qr").innerHTML = '<p class="note">The QR code couldn’t load. Copy the link instead.</p>';
+  }
+}
+
 // ---------- change history ----------
 // ⋯ → Change history… lists what changed, newest first. The newest change has an Undo button.
 // Undone changes stay in the list struck through, with Redo on the latest one, until the panel
@@ -813,6 +845,18 @@ function wire() {
   $("#picker-import").addEventListener("click", () => { $("#picker-error").textContent = ""; $("#file").click(); });
   $("#print").addEventListener("click", askPrint);
   $("#history").addEventListener("click", showHistory);
+  $("#share-app").addEventListener("click", showShare);
+  $("#share-close").addEventListener("click", () => $("#share-dialog").close());
+  $("#share-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  $("#share-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(appUrl());
+      $("#share-copy").textContent = "Copied";
+    } catch {
+      getSelection().selectAllChildren($("#share-url")); // copying was refused: select it for the person
+    }
+  });
+  $("#share-native").addEventListener("click", () => navigator.share({ title: "Character Dossier", url: appUrl() }).catch(() => {}));
   $("#history-list").addEventListener("click", (e) => {
     if (e.target.closest("[data-h-undo]")) historyStep(false);
     else if (e.target.closest("[data-h-redo]")) historyStep(true);

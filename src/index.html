@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="%ASSETS%/styles.css">
-<script type="importmap">{ "imports": { "filtrex": "./%ASSETS%/vendor/filtrex.mjs" } }</script>
+<script type="importmap">{ "imports": { "filtrex": "./%ASSETS%/vendor/filtrex.mjs", "qrcode-generator": "./%ASSETS%/vendor/qrcode.mjs" } }</script>
 <script type="module" src="%ASSETS%/app.js"></script>
 </head>
 <body>
@@ -19,6 +19,7 @@
 <div id="menu" class="menu" popover role="menu" aria-label="Character actions">
   <p class="menu-ver"><span class="menu-app">Character Dossier</span> · version <a href="%REPO_URL%/commit/%SHA%" target="_blank" rel="noopener">%SHORT_SHA%</a></p>
   <button role="menuitem" id="check-update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Check for updates</button>
+  <button role="menuitem" id="share-app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2"/></svg>Share app…</button>
   <hr>
   <button role="menuitem" id="portrait"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 19c1-3 3-4 5-4s4 1 5 4"/></svg><span>Portrait…</span></button>
   <button role="menuitem" id="portrait-remove"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Remove portrait</button>
@@ -73,6 +74,18 @@
     <button class="btn" id="print-public">Leave them out</button>
     <button class="btn primary" id="print-all">Include them</button>
     <button class="btn primary" id="print-go">Print</button>
+  </div>
+</dialog>
+
+<dialog id="share-dialog" aria-labelledby="share-title">
+  <h2 id="share-title">Share Character Dossier</h2>
+  <p class="note">Scan to open the app. It shares the app only: no characters or settings.</p>
+  <div class="qr" id="share-qr"></div>
+  <p class="share-url" id="share-url"></p>
+  <div class="dlg-actions">
+    <button class="btn" id="share-copy">Copy link</button>
+    <button class="btn" id="share-native" hidden>Share…</button>
+    <button class="btn primary" id="share-close">Close</button>
   </div>
 </dialog>
 
