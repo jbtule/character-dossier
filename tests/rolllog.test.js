@@ -163,3 +163,16 @@ test("3D dice print the physical die's faces", () => {
   assert.deepEqual(dieFaceLabels(eote, "boost"), ["", "", "S", "SA", "AA", "A"]);
   assert.deepEqual(dieFaceLabels(eote, "proficiency").at(-1), "Tr");
 });
+
+test("a concealed result has the same layout, with faces, totals and tooltips hidden", () => {
+  const r = roll(deadlands, ["d8", "d6"], script(7, 2));
+  const shown = resultHtml(deadlands, r);
+  const hidden = resultHtml(deadlands, r, { concealed: true });
+  assert.match(hidden, /class="rolled-dice concealed" aria-hidden="true"/);
+  assert.match(hidden, /class="roll-sum concealed" aria-hidden="true"/);
+  assert.doesNotMatch(hidden, /title="d8: 8"/); // no tooltip giving the face away
+  assert.match(shown, /title="d8: 8"/);
+  // Same dice, same faces and totals in the markup: only visibility differs, so sizes match.
+  const strip = (h) => h.replace(/ concealed" aria-hidden="true/g, "").replace(/ title="[^"]*"/g, "");
+  assert.equal(strip(hidden), strip(shown));
+});

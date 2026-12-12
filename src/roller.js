@@ -75,11 +75,18 @@ function summaryHtml(spec, r) {
   return parts.join("");
 }
 
-/** A roll's result: every die with its face, then the totals. */
-export function resultHtml(spec, r) {
-  const dice = r.dice.map((d) =>
-    `<li class="rolled" title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die, spec)}<b>${esc(faceShort(spec, d.die, d))}</b><span class="sr">${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}</span></li>`).join("");
-  return `<ul class="rolled-dice">${dice}</ul><p class="roll-sum">${summaryHtml(spec, r)}</p>`;
+/**
+ * A roll's result: every die with its face, then the totals. `concealed` lays out the same result
+ * with the faces and totals invisible (and no tooltips to give them away), for while the dice are
+ * still rolling: revealing it then changes nothing's size, so the dialog doesn't jump.
+ */
+export function resultHtml(spec, r, { concealed = false } = {}) {
+  const dice = r.dice.map((d) => {
+    const text = `${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`;
+    return `<li class="rolled"${concealed ? "" : ` title="${esc(text)}"`}>${dieIcon(spec.dice[d.die], d.die, spec)}<b>${esc(faceShort(spec, d.die, d))}</b><span class="sr">${esc(text)}</span></li>`;
+  }).join("");
+  const hide = concealed ? ' concealed" aria-hidden="true' : "";
+  return `<ul class="rolled-dice${hide}">${dice}</ul><p class="roll-sum${hide}">${summaryHtml(spec, r)}</p>`;
 }
 
 const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
