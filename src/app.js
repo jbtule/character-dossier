@@ -230,6 +230,26 @@ function save() {
   state.snapshot = now;
 }
 
+// ---------- confirmations ----------
+// An in-app panel instead of the browser's confirm(): its heading and button name what's about
+// to go ("Delete Otto Kessel?"), and it matches the sheet. Cancel has focus, so Enter is safe.
+
+function ask({ title, text, ok, danger = false }) {
+  const dlg = $("#confirm-dialog");
+  $("#confirm-title").textContent = title;
+  $("#confirm-text").textContent = text;
+  $("#confirm-ok").textContent = ok;
+  $("#confirm-ok").classList.toggle("danger", danger);
+  dlg.returnValue = "";
+  dlg.showModal();
+  $("#confirm-cancel").focus();
+  return new Promise((resolve) => dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true }));
+}
+
+/** What to call the open character in a question: its name, or "this unnamed character". */
+const characterName = () => state.ctx.character.name?.trim() || "this unnamed character";
+const clip = (s, n = 28) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
 // ---------- share the app ----------
 // ⋯ → Share app… shows a QR code for the app's address: no characters, settings, query or hash.
 
@@ -554,9 +574,15 @@ function wireRoller() {
     showTab(next.dataset.tab);
     next.focus();
   });
-  $("#panel-stats").addEventListener("click", (e) => {
+  $("#panel-stats").addEventListener("click", async (e) => {
     if (e.target.id !== "roll-reset") return;
-    if (!confirm(`Reset the ${state.ctx.spec.name} dice counts on this device? Each character's roll history stays.`)) return;
+    const sure = await ask({
+      title: `Reset the ${state.ctx.spec.name} dice counts?`,
+      text: "This clears the face counts for these dice on this device. Each character's roll history stays.",
+      ok: "Reset counts",
+      danger: true,
+    });
+    if (!sure) return;
     store.putRollLog(resetFaces(rollLog(), state.ctx.spec.id));
     showTab("stats");
   });
@@ -825,8 +851,16 @@ function wire() {
   $("#import").addEventListener("click", () => $("#file").click());
   $("#file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ""; });
   $("#delete").addEventListener("click", async () => {
-    const name = state.ctx.character.name || "this character";
-    if (!confirm(`Delete ${name} from this browser? Export it first if you want to keep a copy.`)) return;
+    if (!state.ctx) return;
+    const name = characterName();
+    const named = !!state.ctx.character.name?.trim();
+    const sure = await ask({
+      title: `Delete ${name}?`,
+      text: `This removes ${named ? `${name} (${state.ctx.spec.name})` : `this unnamed ${state.ctx.spec.name} character`}, with its change history and rolls, from this browser. It can't be undone. Export it first if you want to keep a copy.`,
+      ok: named ? `Delete ${clip(name)}` : "Delete character",
+      danger: true,
+    });
+    if (!sure || !state.ctx) return;
     store.remove(state.currentId);
     store.putRollLog(forgetCharacter(rollLog(), state.currentId));
     state.ctx = null;
@@ -868,8 +902,10 @@ function wire() {
   $("#portrait-view").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $("#portrait").addEventListener("click", () => $("#portrait-file").click());
   $("#portrait-file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f && state.ctx) setPortrait(f); e.target.value = ""; });
-  $("#portrait-remove").addEventListener("click", () => {
-    if (!state.ctx || !confirm("Remove this character's portrait?")) return;
+  $("#portrait-remove").addEventListener("click", async () => {
+    if (!state.ctx) return;
+    const sure = await ask({ title: `Remove the portrait of ${characterName()}?`, text: "Only the picture goes; the rest of the sheet stays.", ok: "Remove portrait", danger: true });
+    if (!sure || !state.ctx) return;
     delete state.ctx.character.portrait;
     save();
     render();

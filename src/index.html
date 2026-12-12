@@ -77,6 +77,17 @@
   </div>
 </dialog>
 
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="dlg-actions">
+      <button class="btn" value="cancel" id="confirm-cancel">Cancel</button>
+      <button class="btn primary" value="ok" id="confirm-ok"></button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="share-dialog" aria-labelledby="share-title">
   <h2 id="share-title">Share Character Dossier</h2>
   <p class="note">Scan to open the app. It shares the app only: no characters or settings.</p>
