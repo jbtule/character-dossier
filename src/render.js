@@ -3,7 +3,7 @@
 // Computed values are wrapped in [data-out] so they can refresh without re-rendering inputs.
 import {
   computeSheet, evaluateInSheet, trackerMax, skillPool, isCareerSkill, interpolate, counterMax, counterValue,
-  validPortrait,
+  validPortrait, characteristicModifier, skillModifier, signed,
 } from "./engine/sheet.js";
 import { dieEdges } from "./color.js";
 import { themeFor } from "./themes.js";
@@ -35,7 +35,8 @@ export function miniSummary(ctx) {
   const nameId = (spec.layout ?? []).find((s) => s.type === "header")?.fields?.[0];
   const short = (name) => (name.length <= 10 ? name : shortLabel(name));
   const chip = (value, label, full) => `<span class="mini-stat" title="${esc(full)}"><b>${value}</b><small>${esc(label)}</small></span>`;
-  const trackers = (spec.trackers ?? []).map((t) => {
+  // A tracker with `compact = false` stays off the bar (death saves: only needed at 0 HP).
+  const trackers = (spec.trackers ?? []).filter((t) => t.compact !== false).map((t) => {
     const max = trackerMax(spec, character, ctx.sheet, t);
     const cur = character.trackers?.[t.id] ?? 0;
     return chip(esc(max.status === "ok" ? `${cur}/${max.value}` : cur), t.short ?? short(t.label), t.label);
@@ -181,6 +182,12 @@ function dice(ctx, pool) {
   return `<span class="sr">${esc(total || "No dice")}</span>${out.join("")}`;
 }
 
+/** A skill's flat bonus after its dice (d20 +5), when the spec has a `skillModifier`. */
+function bonus(ctx, skillId) {
+  const n = skillModifier(ctx.spec, ctx.character, ctx.sheet, skillId);
+  return n == null ? "" : `<b class="sbonus">${esc(signed(n))}</b>`;
+}
+
 // ---------- widgets ----------
 
 const WIDGETS = {
@@ -207,7 +214,9 @@ const WIDGETS = {
       const opts = `<option value="">—</option>` + values.map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(v ?? "") ? "selected" : ""}>${esc(o.label)}</option>`).join("");
       return `<select ${attrs({ "data-char": c.id, "aria-label": c.label })}>${opts}</select>`;
     };
-    const inner = `<div class="chars" style="--n:${list.length}">${list.map((c) => `<div class="ch"><div class="dial">${control(c)}</div><span>${esc(c.label)}</span></div>`).join("")}</div>`;
+    // With a `characteristicModifier` formula, each dial shows its modifier underneath (+2).
+    const mod = (c) => (ctx.spec.characteristicModifier ? `<b class="cmod" data-out="charMod:${esc(c.id)}">${OUTPUTS.charMod(ctx, c.id)}</b>` : "");
+    const inner = `<div class="chars" style="--n:${list.length}">${list.map((c) => `<div class="ch"><div class="dial">${control(c)}</div>${mod(c)}<span>${esc(c.label)}</span></div>`).join("")}</div>`;
     return panel(sec, inner, sec.label ?? "Characteristics");
   },
 
@@ -219,11 +228,11 @@ const WIDGETS = {
 
   skills(ctx, sec) {
     const { spec, character } = ctx;
-    const max = spec.skillMaxRank ?? 5;
     const abbr = Object.fromEntries((spec.characteristics ?? []).map((c) => [c.id, c.abbr ?? c.label]));
     const rankLabel = (n) => spec.skillRankLabels?.[n - 1] ?? `rank ${n}`;
     const row = (s) => {
       const r = character.skills?.[s.id] ?? 0;
+      const max = s.maxRank ?? spec.skillMaxRank ?? 5; // a skill's own `maxRank` (e.g. saves: proficient only)
       const car = sec.careerSkills ? `<input type="checkbox" class="car" ${attrs({ "data-career": s.id, checked: isCareerSkill(character, s.id), "aria-label": `${s.label} is a career skill` })}>` : "<span></span>";
       return `<div class="sk">${car}
         <span class="nm">${esc(s.label)}<em>${esc(abbr[s.characteristic] ?? "")}</em></span>
@@ -249,7 +258,9 @@ const WIDGETS = {
     const priv = listIsPrivate(def);
     const tools = priv ? eye(ctx, listKey(sec.list), title) : "";
     // Adding to a hidden private list reveals it, so the new item can be filled in.
-    return panel(sec, `${body}<button ${attrs({ class: "add", "data-add": sec.list, "data-reveal": priv ? listKey(sec.list) : null })}>Add ${esc(singular.toLowerCase())}</button>${meter}`, title, tools);
+    // A list section's `extra` stat boxes sit above its items (a spell list's save DC and attack bonus).
+    const extra = sec.extra?.length ? `<div class="mini">${sec.extra.map((id) => statBox(ctx, id)).join("")}</div>` : "";
+    return panel(sec, `${extra}${body}<button ${attrs({ class: "add", "data-add": sec.list, "data-reveal": priv ? listKey(sec.list) : null })}>Add ${esc(singular.toLowerCase())}</button>${meter}`, title, tools);
   },
 
   notes(ctx, sec) {
@@ -333,10 +344,11 @@ function table(ctx, listId, def, items) {
 
 const OUTPUTS = {
   derived: (ctx, id) => show(ctx.sheet.derived[id]),
-  pool: (ctx, skillId) => dice(ctx, skillPool(ctx.spec, ctx.character, skillId)),
+  pool: (ctx, skillId) => dice(ctx, skillPool(ctx.spec, ctx.character, skillId)) + bonus(ctx, skillId),
+  charMod: (ctx, id) => esc(signed(characteristicModifier(ctx.spec, ctx.character.characteristics?.[id])) || "—"),
   itemPool(ctx, listId, i, fieldId) {
     const skillId = ctx.character.lists?.[listId]?.[i]?.[fieldId];
-    return skillId ? dice(ctx, skillPool(ctx.spec, ctx.character, skillId)) : "";
+    return skillId ? dice(ctx, skillPool(ctx.spec, ctx.character, skillId)) + bonus(ctx, skillId) : "";
   },
   tracker(ctx, id) {
     const t = ctx.spec.trackers.find((x) => x.id === id);

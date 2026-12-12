@@ -121,6 +121,13 @@ export function computeSheet(spec, character) {
   const ctx = {};
   for (const [id, f] of Object.entries(spec.fields ?? {})) if (f.type === "number") ctx[id] = num(character[id]);
   for (const c of spec.characteristics ?? []) ctx[c.id] = num(character.characteristics?.[c.id]);
+  // With a `characteristicModifier` formula, each characteristic's modifier is "<id>Mod" (strengthMod).
+  if (spec.characteristicModifier) {
+    for (const c of spec.characteristics ?? []) {
+      const m = characteristicModifier(spec, character.characteristics?.[c.id]);
+      if (!(`${c.id}Mod` in ctx)) ctx[`${c.id}Mod`] = m ?? 0;
+    }
+  }
   for (const s of spec.skills ?? []) if (!(s.id in ctx)) ctx[s.id] = num(character.skills?.[s.id]);
 
   const sumOf = (listId, field) => {
@@ -167,6 +174,32 @@ export function trackerMax(spec, character, sheet, tracker) {
   }
   return evaluateInSheet(sheet, tracker.max);
 }
+
+/**
+ * A characteristic's modifier from the spec's `characteristicModifier` formula, which sees the score
+ * as `value` (d20 games: "floor((value - 10) / 2)"). null when the spec has none or the score is unset.
+ */
+export function characteristicModifier(spec, value) {
+  if (!spec.characteristicModifier || value == null || value === "") return null;
+  const r = evaluate(spec.characteristicModifier, { value: num(value) });
+  return r.error ? null : r.value;
+}
+
+/**
+ * A skill's flat bonus, added to its dice, from the spec's `skillModifier` formula. The formula sees the
+ * whole sheet (derived values such as a proficiency bonus) plus `characteristic` (the linked score),
+ * `modifier` (that score's modifier) and `rank`. null when the spec has none.
+ */
+export function skillModifier(spec, character, sheet, skillId) {
+  const skill = (spec.skills ?? []).find((s) => s.id === skillId);
+  if (!spec.skillModifier || !skill) return null;
+  const value = character.characteristics?.[skill.characteristic];
+  const r = evaluate(spec.skillModifier, { ...sheet.context, characteristic: num(value), modifier: characteristicModifier(spec, value) ?? 0, rank: num(character.skills?.[skillId]) });
+  return r.error ? null : r.value;
+}
+
+/** A modifier as shown on the sheet: +2, −1, +0. */
+export const signed = (n) => (n == null ? "" : n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 
 /** Dice pool for a characteristic value and rank: { dieId: count }. */
 export function dicePool(spec, characteristic, rank) {

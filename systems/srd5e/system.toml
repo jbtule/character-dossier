@@ -1,0 +1,283 @@
+# Fifth Edition fantasy (SRD 5.2): system spec for Character Dossier.
+# The build turns this file into the JSON the app loads. See docs/DESIGN.md for the format.
+# Spec files are CC0 (systems/LICENSE.md). The game terms come from the SRD 5.2 (CC BY 4.0, see the
+# disclaimer). The condition and tracker notes are short reminders in our own words; check the rules.
+#
+# Ability scores are numbers (start 10); each shows its modifier, floor((score − 10) / 2).
+# Skills and saving throws use the pips: 1 = proficient, 2 = expertise (saves: proficient only).
+# A check is a d20 plus the bonus shown: the ability modifier + rank × proficiency bonus.
+
+id = "srd5e"                     # must match the folder name
+name = "Fifth Edition Fantasy (SRD 5.2)"
+specVersion = 1
+theme = "fantasy"                # sheet look: see src/themes.js
+
+disclaimer = """
+Unofficial fan tool, not affiliated with or endorsed by Wizards of the Coast. \
+This work includes material from the System Reference Document 5.2 ("SRD 5.2") by Wizards of the Coast LLC, \
+available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 \
+International License, available at https://creativecommons.org/licenses/by/4.0/legalcode."""
+
+characteristics = [
+  { id = "strength",     label = "Strength",     abbr = "Str", start = 10 },
+  { id = "dexterity",    label = "Dexterity",    abbr = "Dex", start = 10 },
+  { id = "constitution", label = "Constitution", abbr = "Con", start = 10 },
+  { id = "intelligence", label = "Intelligence", abbr = "Int", start = 10 },
+  { id = "wisdom",       label = "Wisdom",       abbr = "Wis", start = 10 },
+  { id = "charisma",     label = "Charisma",     abbr = "Cha", start = 10 },
+]
+
+# Shown under each score, and available in formulas as <ability>Mod (strengthMod, dexterityMod…).
+characteristicModifier = "floor((value - 10) / 2)"
+
+skillGroups = ["Saving Throws", "Strength", "Dexterity", "Intelligence", "Wisdom", "Charisma"]
+skillMaxRank = 2
+skillRankLabels = ["Proficient", "Expertise"]
+# The bonus shown after the d20. Context: the sheet (proficiency…), plus the linked ability's
+# score (characteristic) and modifier, and the pips (rank).
+skillModifier = "modifier + rank * proficiency"
+
+skills = [
+  # Saving throws: proficient or not
+  { id = "strSave", label = "Strength save",     characteristic = "strength",     group = "Saving Throws", maxRank = 1 },
+  { id = "dexSave", label = "Dexterity save",    characteristic = "dexterity",    group = "Saving Throws", maxRank = 1 },
+  { id = "conSave", label = "Constitution save", characteristic = "constitution", group = "Saving Throws", maxRank = 1 },
+  { id = "intSave", label = "Intelligence save", characteristic = "intelligence", group = "Saving Throws", maxRank = 1 },
+  { id = "wisSave", label = "Wisdom save",       characteristic = "wisdom",       group = "Saving Throws", maxRank = 1 },
+  { id = "chaSave", label = "Charisma save",     characteristic = "charisma",     group = "Saving Throws", maxRank = 1 },
+  # Strength
+  { id = "athletics",      label = "Athletics",       characteristic = "strength",     group = "Strength" },
+  # Dexterity
+  { id = "acrobatics",     label = "Acrobatics",      characteristic = "dexterity",    group = "Dexterity" },
+  { id = "sleightOfHand",  label = "Sleight of Hand", characteristic = "dexterity",    group = "Dexterity" },
+  { id = "stealth",        label = "Stealth",         characteristic = "dexterity",    group = "Dexterity" },
+  # Intelligence
+  { id = "arcana",         label = "Arcana",          characteristic = "intelligence", group = "Intelligence" },
+  { id = "history",        label = "History",         characteristic = "intelligence", group = "Intelligence" },
+  { id = "investigation",  label = "Investigation",   characteristic = "intelligence", group = "Intelligence" },
+  { id = "nature",         label = "Nature",          characteristic = "intelligence", group = "Intelligence" },
+  { id = "religion",       label = "Religion",        characteristic = "intelligence", group = "Intelligence" },
+  # Wisdom
+  { id = "animalHandling", label = "Animal Handling", characteristic = "wisdom",       group = "Wisdom" },
+  { id = "insight",        label = "Insight",         characteristic = "wisdom",       group = "Wisdom" },
+  { id = "medicine",       label = "Medicine",        characteristic = "wisdom",       group = "Wisdom" },
+  { id = "perception",     label = "Perception",      characteristic = "wisdom",       group = "Wisdom" },
+  { id = "survival",       label = "Survival",        characteristic = "wisdom",       group = "Wisdom" },
+  # Charisma
+  { id = "deception",      label = "Deception",       characteristic = "charisma",     group = "Charisma" },
+  { id = "intimidation",   label = "Intimidation",    characteristic = "charisma",     group = "Charisma" },
+  { id = "performance",    label = "Performance",     characteristic = "charisma",     group = "Charisma" },
+  { id = "persuasion",     label = "Persuasion",      characteristic = "charisma",     group = "Charisma" },
+]
+
+# On/off conditions. The note is a short reminder shown while the condition is on.
+conditions = [
+  { id = "concentrating", label = "Concentrating", note = "Taking damage: Constitution save (DC 10 or half the damage, up to 30) to keep the spell." },
+  { id = "blinded",       label = "Blinded",       note = "Can't see. Attacks against you have Advantage; your attacks have Disadvantage." },
+  { id = "charmed",       label = "Charmed",       note = "Can't attack or harm the charmer, who has Advantage on social checks with you." },
+  { id = "deafened",      label = "Deafened",      note = "Can't hear; fail checks that need hearing." },
+  { id = "frightened",    label = "Frightened",    note = "Disadvantage on checks and attacks while the source is in sight; can't move closer to it." },
+  { id = "grappled",      label = "Grappled",      note = "Speed 0. Disadvantage on attacks against anyone but the grappler." },
+  { id = "incapacitated", label = "Incapacitated", note = "No actions, Bonus Actions or Reactions; Concentration ends; can't speak." },
+  { id = "invisible",     label = "Invisible",     note = "Attacks against you have Disadvantage; your attacks have Advantage." },
+  { id = "paralyzed",     label = "Paralyzed",     note = "Incapacitated, Speed 0. Fail Str and Dex saves. Hits from within 5 ft are critical." },
+  { id = "petrified",     label = "Petrified",     note = "Stone: Incapacitated, Speed 0, fail Str and Dex saves, Resistance to all damage." },
+  { id = "poisoned",      label = "Poisoned",      note = "Disadvantage on attack rolls and ability checks." },
+  { id = "prone",         label = "Prone",         note = "Disadvantage on attacks. Attacks within 5 ft have Advantage against you; farther ones, Disadvantage." },
+  { id = "restrained",    label = "Restrained",    note = "Speed 0. Attacks against you have Advantage; yours have Disadvantage; Disadvantage on Dex saves." },
+  { id = "stunned",       label = "Stunned",       note = "Incapacitated. Fail Str and Dex saves. Attacks against you have Advantage." },
+  { id = "unconscious",   label = "Unconscious",   note = "Incapacitated and Prone. Fail Str and Dex saves. Hits from within 5 ft are critical." },
+]
+
+# Stats in the compact bar at the top (with the trackers, except those with compact = false)
+# once the header scrolls away.
+summary = ["hp", "ac"]
+
+trackers = [
+  { id = "hitDice",     label = "Hit Dice used", short = "HD used", max = "level", compact = false, note = "{n} spent. A Long Rest restores all of them." },
+  { id = "deathPass",   label = "Death successes", short = "Death ✓", max = "3", compact = false, note = "{n} of 3. Three successes and you're stable." },
+  { id = "deathFail",   label = "Death failures",  short = "Death ✗", max = "3", compact = false, note = "{n} of 3. Three failures and you die." },
+  { id = "exhaustion",  label = "Exhaustion", short = "Exhaust.", max = "6", note = "Level {n}: −2 per level to d20 Tests, −5 ft Speed per level. Level 6 is death. A Long Rest removes one." },
+  { id = "inspiration", label = "Heroic Inspiration", short = "Inspir.", max = "1", note = "Spend it to reroll a die." },
+]
+
+[fields]
+name        = { label = "Name",               type = "text" }
+classLevel  = { label = "Class & subclass",   type = "text" }
+species     = { label = "Species",            type = "text" }
+background  = { label = "Background",         type = "text" }
+alignment   = { label = "Alignment",          type = "text" }
+player      = { label = "Player",             type = "text" }
+level       = { label = "Level",              type = "number" }
+xp          = { label = "XP",                 type = "number" }
+gp          = { label = "Gold (GP)",          type = "number" }
+ac          = { label = "Armor Class",        type = "number" }
+speed       = { label = "Speed (ft)",         type = "number" }
+hp          = { label = "Hit Points",         type = "number" }
+hpMax       = { label = "HP maximum",         type = "number" }
+tempHp      = { label = "Temp HP",            type = "number" }
+initBonus   = { label = "Initiative bonus",   type = "number" }
+spellMod    = { label = "Spell ability mod",  type = "number" }
+proficiencies = { label = "Proficiencies & languages", type = "longtext" }
+personality = { label = "Personality & appearance", type = "longtext" }
+backstory   = { label = "Backstory",          type = "longtext", private = true }
+notes       = { label = "Notes",              type = "longtext", private = true }
+
+# Every die can be rolled from the dice tray. Skills show a d20 plus their bonus.
+[dice]
+d4   = { label = "d4",   text = "d4",   color = "#5b3f8c", sides = 4 }
+d6   = { label = "d6",   text = "d6",   color = "#2f6b4f", sides = 6 }
+d8   = { label = "d8",   text = "d8",   color = "#8a5a1c", sides = 8 }
+d10  = { label = "d10",  text = "d10",  color = "#2b5a85", sides = 10 }
+d12  = { label = "d12",  text = "d12",  color = "#8a2b3a", sides = 12 }
+d20  = { label = "d20",  text = "d20",  color = "#1f5f4a", sides = 20 }
+
+[skillRoll]
+d20 = "1"
+
+# Filtrex formulas. Context: every ability score and <ability>Mod, every number field, every skill
+# id (its pips, 0–2), derived values already computed, and sumOf(listId, fieldOrItemFormula).
+[derived]
+proficiency       = { label = "Proficiency bonus", formula = "2 + floor((max(level, 1) - 1) / 4)" }
+initiative        = { label = "Initiative",        formula = "dexterityMod + initBonus" }
+passivePerception = { label = "Passive Perception", formula = "10 + wisdomMod + perception * proficiency" }
+spellDC           = { label = "Spell save DC",     formula = "8 + proficiency + spellMod" }
+spellAttack       = { label = "Spell attack",      formula = "proficiency + spellMod" }
+load              = { label = "Carried",           formula = 'sumOf("equipment", "totalWeight")' }
+capacity          = { label = "Carrying capacity", formula = "strength * 15" }
+loadOver          = { label = "Over by",           formula = "max(0, load - capacity)" }
+
+# ---------- Lists ----------
+
+# A `counter` counts down from another field's number (Ammo 20 → 20 pips); its button refills it.
+[lists.attacks]
+label = "Weapons & attacks"
+itemLabel = "Attack"
+display = "cards"
+fields = [
+  { id = "name",   label = "Attack",     type = "text", role = "title" },
+  { id = "bonus",  label = "Attack bonus", type = "text", role = "stat" },
+  { id = "damage", label = "Damage",     type = "text", role = "stat", options = ["1d4", "1d6", "1d8", "1d10", "1d12", "2d6"] },
+  { id = "type",   label = "Type",       type = "text", role = "stat", options = ["Bludgeoning", "Piercing", "Slashing", "Fire", "Cold", "Lightning", "Thunder", "Acid", "Poison", "Necrotic", "Radiant", "Force", "Psychic"] },
+  { id = "range",  label = "Range",      type = "text" },
+  { id = "props",  label = "Properties", type = "text", options = ["Finesse", "Light", "Heavy", "Two-Handed", "Versatile", "Thrown", "Reach", "Ammunition", "Loading"] },
+  { id = "ammo",   label = "Ammo",       type = "text" },
+  { id = "left",   label = "Left",       type = "counter", max = "ammo", refillLabel = "Recover" },
+]
+
+[lists.features]
+label = "Features & traits"
+short = "Features"
+itemLabel = "Feature"
+display = "cards"
+fields = [
+  { id = "name",   label = "Feature", type = "text", role = "title" },
+  { id = "source", label = "From",    type = "text", options = ["Class", "Subclass", "Species", "Background", "Feat"] },
+  { id = "uses",   label = "Uses",    type = "text", role = "stat" },
+  { id = "left",   label = "Left",    type = "counter", max = "uses", refillLabel = "Rest" },
+  { id = "effect", label = "Effect",  type = "longtext" },
+]
+
+[lists.slots]
+label = "Spell slots"
+itemLabel = "Slot level"
+display = "table"
+fields = [
+  { id = "level", label = "Level", type = "text", options = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"] },
+  { id = "slots", label = "Slots", type = "number" },
+  { id = "left",  label = "Left",  type = "counter", max = "slots", refillLabel = "Long rest" },
+]
+
+[lists.spells]
+label = "Spells"
+itemLabel = "Spell"
+display = "table"
+fields = [
+  { id = "name",     label = "Spell",  type = "text" },
+  { id = "level",    label = "Level",  type = "text", options = ["Cantrip", "1", "2", "3", "4", "5", "6", "7", "8", "9"] },
+  { id = "prepared", label = "Prep.",  type = "bool" },
+  { id = "time",     label = "Time",   type = "text", options = ["Action", "Bonus Action", "Reaction", "1 minute", "10 minutes", "1 hour"] },
+  { id = "range",    label = "Range",  type = "text" },
+  { id = "effect",   label = "Effect", type = "longtext", optional = true },
+]
+
+[lists.equipment]
+label = "Equipment"
+itemLabel = "Item"
+display = "table"
+fields = [
+  { id = "name",     label = "Item",    type = "text" },
+  { id = "qty",      label = "Qty",     type = "number" },
+  { id = "weight",   label = "Wt. (lb)", type = "number" },
+  { id = "attuned",  label = "Attuned", type = "bool", optional = true },
+]
+
+[lists.equipment.itemFormulas]
+totalWeight = "(if qty > 0 then qty else 1) * weight"
+
+[lists.equipment.meter]
+label = "Carried"
+value = "load"
+max = "capacity"
+overNote = "{loadOver} lb over your carrying capacity."
+note = "Carrying capacity is Strength × 15 lb. Weight counts each item times its quantity."
+
+# ---------- Layout ----------
+
+[[layout]]
+type = "header"
+fields = ["name", "classLevel", "species", "background", "alignment", "player"]
+badges = ["level", "proficiency", "xp", "gp"]
+
+[[layout]]
+type = "characteristics"
+label = "Abilities"
+display = "dials"
+span = "full"
+
+[[layout]]
+type = "trackers"
+label = "Combat"
+extra = ["hp", "hpMax", "tempHp", "ac", "initiative", "initBonus", "speed", "passivePerception"]
+span = "half"
+
+[[layout]]
+type = "list"
+list = "attacks"
+short = "Attacks"
+span = "half"
+
+[[layout]]
+type = "skills"
+label = "Saves & skills"
+columns = [["Saving Throws", "Strength", "Dexterity"], ["Intelligence", "Wisdom", "Charisma"]]
+span = "full"
+
+[[layout]]
+type = "list"
+list = "features"
+short = "Features"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "equipment"
+short = "Gear"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "slots"
+short = "Slots"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "spells"
+extra = ["spellMod", "spellDC", "spellAttack"]
+span = "half"
+
+[[layout]]
+type = "notes"
+fields = ["proficiencies", "personality", "backstory", "notes"]
+span = "full"

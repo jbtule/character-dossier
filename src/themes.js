@@ -21,6 +21,16 @@ export const THEMES = {
     fill: { light: "#8a2b1d", dark: "#5e1d13" }, // header band; darker than the text accent in dark mode
     fonts: "https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Rye&display=swap",
   },
+  fantasy: {
+    label: "Fantasy",
+    surfaces: {
+      light: { bg: "#e9dfc4", panel: "#f7f0dc", ink: "#231d14" },
+      dark: { bg: "#121512", panel: "#1b201b", ink: "#231d14" },
+    },
+    lead: { light: "#1d5c45", dark: "#79c9a4" },
+    fill: { light: "#1d5c45", dark: "#163d2e" }, // header band; darker than the text accent in dark mode
+    fonts: "https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap",
+  },
 };
 
 /** The theme for a spec: its `theme` if known, else the default. */
