@@ -164,14 +164,21 @@ export function restingQuat(s, index, tilt = 0) {
 
 // ---------- motion ----------
 
-// A throw: a fall from full height, then three smaller bounces (each arc's peak height), then a
-// short slide. The end of each arc is an impact.
+// A throw, as fractions of its duration:
+//   0 – 0.56   a fall from full height, then three smaller bounces (each arc's peak height);
+//              the end of each arc is an impact.
+//   0.56 – 1   tumbling across the table, the spin winding down; each edge the die tips over
+//              is a small tick (rollTicks).
+//   0.86 – 1   a last rock back and forth as it settles.
 const ARCS = [
-  { end: 0.36, height: 1 },
-  { end: 0.6, height: 0.32 },
-  { end: 0.76, height: 0.11 },
-  { end: 0.86, height: 0.035 },
+  { end: 0.2, height: 1 },
+  { end: 0.36, height: 0.4 },
+  { end: 0.48, height: 0.17 },
+  { end: 0.56, height: 0.06 },
 ];
+export const TUMBLE = { from: ARCS.at(-1).end, to: 0.96 };
+const SETTLE = 0.86;
+const SPIN_EASE = 1.5;
 
 /** Height above the floor at progress s ∈ [0, 1], as a fraction of the throw height. */
 export function bounceHeight(s) {
@@ -192,19 +199,29 @@ export const IMPACTS = ARCS.map((a) => ({ at: a.end, strength: Math.sqrt(a.heigh
 const easeOut = (s, p) => 1 - (1 - s) ** p;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
+// Spin still to come at progress s, as a fraction of the whole spin.
+const spinLeft = (s) => (1 - s) ** SPIN_EASE;
+
 /**
  * Plan one die's throw. `random` returns numbers in [0, 1) (Math.random is fine: the face is
  * already decided, this only varies the look). Positions are in world units on the table (z up).
  */
-export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, duration = 1.35, from = [-7, -4], height = 3 } = {}) {
+export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, duration = 2.4, from = [-7, -4], height = 3 } = {}) {
   const tilt = (random() - 0.5) * 0.7;
-  const spinAxis = normalize([random() - 0.5, random() - 0.5, (random() - 0.5) * 0.4]);
+  const start = [end[0] + from[0] + (random() - 0.5) * 1.5, end[1] + from[1] + (random() - 0.5) * 1.5];
+  // Dice tumble end over end along their path: spin mostly about the horizontal axis across it.
+  const dir = normalize([end[0] - start[0], end[1] - start[1], 0]);
+  const across = cross([0, 0, 1], dir);
+  const spinAxis = normalize([across[0] + (random() - 0.5) * 0.8, across[1] + (random() - 0.5) * 0.8, (random() - 0.5) * 0.6]);
   return {
     faceIndex,
+    faceCount: s.faces.length,
     rest: restingQuat(s, faceIndex, tilt),
     spinAxis,
-    spin: (3 + random() * 2) * Math.PI,
-    start: [end[0] + from[0] + (random() - 0.5) * 1.5, end[1] + from[1] + (random() - 0.5) * 1.5],
+    spin: (7 + random() * 3) * Math.PI,
+    rockAxis: normalize([dir[0] + (random() - 0.5) * 0.5, dir[1] + (random() - 0.5) * 0.5, 0]),
+    rock: 0.16 + random() * 0.1,
+    start,
     end,
     height: height * (0.8 + random() * 0.4),
     delay,
@@ -215,15 +232,58 @@ export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, 
 /** Where a planned die is at time t (seconds): { position: [x, y, z], quaternion, done }. */
 export function pose(plan, t) {
   const s = clamp01((t - plan.delay) / plan.duration);
-  const travel = easeOut(s, 3);
+  const travel = easeOut(s, 2);
   const x = plan.start[0] + (plan.end[0] - plan.start[0]) * travel;
   const y = plan.start[1] + (plan.end[1] - plan.start[1]) * travel;
   const z = plan.height * bounceHeight(s);
-  // Spin winds down to nothing, so the die finishes exactly at its resting orientation.
-  const remaining = plan.spin * (1 - easeOut(s, 2.2));
-  const quaternion = qMul(qAxisAngle(plan.spinAxis, remaining), plan.rest);
+  // Spin winds down to nothing, so the die finishes exactly at its resting orientation…
+  let quaternion = qMul(qAxisAngle(plan.spinAxis, plan.spin * spinLeft(s)), plan.rest);
+  // …after rocking a little as it settles (the rock also dies away to nothing).
+  if (s > SETTLE && s < 1) {
+    const u = (s - SETTLE) / (1 - SETTLE);
+    quaternion = qMul(qAxisAngle(plan.rockAxis, plan.rock * Math.sin(3 * Math.PI * u) * (1 - u) ** 2), quaternion);
+  }
   return { position: [x, y, z], quaternion, done: s >= 1 };
+}
+
+/**
+ * The ticks of a die tumbling on the table: each time it turns far enough to tip over an edge
+ * (further for dice with fewer, larger faces), from the last bounce until it stops.
+ * Returns [{ at: progress, strength: 0–1 }], fading as it slows.
+ */
+export function rollTicks(plan) {
+  const step = (Math.PI / 2) * Math.sqrt(6 / plan.faceCount);
+  const turned = (s) => plan.spin * (1 - spinLeft(s));
+  const ticks = [];
+  const first = turned(TUMBLE.from);
+  const speed0 = SPIN_EASE * (1 - TUMBLE.from) ** (SPIN_EASE - 1);
+  for (let k = Math.ceil(first / step); k * step < turned(TUMBLE.to); k++) {
+    // Solve turned(s) = k·step for s.
+    const at = 1 - (1 - (k * step) / plan.spin) ** (1 / SPIN_EASE);
+    if (at <= TUMBLE.from) continue;
+    const speed = SPIN_EASE * (1 - at) ** (SPIN_EASE - 1);
+    ticks.push({ at, strength: 0.45 * (speed / speed0) });
+  }
+  return ticks;
 }
 
 /** Seconds until every die in a set of plans has stopped. */
 export const throwLength = (plans) => Math.max(0, ...plans.map((p) => p.delay + p.duration));
+
+/**
+ * Every sound a throw makes, in seconds from its start: a hit at each bounce and a tick at each
+ * edge while tumbling, quieter for bigger pools (they overlap) and panned by where each die lands
+ * (`halfWidth` is the table's half width). Size runs 0 (d4) … 1 (d20) and sets the pitch.
+ */
+export function soundEvents(plans, halfWidth = 8) {
+  const crowd = 1 / Math.sqrt(1 + plans.length / 5);
+  return plans.flatMap((p) => {
+    const size = Math.min(1, Math.max(0, (p.faceCount - 4) / 16));
+    const pan = Math.max(-0.8, Math.min(0.8, p.end[0] / halfWidth));
+    const at = (s) => p.delay + s * p.duration;
+    return [
+      ...IMPACTS.map((im) => ({ kind: "hit", at: at(im.at), strength: im.strength * crowd, size, pan })),
+      ...rollTicks(p).map((tk) => ({ kind: "tick", at: at(tk.at), strength: tk.strength * crowd, size, pan })),
+    ];
+  }).sort((a, b) => a.at - b.at);
+}

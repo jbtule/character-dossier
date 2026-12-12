@@ -335,6 +335,8 @@ function openRoller() {
   renderPool();
   showTab("roll");
   $("#roller").showModal();
+  // Load the 3D tray and build its sounds now, so the first roll starts at once.
+  if (!reducedMotion()) getTray().then((t) => soundOn() && t.warmUp()).catch(() => { tray = null; });
 }
 
 function renderPool() {

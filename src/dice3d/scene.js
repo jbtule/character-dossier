@@ -5,9 +5,9 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, BufferGeometry, Float32BufferAttribute,
   Mesh, MeshStandardMaterial, MeshBasicMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace, Quaternion,
 } from "three";
-import { solid, planThrow, pose, throwLength, IMPACTS } from "./solids.js";
+import { solid, planThrow, pose, throwLength, soundEvents } from "./solids.js";
 import { textOn, mix, isHex } from "../color.js";
-import { audioContext, clack } from "./sound.js";
+import { audioContext, diceSounds } from "./sound.js";
 
 // Size of each kind of die relative to a d6, so they read as a set (all scaled to circumradius 1).
 const SIZE = { 4: 1.8, 6: 1.35, 8: 1.5, 10: 1.5, 12: 1.45, 20: 1.55 };
@@ -226,7 +226,7 @@ export function createTray(canvas) {
         from: [from[0] - spots[i][0] * 0.35, from[1] - spots[i][1] * 0.2],
         height: 3 + Math.random(),
       });
-      const o = { mesh, shadow, plan, scale: dieScale, rest: dieScale * s.faces[d.face].inradius, size: Math.min(1, Math.max(0, (d.faceCount - 4) / 16)) };
+      const o = { mesh, shadow, plan, scale: dieScale, rest: dieScale * s.faces[d.face].inradius };
       scene.add(shadow, mesh);
       objects.push(o);
     });
@@ -238,15 +238,16 @@ export function createTray(canvas) {
       return;
     }
     if (sound) {
+      // Wait for the sound bank (built when the roller opened, so normally ready) so sound and
+      // motion start together.
       const ac = audioContext();
-      if (ac) {
-        const t0 = ac.currentTime + 0.02;
-        for (const o of objects) {
-          for (const im of IMPACTS) clack(ac, t0 + o.plan.delay + im.at * o.plan.duration, im.strength / Math.sqrt(1 + objects.length / 4), o.size);
-        }
+      const sounds = ac && (await diceSounds(ac).catch(() => null));
+      if (sounds) {
+        const t0 = ac.currentTime + 0.03;
+        for (const e of soundEvents(objects.map((o) => o.plan), halfW)) sounds.play(e.kind, t0 + e.at, e.strength, e.size, e.pan);
       }
     }
-    const start = performance.now();
+    const start = performance.now() + 30;
     await new Promise((resolve) => {
       finish = resolve;
       const tick = () => {
@@ -264,6 +265,11 @@ export function createTray(canvas) {
 
   return {
     roll,
+    /** Build the sound bank ahead of the first roll (call from a click: browsers need one). */
+    warmUp: () => {
+      const ac = audioContext();
+      if (ac) diceSounds(ac).catch(() => {});
+    },
     clear: () => {
       clear();
       renderer.render(scene, camera);

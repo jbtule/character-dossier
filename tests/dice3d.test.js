@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 import { dieFaces } from "../src/engine/dice.js";
 import {
-  SHAPED, solid, restingQuat, planThrow, pose, throwLength, bounceHeight, IMPACTS,
+  SHAPED, solid, restingQuat, planThrow, pose, throwLength, bounceHeight, IMPACTS, TUMBLE, rollTicks, soundEvents,
   qRotate, qMul, qAxisAngle, qFromUnitVectors, dot, cross,
 } from "../src/dice3d/solids.js";
 
@@ -111,4 +111,51 @@ test("throwLength is when the last die stops", () => {
   const plans = [planThrow(s, 0, [0, 0], { delay: 0 }), planThrow(s, 1, [2, 0], { delay: 0.2, duration: 1 })];
   assert.equal(throwLength(plans), Math.max(plans[0].duration, 1.2));
   assert.equal(throwLength([]), 0);
+});
+
+test("a throw lasts long enough to watch, tumbling after the bounces", () => {
+  const plan = planThrow(solid(6), 0, [0, 0], { random: lcg(3) });
+  assert.ok(plan.duration >= 2);
+  // On the table (no height) but still turning between the last bounce and the settle.
+  const a = pose(plan, (TUMBLE.from + 0.05) * plan.duration);
+  const b = pose(plan, (TUMBLE.from + 0.15) * plan.duration);
+  assert.equal(a.position[2], 0);
+  assert.ok(Math.abs(a.quaternion[3] - b.quaternion[3]) + Math.abs(a.quaternion[0] - b.quaternion[0]) > 0.01);
+  // Settling: the rock dies away into the exact resting orientation (no jump at the end).
+  const near = pose(plan, 0.999 * plan.duration).quaternion;
+  const end = pose(plan, plan.duration).quaternion;
+  assert.ok(near.every((x, i) => Math.abs(x - end[i]) < 0.01));
+});
+
+test("tumble ticks: during the tumble, slowing down, more for dice with more faces", () => {
+  const random = lcg(5);
+  const count = {};
+  for (const n of SHAPED) {
+    const plan = planThrow(solid(n), 0, [0, 0], { random });
+    plan.spin = 8 * Math.PI; // same spin for a fair comparison
+    const ticks = rollTicks(plan);
+    count[n] = ticks.length;
+    assert.ok(ticks.length >= 3, `d${n}: ${ticks.length} ticks`);
+    for (let i = 0; i < ticks.length; i++) {
+      assert.ok(ticks[i].at > TUMBLE.from && ticks[i].at < TUMBLE.to);
+      if (i) {
+        assert.ok(ticks[i].at - ticks[i - 1].at > ticks[1].at - ticks[0].at - 1e-9, "gaps widen as it slows");
+        assert.ok(ticks[i].strength < ticks[i - 1].strength, "ticks fade");
+      }
+    }
+  }
+  assert.ok(count[20] > count[6] && count[6] > count[4]);
+});
+
+test("sound events: a hit per bounce and ticks per die, in time order, quieter in a crowd", () => {
+  const s = solid(6);
+  const one = [planThrow(s, 0, [-4, 0], { random: lcg(7) })];
+  const ev = soundEvents(one, 8);
+  assert.equal(ev.filter((e) => e.kind === "hit").length, IMPACTS.length);
+  assert.equal(ev.filter((e) => e.kind === "tick").length, rollTicks(one[0]).length);
+  assert.ok(ev.every((e, i) => i === 0 || e.at >= ev[i - 1].at));
+  assert.ok(ev.every((e) => e.pan === -0.5 && e.size === 0.125));
+  assert.ok(ev.at(-1).at <= throwLength(one));
+  const many = Array.from({ length: 10 }, (_, i) => planThrow(s, 0, [i, 0], { random: lcg(i) }));
+  assert.ok(soundEvents(many)[0].strength < ev[0].strength);
 });
