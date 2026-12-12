@@ -35,9 +35,16 @@ export function refreshOutputs(ctx, root) {
   if (p) p.outerHTML = html || '<div data-problems hidden></div>';
 }
 
+// Each panel carries its name for the phone section index (app.js builds the index from these).
+// A layout entry's `short` is the index label; otherwise a long name is clipped.
+const NAV_DEFAULTS = { skills: "Skills", notes: "Notes", characteristics: "Characteristics", trackers: "Trackers" };
+const shortLabel = (name) => (name.length <= 8 ? name : name.split(" ")[0].length <= 8 ? name.split(" ")[0] : `${name.slice(0, 6)}.`);
+
 function panel(sec, inner, title, tools = "") {
   const span = sec.span ?? (sec.type === "skills" || sec.type === "header" ? "full" : "half");
-  return `<section class="panel span-${esc(span)}">${title ? `<h2>${esc(title)}${tools}</h2>` : ""}${inner}</section>`;
+  const name = sec.label ?? title ?? NAV_DEFAULTS[sec.type] ?? sec.type;
+  const nav = { id: `sec-${sec.list ?? sec.type}`, "data-nav": name, "data-nav-short": sec.short ?? shortLabel(name) };
+  return `<section ${attrs({ class: `panel span-${span}`, ...nav })}>${title ? `<h2>${esc(title)}${tools}</h2>` : ""}${inner}</section>`;
 }
 
 // ---------- field inputs ----------

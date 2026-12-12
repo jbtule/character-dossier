@@ -134,6 +134,10 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 The toolbar holds the character dropdown, the one control used every session, and a ⋯ button. The ⋯ menu (a popover, with a class-toggle fallback for browsers without the Popover API) holds the occasional actions: New character, Import, Export, Print, Highlight color and Delete. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
 
+## Phone section index
+
+On narrow screens (900 px and below, where the sheet is one column) a slim index sits on the right edge: one short label per section, built from each panel's `data-nav` name. It appears while scrolling or when its thin edge tab is tapped, fades out after a few seconds so it doesn't cover the sheet, and highlights the section in the middle of the screen. Tapping a label scrolls to that section. A layout entry's `short` sets its label (`short = "Hindr."`); longer names are clipped automatically. Desktop and print don't show it.
+
 ## Printing
 
 Print… in the ⋯ menu asks whether to include the sheet's private sections, so one character can print as a GM copy or a player copy without changing which sections are revealed on screen. The choice is passed to CSS as `html[data-print=all|public]`; left-out fields keep their place and their label says "(private, not printed)". Printing from the browser's own menu, with no choice made, leaves out whatever is hidden on screen. The dialog also has an optional label ("Draft 1", "GM copy") that prints small at the top right of the first page and is remembered per browser. Systems without private sections get the label and a single Print button.

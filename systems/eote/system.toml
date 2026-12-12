@@ -188,12 +188,14 @@ badges = ["xpTotal", "xpAvailable", "credits"]
 
 [[layout]]
 type = "characteristics"
+short = "Chars"
 display = "dials"
 span = "half"
 
 [[layout]]
 type = "trackers"
 label = "Condition"
+short = "Cond."
 extra = ["soak", "defenseRanged", "defenseMelee"]
 span = "half"
 
@@ -211,16 +213,19 @@ span = "half"
 [[layout]]
 type = "list"
 list = "talents"
+short = "Talents"
 span = "half"
 
 [[layout]]
 type = "list"
 list = "gear"
+short = "Gear"
 span = "half"
 
 [[layout]]
 type = "list"
 list = "obligations"
+short = "Oblig."
 span = "half"
 
 [[layout]]

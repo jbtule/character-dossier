@@ -229,6 +229,7 @@ note = "Load limit is 20 lb per Strength step (d4 20, d6 40, d8 60…). Only wor
 
 # ---------- Layout ----------
 # Sections in order. `span` is "full" or "half" (two half sections share a row).
+# `short` is the label in the phone section index (long names are clipped otherwise).
 # The first section is the header band.
 
 [[layout]]
@@ -239,12 +240,14 @@ badges = ["advances", "money"]
 [[layout]]
 type = "characteristics"
 label = "Attributes"
+short = "Attrib"
 display = "dials"
 span = "half"
 
 [[layout]]
 type = "trackers"
 label = "Condition"
+short = "Cond."
 extra = ["pace", "parry", "parryBonus", "toughness", "toughBonus", "armor"]
 span = "half"
 
@@ -266,6 +269,7 @@ span = "half"
 [[layout]]
 type = "list"
 list = "hindrances"
+short = "Hindr."
 span = "half"
 
 [[layout]]
@@ -281,6 +285,7 @@ span = "half"
 [[layout]]
 type = "list"
 list = "advances"
+short = "Adv."
 span = "half"
 
 [[layout]]

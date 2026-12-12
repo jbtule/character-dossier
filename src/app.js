@@ -80,6 +80,36 @@ function render() {
   document.title = `${state.ctx.character.name || "New character"} · Character Dossier`;
   restoreFocus(focus);
   fitAll();
+  buildJump();
+}
+
+// ---------- phone section index ----------
+// A slim index on the right edge of narrow screens. It appears while scrolling (or when the thin
+// tab is tapped), fades out a few seconds later, and highlights the section in view.
+
+let jumpTimer = 0;
+let jumpObserver = null;
+function showJump() {
+  const nav = $("#jump");
+  if (!nav.children.length) return;
+  nav.classList.add("show");
+  clearTimeout(jumpTimer);
+  jumpTimer = setTimeout(() => { if (!nav.matches(":hover, :focus-within")) nav.classList.remove("show"); }, 2500);
+}
+function buildJump() {
+  const nav = $("#jump");
+  const sections = state.ctx ? [...document.querySelectorAll("#body section[data-nav]")] : [];
+  nav.innerHTML = sections.map((s) => `<a href="#${esc(s.id)}" title="${esc(s.dataset.nav)}" aria-label="${esc(s.dataset.nav)}">${esc(s.dataset.navShort)}</a>`).join("");
+  $("#jump-tab").hidden = !sections.length;
+  jumpObserver?.disconnect();
+  if (!sections.length || !("IntersectionObserver" in window)) return;
+  // The section crossing the middle of the screen is "current".
+  jumpObserver = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      for (const a of nav.children) a.toggleAttribute("aria-current", a.getAttribute("href") === `#${e.target.id}`);
+    }
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  sections.forEach((s) => jumpObserver.observe(s));
 }
 
 function renderToolbar() {
@@ -414,6 +444,15 @@ function wire() {
   document.addEventListener("click", onClick);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });
   addEventListener("resize", fitAll);
+  addEventListener("scroll", showJump, { passive: true });
+  $("#jump-tab").addEventListener("click", showJump);
+  $("#jump").addEventListener("click", (e) => {
+    const a = e.target.closest("a[href^='#sec-']");
+    if (!a) return;
+    e.preventDefault();
+    document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    showJump();
+  });
   addEventListener("beforeprint", makePrintCopies);
   addEventListener("afterprint", removePrintCopies);
   $("#characters").addEventListener("change", (e) => openCharacter(e.target.value));

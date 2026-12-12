@@ -122,3 +122,10 @@ test("tracker reminders show their count only while the tracker is above 0", () 
   assert.doesNotMatch(body({ wounds: 0 }), /class="tnote"/);
   assert.match(body({ fatigue: 1 }), /-1 to all Trait rolls\. A 3rd level/);
 });
+
+test("every sheet section carries its name and short label for the phone index", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const body = renderSheet({ spec: dl, character: normalizeCharacter(dl, { system: "deadlands" }), shown: new Set() }).body;
+  const navs = [...body.matchAll(/<section [^>]*id="([^"]+)"[^>]*data-nav="([^"]+)"[^>]*data-nav-short="([^"]+)"/g)].map((m) => `${m[1]}:${m[3]}`);
+  assert.deepEqual(navs, ["sec-characteristics:Attrib", "sec-trackers:Cond.", "sec-skills:Skills", "sec-weapons:Weapons", "sec-edges:Edges", "sec-hindrances:Hindr.", "sec-gear:Gear", "sec-powers:Powers", "sec-advances:Adv.", "sec-notes:Notes"]);
+});
