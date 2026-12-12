@@ -159,3 +159,24 @@ test("sound events: a hit per bounce and ticks per die, in time order, quieter i
   const many = Array.from({ length: 10 }, (_, i) => planThrow(s, 0, [i, 0], { random: lcg(i) }));
   assert.ok(soundEvents(many)[0].strength < ev[0].strength);
 });
+
+test("dice roll forward along their path, not backwards", () => {
+  const random = lcg(11);
+  for (const n of SHAPED) {
+    for (const end of [[0, 0], [4, 2], [-3, 1]]) {
+      const plan = planThrow(solid(n), 0, end, { random });
+      const dir = [plan.end[0] - plan.start[0], plan.end[1] - plan.start[1], 0];
+      // Rolling forward along dir turns the die about cross(up, dir): its top moves ahead.
+      const forward = cross([0, 0, 1], dir);
+      for (const s of [0.1, 0.4, 0.6]) {
+        const a = pose(plan, s * plan.duration).quaternion;
+        const b = pose(plan, (s + 0.01) * plan.duration).quaternion;
+        // Rotation from a to b: b · a⁻¹; its axis (times sin of half the angle) is the vector part.
+        const step = qMul(b, [-a[0], -a[1], -a[2], a[3]]);
+        const sign = step[3] < 0 ? -1 : 1;
+        const axis = [step[0] * sign, step[1] * sign, step[2] * sign];
+        assert.ok(dot(axis, forward) > 0, `d${n} to ${end} at ${s}: turning backwards`);
+      }
+    }
+  }
+});

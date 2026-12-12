@@ -236,8 +236,10 @@ export function pose(plan, t) {
   const x = plan.start[0] + (plan.end[0] - plan.start[0]) * travel;
   const y = plan.start[1] + (plan.end[1] - plan.start[1]) * travel;
   const z = plan.height * bounceHeight(s);
-  // Spin winds down to nothing, so the die finishes exactly at its resting orientation…
-  let quaternion = qMul(qAxisAngle(plan.spinAxis, plan.spin * spinLeft(s)), plan.rest);
+  // Spin winds down to nothing, so the die finishes exactly at its resting orientation… The
+  // angle still to turn shrinks over time, so it's measured backwards (−) from rest: that way the
+  // die turns forward about spinAxis, rolling the way it travels.
+  let quaternion = qMul(qAxisAngle(plan.spinAxis, -plan.spin * spinLeft(s)), plan.rest);
   // …after rocking a little as it settles (the rock also dies away to nothing).
   if (s > SETTLE && s < 1) {
     const u = (s - SETTLE) / (1 - SETTLE);
