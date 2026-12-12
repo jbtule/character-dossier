@@ -45,6 +45,14 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 /* Header */
 .top{background:var(--lead-fill);color:var(--on-lead)}
 .top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+/* Header: optional portrait beside the name and details */
+.who{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "ids";column-gap:20px;align-items:start}
+.who:has(.portrait){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pic name" "pic ids"}
+.who-name{grid-area:name;min-width:0}
+.who .ids{grid-area:ids}
+.portrait{grid-area:pic;width:128px;height:128px;object-fit:cover;border-radius:10px;border:2px solid color-mix(in srgb,var(--on-lead) 45%,transparent);background:var(--panel)}
+/* Phones: the name gets the full width; the portrait sits beside the details below it */
+@media(max-width:600px){.who:has(.portrait){grid-template-areas:"name name" "pic ids";column-gap:12px}.portrait{width:76px;height:76px;border-radius:8px;margin-top:14px}}
 .top h1 input{background:transparent;border:0;color:inherit;font:inherit;width:100%;padding:0}
 .top h1 input::placeholder{color:color-mix(in srgb,var(--on-lead) 55%,transparent)}
 .ids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 24px;margin-top:14px;max-width:820px}
@@ -191,6 +199,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .menu>button:hover:not(:disabled),.menu>label:hover,.menu>button:focus-visible,.menu>label:focus-within{background:#323a3f;outline:none}
 .menu>button:disabled,.menu>label:has(input:disabled){opacity:.4;cursor:default}
 .menu svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.menu>[hidden]{display:none}
 .menu hr{border:0;border-top:1px solid #3b4247;margin:4px 2px}
 .menu .danger{color:#f08a74}
 .swatch{position:relative}

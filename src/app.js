@@ -1,5 +1,5 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
-import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue } from "./engine/sheet.js";
+import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait } from "./engine/sheet.js";
 import { renderSheet, refreshOutputs, esc, privateSections } from "./render.js";
 import * as store from "./storage.js";
 import { highlightTokens, isHex } from "./color.js";
@@ -92,6 +92,10 @@ function renderToolbar() {
   $("#export").disabled = !state.ctx;
   $("#delete").disabled = !state.ctx;
   $("#print").disabled = !state.ctx;
+  $("#portrait").disabled = !state.ctx;
+  const hasPortrait = !!state.ctx && validPortrait(state.ctx.character.portrait);
+  $("#portrait span").textContent = hasPortrait ? "Change portrait…" : "Portrait…";
+  $("#portrait-remove").hidden = !hasPortrait;
   const c = state.ctx?.character.color;
   $("#color").disabled = !state.ctx;
   $("#color").value = isHex(c) ? c : DEFAULT_COLOR();
@@ -281,6 +285,33 @@ function choosePrint(mode) {
   requestAnimationFrame(() => requestAnimationFrame(() => printSheet(mode)));
 }
 
+// ---------- portrait ----------
+// The picked image is scaled down (longest side 512 px) and stored as a JPEG data URL on the
+// character, so it stays small in browser storage and goes along with Export.
+
+async function setPortrait(file) {
+  const msg = $("#message");
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#fff"; // transparent images get a white background in JPEG
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL("image/jpeg", 0.85);
+    if (!validPortrait(url)) throw new Error("the image couldn't be converted");
+    state.ctx.character.portrait = url;
+    msg.textContent = "";
+    save();
+    render();
+  } catch (err) {
+    msg.textContent = `Couldn't use ${file.name} as a portrait: ${err.message}`;
+  }
+}
+
 // ---------- actions menu ----------
 // A popover under the ⋯ button. Browsers without the Popover API get a class toggle instead.
 
@@ -412,6 +443,14 @@ function wire() {
   $("#picker-cancel").addEventListener("click", () => $("#picker").close());
   $("#picker-import").addEventListener("click", () => { $("#picker-error").textContent = ""; $("#file").click(); });
   $("#print").addEventListener("click", askPrint);
+  $("#portrait").addEventListener("click", () => $("#portrait-file").click());
+  $("#portrait-file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f && state.ctx) setPortrait(f); e.target.value = ""; });
+  $("#portrait-remove").addEventListener("click", () => {
+    if (!state.ctx || !confirm("Remove this character's portrait?")) return;
+    delete state.ctx.character.portrait;
+    save();
+    render();
+  });
   wireMenu();
   $("#print-all").addEventListener("click", () => choosePrint("all"));
   $("#print-public").addEventListener("click", () => choosePrint("public"));

@@ -3,6 +3,7 @@
 // Computed values are wrapped in [data-out] so they can refresh without re-rendering inputs.
 import {
   computeSheet, evaluateInSheet, trackerMax, skillPool, isCareerSkill, interpolate, counterMax, counterValue,
+  validPortrait,
 } from "./engine/sheet.js";
 
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -123,7 +124,9 @@ const WIDGETS = {
     const name = nameId ? `<h1>${fieldInput(ctx, nameId, { placeholder: label(ctx, nameId), "aria-label": label(ctx, nameId), autocomplete: "off" })}</h1>` : "";
     const ids = rest.map((id) => `<span>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { wrap: true })}</span>`).join("");
     const badges = (sec.badges ?? []).map((id) => statBox(ctx, id)).join("");
-    return `<div>${name}<div class="ids">${ids}</div></div><div class="xp">${badges}</div>`;
+    const pic = ctx.character.portrait;
+    const portrait = validPortrait(pic) ? `<img class="portrait" ${attrs({ src: pic, alt: `Portrait of ${ctx.character[nameId] || "this character"}` })}>` : "";
+    return `<div class="who">${portrait}<div class="who-name">${name}</div><div class="ids">${ids}</div></div><div class="xp">${badges}</div>`;
   },
 
   characteristics(ctx, sec) {

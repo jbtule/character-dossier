@@ -88,3 +88,17 @@ test("weapon cards show a shots counter only when Shots has a number", () => {
   assert.match(out, /data-ctr="weapons" data-i="0" data-f="loaded" data-reload class="btn reload"/);
   assert.doesNotMatch(out, /data-ctr="weapons" data-i="1"/);
 });
+
+test("portraits: only inline images are shown in the header", async () => {
+  const { validPortrait } = await import("../src/engine/sheet.js");
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
+  const header = (portrait) => renderSheet({ spec: dl, character: { ...ch, portrait }, shown: new Set() }).header;
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  assert.ok(validPortrait(png));
+  assert.match(header(png), /<img class="portrait" src="data:image\/png;base64,iVBORw0KGgo=" alt="Portrait of Example Gunslinger">/);
+  for (const bad of ["https://example.com/x.png", "data:text/html;base64,PGI+", "javascript:alert(1)", 'data:image/png;base64,AA" onerror="x', undefined]) {
+    assert.equal(validPortrait(bad), false, String(bad));
+    assert.doesNotMatch(header(bad), /<img/);
+  }
+});

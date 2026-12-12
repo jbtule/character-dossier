@@ -185,6 +185,12 @@ export function skillPool(spec, character, skillId) {
 
 export const isCareerSkill = (character, skillId) => (character.careerSkills ?? []).includes(skillId);
 
+// A character's portrait is an embedded image (data URL), so it travels with Export/Import.
+// Only inline PNG/JPEG/WebP/GIF images are accepted: a shared character file can't make the
+// sheet load anything from elsewhere. About 1.5 MB of text at most.
+const PORTRAIT = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
+export const validPortrait = (v) => typeof v === "string" && v.length < 1_500_000 && PORTRAIT.test(v);
+
 /** Fill "{derivedId}" placeholders in text. */
 export function interpolate(text, sheet) {
   return String(text ?? "").replace(/\{(\w+)\}/g, (_, id) => {
