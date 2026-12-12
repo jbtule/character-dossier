@@ -552,31 +552,44 @@ function applyUpdate() {
   location.reload();
 }
 
+/** Returns "current", "updating", "offered" (update bar shown), "offline" or "skipped". */
 async function checkForUpdate({ force = false } = {}) {
-  if (!VERSION || updatePending || (!force && Date.now() - lastUpdateCheck < 60_000)) return;
+  if (!VERSION || updatePending || (!force && Date.now() - lastUpdateCheck < 60_000)) return "skipped";
   lastUpdateCheck = Date.now();
   let latest;
-  try { latest = await latestVersion(); } catch { return; } // offline: keep using this copy
-  if (!latest || latest === VERSION) return;
+  try { latest = await latestVersion(); } catch { return "offline"; } // offline: keep using this copy
+  if (!latest) return "offline";
+  if (latest === VERSION) return "current";
   updatePending = true;
-  if (!busy()) return applyUpdate();
+  if (!busy()) { applyUpdate(); return "updating"; }
   $("#update").hidden = false;
+  return "offered";
+}
+
+function toast(text, ms = 3000) {
+  const t = $("#toast");
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
 function announceUpdate() {
   let updated = false;
   try { updated = sessionStorage.getItem("character-dossier:updated") === "1"; sessionStorage.removeItem("character-dossier:updated"); } catch { /* ignore */ }
-  if (!updated) return;
-  const t = $("#toast");
-  t.textContent = "Updated to the latest version.";
-  t.hidden = false;
-  setTimeout(() => { t.hidden = true; }, 3000);
+  if (updated) toast("Updated to the latest version.");
 }
 
 async function main() {
   wire();
   announceUpdate();
   $("#update-now").addEventListener("click", applyUpdate);
+  $("#check-update").addEventListener("click", async () => {
+    const result = await checkForUpdate({ force: true });
+    if (result === "current") toast(`You're up to date (version ${VERSION?.replace(/^v-/, "") ?? "unknown"}).`);
+    else if (result === "offline") toast("Couldn't check for updates. Are you offline?");
+    else if (result === "skipped") toast(updatePending ? "An update is ready. Tap Update at the bottom." : "This copy can't check for updates.");
+  });
   addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
   addEventListener("pageshow", (e) => { if (e.persisted) checkForUpdate({ force: true }); });
   setTimeout(() => checkForUpdate({ force: true }), 1500);
