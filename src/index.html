@@ -22,6 +22,7 @@
   <hr>
   <button role="menuitem" id="portrait"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 19c1-3 3-4 5-4s4 1 5 4"/></svg><span>Portrait…</span></button>
   <button role="menuitem" id="portrait-remove"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Remove portrait</button>
+  <button role="menuitem" id="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Change history…</button>
   <button role="menuitem" id="print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Print…</button>
   <label class="swatch" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.6-9-7.6Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg>Highlight color<i></i><input type="color" id="color" aria-label="Highlight color"></label>
   <hr>
@@ -71,6 +72,16 @@
     <button class="btn" id="print-public">Leave them out</button>
     <button class="btn primary" id="print-all">Include them</button>
     <button class="btn primary" id="print-go">Print</button>
+  </div>
+</dialog>
+
+<dialog id="history-dialog" aria-labelledby="history-title">
+  <h2 id="history-title">Change history</h2>
+  <p class="note">Newest first. Undo steps back one change at a time.</p>
+  <ol class="history" id="history-list"></ol>
+  <div class="dlg-actions">
+    <button class="btn" id="history-close">Close</button>
+    <button class="btn primary" id="history-undo">Undo last change</button>
   </div>
 </dialog>
 
