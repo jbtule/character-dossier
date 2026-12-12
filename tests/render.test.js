@@ -147,3 +147,14 @@ test("the compact bar lists trackers, summary stats and active conditions", asyn
   assert.match(miniPortrait({ spec: dl, character: { ...ch, portrait: "data:image/png;base64,iVBORw0KGgo=" } }), /<button class="mini-pic-btn" data-portrait-view/);
   assert.doesNotMatch(html, /<img/); // the stats button holds no portrait
 });
+
+test("die icons that would vanish into the panel get an outline in that mode", () => {
+  const all = html();
+  const icon = (label) => tag(all, new RegExp(`<i class="die[^"]*" style="[^"]*" title="${label}">`));
+  // EotE dice used in skill pools: ability and proficiency stand out in both modes.
+  assert.doesNotMatch(icon("Ability"), /--die-edge/);
+  assert.doesNotMatch(icon("Proficiency"), /--die-edge/);
+  // A setback die (black) would vanish in dark mode; render it as the key would.
+  const setback = renderSheet({ spec: { ...spec, skillRoll: { setback: "1" } }, character, shown: new Set() }).body;
+  assert.match(tag(setback, /<i class="die[^"]*" style="[^"]*" title="Setback">/), /--die-edge:light-dark\(var\(--die\),var\(--mute\)\)/);
+});

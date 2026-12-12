@@ -48,14 +48,14 @@ function faceText(spec, die, face) {
 /** Buttons for every rollable die in the system. */
 export function trayHtml(spec) {
   return rollableDice(spec).map((id) =>
-    `<button type="button" class="tray-die" data-add-die="${esc(id)}" aria-label="Add ${esc(dieLabel(spec, id))}">${dieIcon(spec.dice[id], id)}<span>${esc(dieLabel(spec, id))}</span></button>`).join("");
+    `<button type="button" class="tray-die" data-add-die="${esc(id)}" aria-label="Add ${esc(dieLabel(spec, id))}">${dieIcon(spec.dice[id], id, spec)}<span>${esc(dieLabel(spec, id))}</span></button>`).join("");
 }
 
 /** The dice chosen so far; each removes itself when pressed. */
 export function poolHtml(spec, ids) {
   if (!ids.length) return '<p class="note">Add dice from the tray.</p>';
   return ids.map((id, i) =>
-    `<button type="button" class="pool-die" data-remove-die="${i}" aria-label="Remove ${esc(dieLabel(spec, id))}" title="Remove">${dieIcon(spec.dice[id], id)}</button>`).join("");
+    `<button type="button" class="pool-die" data-remove-die="${i}" aria-label="Remove ${esc(dieLabel(spec, id))}" title="Remove">${dieIcon(spec.dice[id], id, spec)}</button>`).join("");
 }
 
 /** A pool summary: "2 Ability, 1 Difficulty". */
@@ -78,7 +78,7 @@ function summaryHtml(spec, r) {
 /** A roll's result: every die with its face, then the totals. */
 export function resultHtml(spec, r) {
   const dice = r.dice.map((d) =>
-    `<li class="rolled" title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die)}<b>${esc(faceShort(spec, d.die, d))}</b><span class="sr">${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}</span></li>`).join("");
+    `<li class="rolled" title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die, spec)}<b>${esc(faceShort(spec, d.die, d))}</b><span class="sr">${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}</span></li>`).join("");
   return `<ul class="rolled-dice">${dice}</ul><p class="roll-sum">${summaryHtml(spec, r)}</p>`;
 }
 
@@ -89,7 +89,7 @@ export function historyHtml(spec, rolls) {
   if (!rolls.length) return '<p class="note">No rolls yet for this character.</p>';
   return `<ol class="history">${rolls.map((r) =>
     `<li><time datetime="${new Date(r.time).toISOString()}">${esc(when(r.time))}</time><span class="faces">${r.dice.map((d) =>
-      `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span></li>`).join("")}</ol>`;
+      `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die, spec)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span></li>`).join("")}</ol>`;
 }
 
 const VERDICTS = {
@@ -127,7 +127,7 @@ export function statsHtml(spec, stats, summary, name) {
     const mean = s.mean != null ? ` · average ${s.mean.toFixed(2)} (fair: ${s.expectedMean.toFixed(2)})` : "";
     const fit = s.verdict === "few" ? "" : ` <span class="note">χ² ${s.fit.statistic.toFixed(1)}, p ${pText(s.fit.p)}</span>`;
     return `<section class="die-stats" data-verdict="${s.verdict}">
-      <h4>${dieIcon(spec.dice[s.id], s.id)}${esc(dieLabel(spec, s.id))} <small>${s.n} rolled${mean}</small></h4>
+      <h4>${dieIcon(spec.dice[s.id], s.id, spec)}${esc(dieLabel(spec, s.id))} <small>${s.n} rolled${mean}</small></h4>
       ${histogram(spec, s)}
       <p class="verdict"><span class="mark" aria-hidden="true">${s.verdict === "fair" ? "✓" : s.verdict === "few" ? "…" : "!"}</span>${esc(VERDICTS[s.verdict](s))}${fit}</p>
     </section>`;

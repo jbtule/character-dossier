@@ -88,6 +88,8 @@ Shown next to every skill, and next to any list field of type `skillRef` with `s
 
 A die with a `text` value (e.g. `text = "d8"`) is drawn as a labelled chip instead of a colored shape, and is left out of the skills key. That's how die-type systems work without engine code: Deadlands (Savage Worlds) defines one die per step (`unskilled`, `d4` … `d12`) plus `wild`, and its `skillRoll` picks the step from the rank, so Shooting at rank 4 shows "d10 d6".
 
+A die's color comes from the spec, so it can nearly match a panel: EotE's black setback die and dark purple difficulty die in dark mode, its pale force die in light mode. A die icon whose color has less than 1.7:1 contrast with the theme's panel in a mode gets a thin outline in the muted ink color, in that mode only (`dieEdges` in `color.js`). The outline follows the die's shape, clipped hexagons and triangles included. Bright, saturated dice just above the line, like proficiency yellow on cream, stand out by hue and stay as they are.
+
 ### Conditions
 
 `conditions = [{ id, label, note }]` lists on/off states such as Shaken or Distracted. They show as toggle buttons under the trackers; each active one lists its `note`, a one-line reminder. The character stores only the ones that are on (`character.conditions`). Deadlands has Shaken, Distracted, Vulnerable, Stunned and Conviction. Trackers can have a `note` too, shown while the tracker is above 0, with `{n}` replaced by the count; Deadlands uses it for the Wound and Fatigue penalties.

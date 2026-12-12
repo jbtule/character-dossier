@@ -61,3 +61,14 @@ export function highlightTokens(color, surfaces = SURFACES) {
   }
   return out;
 }
+
+// Die icons are colored shapes on the sheet's panels. One whose color is this close to the panel
+// (contrast below this) all but disappears, like a black setback die in dark mode, so it gets an
+// outline. Bright, saturated dice a little above it still stand out by hue.
+export const DIE_MIN = 1.7;
+
+/** Which modes a die of this color needs an outline in: { light, dark }. */
+export const dieEdges = (color, surfaces = SURFACES) => ({
+  light: isHex(color) && contrast(color, surfaces.light.panel) < DIE_MIN,
+  dark: isHex(color) && contrast(color, surfaces.dark.panel) < DIE_MIN,
+});

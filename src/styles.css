@@ -125,7 +125,13 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Dice: color and shape come from the spec */
-.die{display:inline-block;width:16px;height:16px;background:var(--die,#888);flex:none}
+.die{position:relative;display:inline-block;width:16px;height:16px;background:var(--die,#888);flex:none}
+/* A die that nearly matches the panel gets an outline (--die-edge, set per mode by render.js):
+   the shape is drawn in the edge color with the die's color inset over it, so the outline
+   follows clipped shapes (hexagon, triangle) too. */
+.die:not(.die-text){background:var(--die-edge,var(--die,#888))}
+.die:not(.die-text)::after{content:"";position:absolute;inset:1.5px;background:var(--die,#888);clip-path:inherit;border-radius:inherit}
+.die-text{box-shadow:0 0 0 1.5px var(--die-edge,transparent)}
 .die-diamond{transform:rotate(45deg) scale(.8);border-radius:2px}
 .die-hexagon{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .die-square{border-radius:3px;transform:scale(.85)}
