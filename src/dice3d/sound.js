@@ -26,10 +26,10 @@ function rng(seed) {
   return () => ((x = (Math.imul(x ^ (x >>> 15), 2246822507) + 0x9e3779b9) >>> 0) / 2 ** 32);
 }
 
-// The table: a hollow wooden one. Its top and the air inside ring at a few fixed low-mid
-// frequencies; every die lands on the same table, so every hit excites the same ones (which is
+// The table: a hollow wooden one. Its top and the air inside ring briefly (wood is well damped)
+// at a few fixed low-mid frequencies; every die lands on the same table, so every hit excites the same ones (which is
 // what makes it read as one hollow table and not a pitch). [frequency Hz, decay s, weight]
-const TABLE = [[92, 0.03, 0.6], [118, 0.035, 1], [186, 0.07, 1], [263, 0.055, 0.85], [342, 0.045, 0.7], [455, 0.035, 0.55], [590, 0.028, 0.4]];
+const TABLE = [[92, 0.015, 0.6], [118, 0.018, 1], [186, 0.03, 1], [263, 0.025, 0.85], [342, 0.02, 0.7], [455, 0.016, 0.55], [590, 0.013, 0.4]];
 const TABLE_HIT = 0.013;
 const TABLE_TICK = 0.0045;
 
@@ -84,12 +84,17 @@ async function renderImpact(sampleRate, kind, size, seed) {
   knock.frequency.exponentialRampToValueAtTime(fk, 0.008);
   const kenv = ac.createGain();
   kenv.gain.setValueAtTime(0, 0);
-  kenv.gain.linearRampToValueAtTime(hit ? 0.1 : 0.05, 0.0015);
-  kenv.gain.setTargetAtTime(0, 0.0015, hit ? 0.011 : 0.007);
+  kenv.gain.linearRampToValueAtTime(hit ? 0.08 : 0.04, 0.0015);
+  kenv.gain.setTargetAtTime(0, 0.0015, hit ? 0.006 : 0.004);
   knock.connect(kenv).connect(out);
   knock.start(0);
   knock.stop(0.1);
-  // The table answers: its hollow body rings at its own few resonances (see TABLE).
+  // The wood itself: a dry, noisy knock in the mids where wood is loudest. Noise, not a tone, so
+  // it sounds like wood rather than ringing.
+  burst(hit ? 14 : 8, 430 + 180 * r(), 1.3, hit ? 1.1 : 0.65);
+  burst(hit ? 8 : 5, 850 + 250 * r(), 1.8, hit ? 0.25 : 0.18);
+
+  // The table answers: its hollow body rings briefly at its own few resonances (see TABLE).
   // Struck by a short smooth pulse (the die's weight arriving), not noise: noise that short
   // carries a random, often tiny, amount of low end, so the table would come and go.
   const exc = ac.createBuffer(1, Math.ceil(sampleRate * 0.0015), sampleRate);
@@ -161,7 +166,7 @@ export function diceSounds(ac) {
     const room = ac.createConvolver();
     room.buffer = roomImpulse(ac);
     const wet = ac.createGain();
-    wet.gain.value = 0.12;
+    wet.gain.value = 0.07;
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.ratio.value = 4;
