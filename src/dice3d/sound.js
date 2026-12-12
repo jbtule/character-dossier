@@ -1,7 +1,7 @@
 // Dice sounds, modelled rather than recorded: no audio files to load or license.
 //
-// A die hitting a wooden table is a sharp click (the contact), the die's own dull "tock" (small
-// dice brighter) and a short, unpitched knock from the table. All of it is damped noise: plastic
+// A die hitting a wooden table is a soft click (the contact), the die's own low, dull "tock"
+// (small dice a little higher) and a short, unpitched knock from the table. All of it is damped noise: plastic
 // and wood don't ring. Each of those is synthesized once into a small bank of
 // variations with an OfflineAudioContext; a roll then just plays bank entries (cheap even for a
 // big pool) with a little pitch, loudness and stereo variation, through a short room reverb.
@@ -39,7 +39,7 @@ async function renderImpact(sampleRate, kind, size, seed) {
   const ac = new OfflineAudioContext(1, length, sampleRate);
   const out = ac.createBiquadFilter();
   out.type = "lowpass";
-  out.frequency.value = 5500; // take the fizz off
+  out.frequency.value = 3800; // take the fizz off
   out.connect(ac.destination);
 
   // A burst of noise lasting `ms`, decaying fast, through a band-pass filter.
@@ -61,13 +61,14 @@ async function renderImpact(sampleRate, kind, size, seed) {
   };
 
   // The die: a hard, bright click with two damped body colours (smaller dice brighter).
-  const f0 = (2100 - 700 * size) * (0.9 + 0.2 * r());
-  burst(hit ? 3 : 2, 3800 + 1200 * r(), 0.9, hit ? 0.5 : 0.45);
-  burst(hit ? 16 : 9, f0, 3 + 2 * r(), hit ? 1.5 : 1.1);
-  burst(hit ? 12 : 7, f0 * (1.55 + 0.2 * r()), 4 + 2 * r(), hit ? 0.7 : 0.45);
-  // The table: a dull, unpitched knock in the low mids, only for real landings.
-  if (hit) burst(26, 480 + 160 * r(), 1.1, 0.9);
-  if (hit) burst(30, 1100 + 300 * r(), 1.5, 0.5);
+  const f0 = (1150 - 350 * size) * (0.9 + 0.2 * r());
+  burst(hit ? 3 : 2, 2400 + 800 * r(), 0.9, hit ? 0.35 : 0.3);
+  burst(hit ? 20 : 11, f0, 2.5 + 1.5 * r(), hit ? 1.5 : 1.1);
+  burst(hit ? 14 : 8, f0 * (1.55 + 0.2 * r()), 3 + 2 * r(), hit ? 0.6 : 0.4);
+  // The table: a dull, unpitched knock, with low weight from broad (unpitched) low noise.
+  if (hit) burst(30, 260 + 80 * r(), 0.9, 1.1);
+  if (hit) burst(24, 140 + 40 * r(), 0.8, 0.7);
+  else burst(10, 320 + 80 * r(), 1, 0.35);
   // A landing often clicks twice (a corner, then a face): a quieter second contact.
   if (hit && r() < 0.6) burst(3, f0 * 1.2, 2.5, 0.45, 0.008 + 0.012 * r());
 
@@ -127,7 +128,7 @@ export function diceSounds(ac) {
     comp.attack.value = 0.002;
     comp.release.value = 0.12;
     const master = ac.createGain();
-    master.gain.value = 1.35;
+    master.gain.value = 0.95;
     bus.connect(comp);
     bus.connect(room).connect(wet).connect(comp);
     comp.connect(master).connect(ac.destination);

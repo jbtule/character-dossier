@@ -178,7 +178,9 @@ const ARCS = [
 ];
 export const TUMBLE = { from: ARCS.at(-1).end, to: 0.96 };
 const SETTLE = 0.86;
-const SPIN_EASE = 1.5;
+// How sharply the spin slows (bigger: more of it early). Each die gets its own, so dice in one
+// throw don't turn in lockstep.
+const SPIN_EASE = [1.25, 1.85];
 
 /** Height above the floor at progress s ∈ [0, 1], as a fraction of the throw height. */
 export function bounceHeight(s) {
@@ -200,13 +202,13 @@ const easeOut = (s, p) => 1 - (1 - s) ** p;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 // Spin still to come at progress s, as a fraction of the whole spin.
-const spinLeft = (s) => (1 - s) ** SPIN_EASE;
+const spinLeft = (plan, s) => (1 - s) ** plan.spinEase;
 
 /**
  * Plan one die's throw. `random` returns numbers in [0, 1) (Math.random is fine: the face is
  * already decided, this only varies the look). Positions are in world units on the table (z up).
  */
-export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, duration = 2.4, from = [-7, -4], height = 3 } = {}) {
+export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, duration = 2.1 + random() * 0.7, from = [-7, -4], height = 3 } = {}) {
   const tilt = (random() - 0.5) * 0.7;
   const start = [end[0] + from[0] + (random() - 0.5) * 1.5, end[1] + from[1] + (random() - 0.5) * 1.5];
   // Dice tumble end over end along their path: spin mostly about the horizontal axis across it.
@@ -218,7 +220,8 @@ export function planThrow(s, faceIndex, end, { random = Math.random, delay = 0, 
     faceCount: s.faces.length,
     rest: restingQuat(s, faceIndex, tilt),
     spinAxis,
-    spin: (7 + random() * 3) * Math.PI,
+    spin: (5 + random() * 6) * Math.PI,
+    spinEase: SPIN_EASE[0] + random() * (SPIN_EASE[1] - SPIN_EASE[0]),
     rockAxis: normalize([dir[0] + (random() - 0.5) * 0.5, dir[1] + (random() - 0.5) * 0.5, 0]),
     rock: 0.16 + random() * 0.1,
     start,
@@ -239,7 +242,7 @@ export function pose(plan, t) {
   // Spin winds down to nothing, so the die finishes exactly at its resting orientation… The
   // angle still to turn shrinks over time, so it's measured backwards (−) from rest: that way the
   // die turns forward about spinAxis, rolling the way it travels.
-  let quaternion = qMul(qAxisAngle(plan.spinAxis, -plan.spin * spinLeft(s)), plan.rest);
+  let quaternion = qMul(qAxisAngle(plan.spinAxis, -plan.spin * spinLeft(plan, s)), plan.rest);
   // …after rocking a little as it settles (the rock also dies away to nothing).
   if (s > SETTLE && s < 1) {
     const u = (s - SETTLE) / (1 - SETTLE);
@@ -255,15 +258,16 @@ export function pose(plan, t) {
  */
 export function rollTicks(plan) {
   const step = (Math.PI / 2) * Math.sqrt(6 / plan.faceCount);
-  const turned = (s) => plan.spin * (1 - spinLeft(s));
+  const e = plan.spinEase;
+  const turned = (s) => plan.spin * (1 - spinLeft(plan, s));
   const ticks = [];
   const first = turned(TUMBLE.from);
-  const speed0 = SPIN_EASE * (1 - TUMBLE.from) ** (SPIN_EASE - 1);
+  const speed0 = e * (1 - TUMBLE.from) ** (e - 1);
   for (let k = Math.ceil(first / step); k * step < turned(TUMBLE.to); k++) {
     // Solve turned(s) = k·step for s.
-    const at = 1 - (1 - (k * step) / plan.spin) ** (1 / SPIN_EASE);
+    const at = 1 - (1 - (k * step) / plan.spin) ** (1 / e);
     if (at <= TUMBLE.from) continue;
-    const speed = SPIN_EASE * (1 - at) ** (SPIN_EASE - 1);
+    const speed = e * (1 - at) ** (e - 1);
     ticks.push({ at, strength: 0.45 * (speed / speed0) });
   }
   return ticks;

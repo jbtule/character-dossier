@@ -222,7 +222,7 @@ export function createTray(canvas) {
       mesh.scale.setScalar(dieScale);
       const shadow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }));
       const plan = planThrow(s, d.face, spots[i], {
-        delay: i * 0.06,
+        delay: i * 0.04 + Math.random() * 0.18, // not all at once, and not in a neat ripple
         from: [from[0] - spots[i][0] * 0.35, from[1] - spots[i][1] * 0.2],
         height: 3 + Math.random(),
       });

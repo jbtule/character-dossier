@@ -132,7 +132,8 @@ test("tumble ticks: during the tumble, slowing down, more for dice with more fac
   const count = {};
   for (const n of SHAPED) {
     const plan = planThrow(solid(n), 0, [0, 0], { random });
-    plan.spin = 8 * Math.PI; // same spin for a fair comparison
+    plan.spin = 8 * Math.PI; // same spin and slow-down for a fair comparison
+    plan.spinEase = 1.5;
     const ticks = rollTicks(plan);
     count[n] = ticks.length;
     assert.ok(ticks.length >= 3, `d${n}: ${ticks.length} ticks`);
@@ -179,4 +180,20 @@ test("dice roll forward along their path, not backwards", () => {
       }
     }
   }
+});
+
+test("dice in one throw don't spin in lockstep", () => {
+  const random = lcg(21);
+  const plans = Array.from({ length: 6 }, (_, i) => planThrow(solid(6), 0, [i * 3, 0], { random }));
+  // How fast each die is turning (radians per second) at the same moment in the tumble.
+  const rate = (p, t) => {
+    const a = pose(p, t).quaternion;
+    const b = pose(p, t + 0.01).quaternion;
+    return (2 * Math.acos(Math.min(1, Math.abs(qMul(b, [-a[0], -a[1], -a[2], a[3]])[3])))) / 0.01;
+  };
+  const rates = plans.map((p) => rate(p, 1.2));
+  assert.ok(Math.max(...rates) > 1.4 * Math.min(...rates), `rates ${rates.map((r) => r.toFixed(1))}`);
+  const lengths = plans.map((p) => p.duration);
+  assert.ok(Math.max(...lengths) - Math.min(...lengths) > 0.2);
+  assert.ok(lengths.every((d) => d >= 2.1 && d <= 2.8));
 });
