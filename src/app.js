@@ -84,22 +84,21 @@ function render() {
 }
 
 // ---------- phone section index ----------
-// A slim index on the right edge of narrow screens. It appears while scrolling (or when the thin
-// tab is tapped), fades out a few seconds later, and highlights the section in view.
+// On narrow screens, a round Sections button in the bottom-right corner (clear of the scroll bar)
+// opens a list of the sheet's sections. Tapping one jumps there and closes the list; tapping
+// outside or the button again closes it. The section in view is highlighted.
 
-let jumpTimer = 0;
 let jumpObserver = null;
-function showJump() {
+function setJump(open) {
   const nav = $("#jump");
-  if (!nav.children.length) return;
-  nav.classList.add("show");
-  clearTimeout(jumpTimer);
-  jumpTimer = setTimeout(() => { if (!nav.matches(":hover, :focus-within")) nav.classList.remove("show"); }, 2500);
+  const show = open && nav.children.length > 0;
+  nav.classList.toggle("show", show);
+  $("#jump-tab").setAttribute("aria-expanded", String(show));
 }
 function buildJump() {
   const nav = $("#jump");
   const sections = state.ctx ? [...document.querySelectorAll("#body section[data-nav]")] : [];
-  nav.innerHTML = sections.map((s) => `<a href="#${esc(s.id)}" title="${esc(s.dataset.nav)}" aria-label="${esc(s.dataset.nav)}">${esc(s.dataset.navShort)}</a>`).join("");
+  nav.innerHTML = sections.map((s) => `<a href="#${esc(s.id)}" title="${esc(s.dataset.nav)}" aria-label="${esc(s.dataset.nav)}">${esc(s.dataset.nav.length <= 14 ? s.dataset.nav : s.dataset.navShort)}</a>`).join("");
   $("#jump-tab").hidden = !sections.length;
   jumpObserver?.disconnect();
   if (!sections.length || !("IntersectionObserver" in window)) return;
@@ -444,15 +443,18 @@ function wire() {
   document.addEventListener("click", onClick);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });
   addEventListener("resize", fitAll);
-  addEventListener("scroll", showJump, { passive: true });
-  $("#jump-tab").addEventListener("click", showJump);
+  $("#jump-tab").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
   $("#jump").addEventListener("click", (e) => {
     const a = e.target.closest("a[href^='#sec-']");
     if (!a) return;
     e.preventDefault();
+    setJump(false);
+    a.blur();
     document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    showJump();
   });
+  // Tapping anywhere else, or Escape, closes the list.
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#jump, #jump-tab")) setJump(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setJump(false); });
   addEventListener("beforeprint", makePrintCopies);
   addEventListener("afterprint", removePrintCopies);
   $("#characters").addEventListener("change", (e) => openCharacter(e.target.value));

@@ -140,7 +140,7 @@ Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a 
 
 ## Phone section index
 
-On narrow screens (900 px and below, where the sheet is one column) a slim index sits on the right edge: one short label per section, built from each panel's `data-nav` name. It appears while scrolling or when its thin edge tab is tapped, fades out after a few seconds so it doesn't cover the sheet, and highlights the section in the middle of the screen. Tapping a label scrolls to that section. A layout entry's `short` sets its label (`short = "Hindr."`); longer names are clipped automatically. Desktop and print don't show it.
+On narrow screens (900 px and below, where the sheet is one column) a round Sections button sits in the bottom-right corner, clear of the scroll bar (iOS lets you drag the scroll indicator at the right edge, so controls there get grabbed by scrolling). Tapping it opens a list of the sheet's sections, built from each panel's `data-nav` name; the section in the middle of the screen is highlighted. Tapping a section scrolls there and closes the list; tapping outside, the button again, or Escape closes it. It never opens on its own. Names over 14 characters use the layout entry's `short` (`short = "Hindr."`) or are clipped. Desktop and print don't show it.
 
 ## Printing
 
