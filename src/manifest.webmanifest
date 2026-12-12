@@ -1,6 +1,6 @@
 {
   "name": "Character Dossier",
-  "short_name": "Dossier",
+  "short_name": "Char Dossier",
   "description": "A spec-driven character sheet for tabletop RPGs.",
   "start_url": "../",
   "scope": "../",
