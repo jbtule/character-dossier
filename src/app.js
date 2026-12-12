@@ -2,6 +2,7 @@
 import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait } from "./engine/sheet.js";
 import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait } from "./render.js";
 import * as store from "./storage.js";
+import * as changes from "./history.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
 import { roll, rollableDice, dieFaces } from "./engine/dice.js";
@@ -12,7 +13,7 @@ import { solid } from "./dice3d/solids.js";
 const $ = (s) => document.querySelector(s);
 const asset = (p) => new URL(p, import.meta.url);
 
-const state = { systems: [], specs: {}, ctx: null, currentId: null, shown: new Set(store.getPref("shown") ?? []) };
+const state = { undone: [], systems: [], specs: {}, ctx: null, currentId: null, shown: new Set(store.getPref("shown") ?? []) };
 
 async function loadSystems() {
   const res = await fetch(asset("systems/index.json"));
@@ -167,6 +168,7 @@ function renderToolbar() {
   $("#export").disabled = !state.ctx;
   $("#delete").disabled = !state.ctx;
   $("#print").disabled = !state.ctx;
+  $("#history").disabled = !state.ctx;
   $("#portrait").disabled = !state.ctx;
   const hasPortrait = !!state.ctx && validPortrait(state.ctx.character.portrait);
   $("#portrait span").textContent = hasPortrait ? "Change portrait…" : "Portrait…";
@@ -200,6 +202,7 @@ async function openCharacter(id) {
   const spec = await loadSpec(saved.system);
   state.ctx = { spec, character: normalizeCharacter(spec, saved) };
   state.currentId = id;
+  state.snapshot = changes.snapshot(state.ctx.character);
   store.setCurrent(id);
   render();
 }
@@ -209,12 +212,71 @@ async function newCharacter(systemId) {
   const character = blankCharacter(spec);
   state.currentId = store.add(character);
   state.ctx = { spec, character };
+  state.snapshot = changes.snapshot(character);
   store.setCurrent(state.currentId);
   render();
   $("#f-name")?.focus();
 }
 
-const save = () => state.currentId && store.put(state.currentId, state.ctx.character);
+// Saving also records what changed since the last save in the character's history.
+function save() {
+  if (!state.currentId) return;
+  store.put(state.currentId, state.ctx.character);
+  const now = changes.snapshot(state.ctx.character);
+  if (state.snapshot) {
+    const entries = changes.diff(state.snapshot, now);
+    if (entries.length) store.setHistory(state.currentId, changes.record(store.getHistory(state.currentId), entries));
+  }
+  state.snapshot = now;
+}
+
+// ---------- change history ----------
+// ⋯ → Change history… lists what changed, newest first. The newest change has an Undo button.
+// Undone changes stay in the list struck through, with Redo on the latest one, until the panel
+// closes; then they're gone for good.
+
+const when = (t) => {
+  const d = new Date(t);
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
+};
+function showHistory() {
+  if (!state.ctx) return;
+  const h = store.getHistory(state.currentId);
+  const live = changes.undoable(h);
+  const redoNext = state.undone.at(-1);
+  const rows = [...h.map((e, i) => ({ e, i })), ...state.undone.map((e) => ({ e, gone: true }))]
+    .sort((a, b) => b.e.t - a.e.t);
+  const row = ({ e, i, gone }) => {
+    const btn = gone
+      ? e === redoNext ? '<button class="btn small" data-h-redo>Redo</button>' : ""
+      : i === live ? '<button class="btn small" data-h-undo>Undo</button>' : "";
+    return `<li${gone ? ' class="undone"' : ""}><time>${esc(when(e.t))}</time><span>${esc(changes.describe(state.ctx.spec, e, state.ctx.character))}</span>${btn}</li>`;
+  };
+  $("#history-list").innerHTML = rows.length
+    ? rows.map(row).join("")
+    : '<li class="empty">No changes yet. Edits to this character will show up here.</li>';
+  if (!$("#history-dialog").open) $("#history-dialog").showModal();
+}
+function historyStep(redo) {
+  if (!state.ctx) return;
+  let h = store.getHistory(state.currentId);
+  if (redo) {
+    const e = state.undone.pop();
+    if (!e) return;
+    h = changes.redo(state.ctx.character, h, e);
+  } else {
+    const r = changes.undo(state.ctx.character, h);
+    if (!r.entry) return;
+    h = r.history;
+    state.undone.push(r.entry);
+  }
+  store.setHistory(state.currentId, h);
+  store.put(state.currentId, state.ctx.character);
+  state.snapshot = changes.snapshot(state.ctx.character); // the undo itself isn't a new change
+  render();
+  showHistory();
+}
 
 // ---------- edits ----------
 
@@ -663,6 +725,7 @@ async function importFile(file) {
     const character = normalizeCharacter(spec, data);
     state.currentId = store.add(character);
     state.ctx = { spec, character };
+    state.snapshot = changes.snapshot(character);
     store.setCurrent(state.currentId);
     msg.textContent = "";
     $("#picker-error").textContent = "";
@@ -747,6 +810,14 @@ function wire() {
   $("#picker-cancel").addEventListener("click", () => $("#picker").close());
   $("#picker-import").addEventListener("click", () => { $("#picker-error").textContent = ""; $("#file").click(); });
   $("#print").addEventListener("click", askPrint);
+  $("#history").addEventListener("click", showHistory);
+  $("#history-list").addEventListener("click", (e) => {
+    if (e.target.closest("[data-h-undo]")) historyStep(false);
+    else if (e.target.closest("[data-h-redo]")) historyStep(true);
+  });
+  $("#history-dialog").addEventListener("close", () => { state.undone = []; });
+  $("#history-close").addEventListener("click", () => $("#history-dialog").close());
+  $("#history-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $("#portrait-close").addEventListener("click", () => $("#portrait-view").close());
   $("#portrait-view").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $("#portrait").addEventListener("click", () => $("#portrait-file").click());

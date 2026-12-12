@@ -44,7 +44,15 @@ export function add(character) {
 }
 
 export function put(id, character) {
-  memory.characters[id] = { character, updated: Date.now() };
+  memory.characters[id] = { ...memory.characters[id], character, updated: Date.now() };
+  write();
+}
+
+/** A character's change history (kept beside it, never exported). */
+export const getHistory = (id) => memory.characters[id]?.history ?? [];
+export function setHistory(id, history) {
+  if (!memory.characters[id]) return;
+  memory.characters[id].history = history;
   write();
 }
 
