@@ -537,11 +537,14 @@ async function getTray() {
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const soundOn = () => store.getPref("diceSound") !== false;
 
+// The dice of a roll that have a 3D shape, as the tray wants them.
+const dice3d = (spec, result) => result.dice
+  .map((d) => ({ d, faces: dieFaces(spec.dice[d.die]).length }))
+  .filter(({ faces }) => solid(faces))
+  .map(({ d, faces }) => ({ key: `${spec.id}:${d.die}`, faceCount: faces, labels: dieFaceLabels(spec, d.die), color: spec.dice[d.die].color, face: d.face }));
+
 async function show3d(spec, result) {
-  const dice = result.dice
-    .map((d) => ({ d, faces: dieFaces(spec.dice[d.die]).length }))
-    .filter(({ faces }) => solid(faces))
-    .map(({ d, faces }) => ({ key: `${spec.id}:${d.die}`, faceCount: faces, labels: dieFaceLabels(spec, d.die), color: spec.dice[d.die].color, face: d.face }));
+  const dice = dice3d(spec, result);
   if ($("#dice-stage").hidden) return;
   const t = await getTray();
   if (!dice.length) {
@@ -573,6 +576,56 @@ async function rollPool() {
   // Same layout, now visible: setting it fresh also lets screen readers announce it.
   $("#roll-result").innerHTML = resultHtml(spec, result);
   renderPool();
+}
+
+// Stats: roll the dice a fairness check still needs (one die type, or "all"), in big zoomed-out
+// throws on the dice table, which moves into the Stats tab for the throw. These count only
+// toward the device's face counts, not a character's history: nobody rolled them for anyone.
+const FAIRNESS_BATCH = 150; // most dice in one throw
+async function fairnessRoll(which) {
+  if (roller.rolling) return;
+  const { spec } = state.ctx;
+  const ids = dieStats(spec, rollLog())
+    .filter((s) => s.needed && (which === "all" || s.id === which))
+    .flatMap((s) => Array(s.needed).fill(s.id));
+  if (!ids.length) return;
+  roller.rolling = true;
+  renderPool();
+  for (const b of document.querySelectorAll("#panel-stats [data-check], #roll-reset")) b.disabled = true;
+  const stage = $("#dice-stage");
+  const home = [stage.parentNode, stage.nextSibling];
+  let animate = !stage.hidden;
+  if (animate) {
+    $("#panel-stats").prepend(stage);
+    stage.scrollIntoView({ block: "nearest" });
+  }
+  try {
+    for (let i = 0; i < ids.length; i += FAIRNESS_BATCH) {
+      const result = roll(spec, ids.slice(i, i + FAIRNESS_BATCH));
+      store.putRollLog(record(rollLog(), spec, null, result));
+      if (!animate) continue;
+      try {
+        const dice = dice3d(spec, result);
+        // Pull the camera back so the whole throw fits with the dice at their normal size.
+        const zoom = Math.min(4, Math.max(1, Math.sqrt(dice.length / 7)));
+        const t = await getTray();
+        await t.roll(dice, { motion: !reducedMotion(), sound: soundOn(), zoom });
+      } catch (err) {
+        // No 3D after all: keep rolling and counting, just without the show.
+        console.warn("3D dice unavailable:", err);
+        tray = null;
+        threeD = false;
+        animate = false;
+      }
+    }
+  } finally {
+    home[0].insertBefore(stage, home[1]);
+    if (!threeD) stage.hidden = true;
+    getTray().then((t) => t.clear()).catch(() => {});
+    roller.rolling = false;
+    renderPool();
+    showTab("stats");
+  }
 }
 
 function setSound(on) {
@@ -627,6 +680,11 @@ function wireRoller() {
     next.focus();
   });
   $("#panel-stats").addEventListener("click", async (e) => {
+    const check = e.target.closest("[data-check]");
+    if (check) {
+      fairnessRoll(check.dataset.check);
+      return;
+    }
     if (e.target.id !== "roll-reset") return;
     const sure = await ask({
       title: `Reset the ${state.ctx.spec.name} dice counts?`,
