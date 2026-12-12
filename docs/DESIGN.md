@@ -233,6 +233,7 @@ Only known theme ids and modes are applied, so an imported file can't put anythi
 | `default` (Sci-fi) | sand and teal, Chakra Petch and Inter | Edge of the Empire |
 | `frontier` | aged paper, sepia ink, oxblood; Rye headlines, Courier Prime labels and numbers, Old Standard TT text | Deadlands |
 | `fantasy` | vellum, iron-gall ink, forest green and gilt; Cinzel Decorative headlines, Cinzel labels and numbers, EB Garamond text; gilt inner rule on panels | Fifth Edition Fantasy (SRD 5.2) |
+| `plain` | black and white, high contrast: black header band on white (white band with black text in dark mode), Inter throughout, heavy panel rules, outlined header boxes, blue focus ring | none by default; pick it in ⋯ → Style… |
 
 A theme is a set of tokens under `:root[data-theme=<id>]` in `styles.css`: surface colors (`--bg`, `--panel`, `--ink`, `--mute`, `--line`), the highlight (`--lead`, `--lead2`, `--lead-fill` for the header band, `--on-lead` for text on it), `--red`, `--chrome`, and fonts (`--font-display` for headings, `--font-ui` for labels and numbers, `--font-body`). Layout CSS is shared, so every theme gets the same tested layout. Specs can't carry their own CSS: shared specs shouldn't be able to hide parts of the sheet or load outside resources.
 

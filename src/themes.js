@@ -31,6 +31,16 @@ export const THEMES = {
     fill: { light: "#1d5c45", dark: "#163d2e" }, // header band; darker than the text accent in dark mode
     fonts: "https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap",
   },
+  plain: {
+    label: "Plain",
+    surfaces: {
+      light: { bg: "#ffffff", panel: "#ffffff", ink: "#000000" },
+      dark: { bg: "#000000", panel: "#0d0d0d", ink: "#000000" },
+    },
+    lead: { light: "#000000", dark: "#ffffff" },
+    fill: { light: "#000000", dark: "#ffffff" }, // header band: black on light, white (with black text) on dark
+    fonts: null, // Inter is always loaded by index.html
+  },
 };
 
 /** The theme for a spec: its `theme` if known, else the default. */

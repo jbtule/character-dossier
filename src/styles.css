@@ -13,6 +13,11 @@
 :root[data-theme=fantasy] .dial{border-style:double;border-width:6px}
 :root[data-theme=fantasy] .g b{font:600 16px/1.2 var(--font-body)}
 :root[data-theme=fantasy] h1{font-size:clamp(28px,4.4vw,46px)}
+/* Plain: black and white, high contrast. Inter throughout, heavy rules, a blue focus ring. */
+:root[data-theme=plain]{--bg:light-dark(#ffffff,#000000);--panel:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#3d3d3d,#c8c8c8);--line:light-dark(#6b6b6b,#9a9a9a);--lead:light-dark(#000000,#ffffff);--lead2:light-dark(#f0f0f0,#1f1f1f);--accent:light-dark(#0047ff,#7aa7ff);--red:light-dark(#b00000,#ff7070);--chrome:light-dark(#000000,#000000);--lead-fill:light-dark(#000000,#ffffff);--on-lead:light-dark(#ffffff,#000000);--font-display:Inter,system-ui,sans-serif;--font-ui:Inter,system-ui,sans-serif;--font-body:Inter,system-ui,sans-serif}
+:root[data-theme=plain] .panel{border:2px solid var(--ink);border-radius:6px}
+:root[data-theme=plain] h1,:root[data-theme=plain] h2{font-weight:800;letter-spacing:-.02em}
+:root[data-theme=plain] .xp>div{background:transparent;border:1.5px solid var(--on-lead)}
 /* A character can force light or dark (⋯ → Style…) */
 :root[data-mode=light]{color-scheme:light}
 :root[data-mode=dark]{color-scheme:dark}
