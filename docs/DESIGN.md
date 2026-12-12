@@ -144,7 +144,7 @@ The toolbar (character dropdown and ⋯ menu) sticks to the top of the screen; o
 
 ## Phone section index
 
-On narrow screens (900 px and below, where the sheet is one column) a round Sections button sits in the bottom-right corner, clear of the scroll bar (iOS lets you drag the scroll indicator at the right edge, so controls there get grabbed by scrolling). Tapping it opens a list of the sheet's sections, built from each panel's `data-nav` name; the section in the middle of the screen is highlighted. Tapping a section scrolls there and closes the list; tapping outside, the button again, or Escape closes it. It never opens on its own. Names over 14 characters use the layout entry's `short` (`short = "Hindr."`) or are clipped. Desktop and print don't show it.
+On narrow screens (900 px and below, where the sheet is one column) a round Sections button appears in the bottom-right corner while the page is scrolling (it fades out about 1.5 s after scrolling stops, and stays while its list is open), clear of the scroll bar (iOS lets you drag the scroll indicator at the right edge, so controls there get grabbed by scrolling). Tapping it opens a list: Top (the header band), the sheet's sections built from each panel's `data-nav` name, and Copyright (the footer); the section in the middle of the screen is highlighted. Tapping a section scrolls there and closes the list; tapping outside, the button again, or Escape closes it. It never opens on its own. Names over 14 characters use the layout entry's `short` (`short = "Hindr."`) or are clipped. Desktop and print don't show it.
 
 ## Printing
 

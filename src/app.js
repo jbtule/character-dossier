@@ -118,15 +118,31 @@ function buildMini() {
 // outside or the button again closes it. The section in view is highlighted.
 
 let jumpObserver = null;
+let jumpTabTimer = 0;
 function setJump(open) {
   const nav = $("#jump");
   const show = open && nav.children.length > 0;
   nav.classList.toggle("show", show);
   $("#jump-tab").setAttribute("aria-expanded", String(show));
+  if (!show) wakeJumpTab();
+}
+// The Sections button only shows while scrolling (and while its list is open): it fades out
+// about 1.5 seconds after the page stops moving.
+function wakeJumpTab() {
+  // At the very bottom, the short footer never reaches mid-screen: mark the last entry current.
+  const nav = $("#jump");
+  if (nav.lastElementChild && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    for (const a of nav.children) a.toggleAttribute("aria-current", a === nav.lastElementChild);
+  }
+  const tab = $("#jump-tab");
+  tab.classList.add("awake");
+  clearTimeout(jumpTabTimer);
+  jumpTabTimer = setTimeout(() => { if (tab.getAttribute("aria-expanded") !== "true") tab.classList.remove("awake"); }, 1500);
 }
 function buildJump() {
   const nav = $("#jump");
-  const sections = state.ctx ? [...document.querySelectorAll("#body section[data-nav]")] : [];
+  // Top (the header band), each sheet section, then Copyright (the footer).
+  const sections = state.ctx ? [$("#sheet-top"), ...document.querySelectorAll("#body section[data-nav]"), $("#sheet-footer")] : [];
   nav.innerHTML = sections.map((s) => `<a href="#${esc(s.id)}" title="${esc(s.dataset.nav)}" aria-label="${esc(s.dataset.nav)}">${esc(s.dataset.nav.length <= 14 ? s.dataset.nav : s.dataset.navShort)}</a>`).join("");
   $("#jump-tab").hidden = !sections.length;
   jumpObserver?.disconnect();
@@ -488,17 +504,21 @@ function wire() {
   addEventListener("resize", trackAppbar);
   trackAppbar();
   $("#jump-tab").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
+  addEventListener("scroll", wakeJumpTab, { passive: true });
   $("#mini-head").addEventListener("click", () => {
     const target = document.getElementById("sec-trackers") ?? document.querySelector(".band.top");
     target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   });
   $("#jump").addEventListener("click", (e) => {
-    const a = e.target.closest("a[href^='#sec-']");
+    const a = e.target.closest("a[href^='#']");
     if (!a) return;
     e.preventDefault();
     setJump(false);
     a.blur();
-    document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const id = a.getAttribute("href").slice(1);
+    if (id === "sheet-top") scrollTo({ top: 0, behavior });
+    else document.getElementById(id)?.scrollIntoView({ behavior, block: "start" });
   });
   // Tapping anywhere else, or Escape, closes the list.
   document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#jump, #jump-tab")) setJump(false); });
