@@ -23,7 +23,7 @@ const BANDS = [
   { theme: "fantasy", mode: "light" },
   { theme: "frontier", mode: "light" },
 ];
-const TAGLINE = "Virtual character sheets with specification system for TTRPG";
+const TAGLINE = "Spec-driven character sheets for tabletop RPGs";
 
 // A level 5 wizard, filled in enough to show off the header, abilities and combat panels.
 function character() {
