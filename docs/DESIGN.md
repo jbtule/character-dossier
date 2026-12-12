@@ -150,7 +150,7 @@ On narrow screens (900 px and below, where the sheet is one column) a round Sect
 
 ## Change history
 
-Each save compares the character with how it was last saved (`src/history.js`) and logs what changed in plain words: "Shooting: d6 → d8", "Weapons › Colt Army: Shots 6 → 5", "Bennies: 3 → 2". It catches stray taps, like a stat bumped while scrolling. Quick edits to the same value merge into one entry, so typing a name is one entry, and typing a value back to what it was drops the entry. ⋯ → Change history… lists entries newest first. Undo last change steps back one entry at a time. Portrait changes are listed but can't be undone, because the log doesn't keep image data. The history keeps the last 100 entries per character. It lives in the browser beside the character, and it isn't exported or printed.
+Each save compares the character with how it was last saved (`src/history.js`) and logs what changed in plain words: "Shooting: d6 → d8", "Weapons › Colt Army: Shots 6 → 5", "Bennies: 3 → 2". It catches stray taps, like a stat bumped while scrolling. Quick edits to the same value merge into one entry, so typing a name is one entry, and typing a value back to what it was drops the entry. ⋯ → Change history… lists entries newest first. The newest entry has an Undo button. An undone entry stays in the list, struck through, and the latest one has a Redo button, until the panel closes. After that, undone entries are gone, so the list only shows what's really on the sheet. Portrait changes are listed but can't be undone, because the log doesn't keep image data. The history keeps the last 100 entries per character. It lives in the browser beside the character, and it isn't exported or printed.
 
 ## Printing
 

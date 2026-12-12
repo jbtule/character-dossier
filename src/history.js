@@ -77,20 +77,31 @@ export function record(history, entries, now = Date.now()) {
   return h.slice(-LIMIT);
 }
 
-/** Undo the newest undoable entry on a character. Returns the remaining history. */
+/** Index of the newest undoable entry, or -1. */
+export const undoable = (history) => (history ?? []).findLastIndex((e) => e.kind !== "note");
+export const canUndo = (history) => undoable(history) >= 0;
+
+/** Undo the newest undoable entry on a character. Returns the remaining history and the entry undone. */
 export function undo(character, history) {
   const h = [...(history ?? [])];
-  const at = h.findLastIndex((e) => e.kind !== "note");
-  if (at < 0) return h;
-  const e = h[at];
+  const at = undoable(h);
+  if (at < 0) return { history: h, entry: null };
+  const [e] = h.splice(at, 1);
   if (e.kind === "set") setPath(character, e.path, e.old);
   else if (e.kind === "add") getPath(character, e.path)?.splice(e.index, 1);
   else if (e.kind === "del") getPath(character, e.path)?.splice(e.index, 0, structuredClone(e.item));
-  h.splice(at, 1);
-  return h;
+  return { history: h, entry: e };
 }
 
-export const canUndo = (history) => (history ?? []).some((e) => e.kind !== "note");
+/** Put an undone entry back: reapply it and return it to the history in time order. */
+export function redo(character, history, e) {
+  if (e.kind === "set") setPath(character, e.path, e.new);
+  else if (e.kind === "add") getPath(character, e.path)?.splice(e.index, 0, structuredClone(e.item));
+  else if (e.kind === "del") getPath(character, e.path)?.splice(e.index, 1);
+  const h = [...(history ?? [])];
+  h.splice(h.findLastIndex((x) => x.t <= e.t) + 1, 0, e);
+  return h;
+}
 
 function getPath(obj, path) {
   return path.reduce((o, k) => (o == null ? undefined : o[k]), obj);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { snapshot, diff, record, undo, canUndo, describe } from "../src/history.js";
+import { snapshot, diff, record, undo, redo, canUndo, describe } from "../src/history.js";
 import { blankCharacter } from "../src/engine/sheet.js";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 
@@ -33,13 +33,19 @@ test("list edits, adds and removals are described and undone", () => {
   step(() => c.lists.weapons.push({ name: "Knife" }), 100000);
   step(() => c.lists.weapons.splice(0, 1), 200000);
   assert.match(describe(spec, h.at(-1), c), /removed Colt Army/);
-  h = undo(c, h);
+  const undone = [];
+  const back = () => { const r = undo(c, h); h = r.history; undone.push(r.entry); };
+  back();
   assert.equal(c.lists.weapons[0].name, "Colt Army");
-  h = undo(c, h);
+  back();
   assert.equal(c.lists.weapons.length, 1);
-  h = undo(c, h);
+  back();
   assert.equal(c.lists.weapons[0].shots, 6);
   assert.equal(canUndo(h), false);
+  // Redo puts them back, last undone first, in time order
+  while (undone.length) h = redo(c, h, undone.pop());
+  assert.deepEqual(c.lists.weapons.map((w) => w.name), ["Knife"]);
+  assert.deepEqual(h.map((e) => e.t), [0, 100000, 200000]);
 });
 
 test("typing in one field merges into one entry; typing it back drops it", () => {

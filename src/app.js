@@ -9,7 +9,7 @@ import { THEMES, themeFor, themeId } from "./themes.js";
 const $ = (s) => document.querySelector(s);
 const asset = (p) => new URL(p, import.meta.url);
 
-const state = { systems: [], specs: {}, ctx: null, currentId: null, shown: new Set(store.getPref("shown") ?? []) };
+const state = { undone: [], systems: [], specs: {}, ctx: null, currentId: null, shown: new Set(store.getPref("shown") ?? []) };
 
 async function loadSystems() {
   const res = await fetch(asset("systems/index.json"));
@@ -226,7 +226,9 @@ function save() {
 }
 
 // ---------- change history ----------
-// ⋯ → Change history… lists what changed, newest first, with Undo for the latest change.
+// ⋯ → Change history… lists what changed, newest first. The newest change has an Undo button.
+// Undone changes stay in the list struck through, with Redo on the latest one, until the panel
+// closes; then they're gone for good.
 
 const when = (t) => {
   const d = new Date(t);
@@ -236,15 +238,34 @@ const when = (t) => {
 function showHistory() {
   if (!state.ctx) return;
   const h = store.getHistory(state.currentId);
-  $("#history-undo").disabled = !changes.canUndo(h);
-  $("#history-list").innerHTML = h.length
-    ? [...h].reverse().map((e) => `<li><time>${esc(when(e.t))}</time><span>${esc(changes.describe(state.ctx.spec, e, state.ctx.character))}</span></li>`).join("")
+  const live = changes.undoable(h);
+  const redoNext = state.undone.at(-1);
+  const rows = [...h.map((e, i) => ({ e, i })), ...state.undone.map((e) => ({ e, gone: true }))]
+    .sort((a, b) => b.e.t - a.e.t);
+  const row = ({ e, i, gone }) => {
+    const btn = gone
+      ? e === redoNext ? '<button class="btn small" data-h-redo>Redo</button>' : ""
+      : i === live ? '<button class="btn small" data-h-undo>Undo</button>' : "";
+    return `<li${gone ? ' class="undone"' : ""}><time>${esc(when(e.t))}</time><span>${esc(changes.describe(state.ctx.spec, e, state.ctx.character))}</span>${btn}</li>`;
+  };
+  $("#history-list").innerHTML = rows.length
+    ? rows.map(row).join("")
     : '<li class="empty">No changes yet. Edits to this character will show up here.</li>';
   if (!$("#history-dialog").open) $("#history-dialog").showModal();
 }
-function undoLast() {
+function historyStep(redo) {
   if (!state.ctx) return;
-  const h = changes.undo(state.ctx.character, store.getHistory(state.currentId));
+  let h = store.getHistory(state.currentId);
+  if (redo) {
+    const e = state.undone.pop();
+    if (!e) return;
+    h = changes.redo(state.ctx.character, h, e);
+  } else {
+    const r = changes.undo(state.ctx.character, h);
+    if (!r.entry) return;
+    h = r.history;
+    state.undone.push(r.entry);
+  }
   store.setHistory(state.currentId, h);
   store.put(state.currentId, state.ctx.character);
   state.snapshot = changes.snapshot(state.ctx.character); // the undo itself isn't a new change
@@ -628,7 +649,11 @@ function wire() {
   $("#picker-import").addEventListener("click", () => { $("#picker-error").textContent = ""; $("#file").click(); });
   $("#print").addEventListener("click", askPrint);
   $("#history").addEventListener("click", showHistory);
-  $("#history-undo").addEventListener("click", undoLast);
+  $("#history-list").addEventListener("click", (e) => {
+    if (e.target.closest("[data-h-undo]")) historyStep(false);
+    else if (e.target.closest("[data-h-redo]")) historyStep(true);
+  });
+  $("#history-dialog").addEventListener("close", () => { state.undone = []; });
   $("#history-close").addEventListener("click", () => $("#history-dialog").close());
   $("#history-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $("#portrait-close").addEventListener("click", () => $("#portrait-view").close());

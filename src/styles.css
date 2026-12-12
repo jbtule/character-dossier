@@ -210,6 +210,10 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .history{list-style:none;margin:12px 0;padding:0;max-height:55vh;overflow-y:auto;border-top:1px solid var(--line)}
 .history li{display:flex;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
 .history time{flex:none;min-width:5.2em;color:var(--mute);font-variant-numeric:tabular-nums}
+.history li{align-items:center}
+.history li span{flex:1;min-width:0}
+.history li button{flex:none;padding:4px 12px;min-height:36px;font-size:14px}
+.history li.undone span,.history li.undone time{text-decoration:line-through;opacity:.55}
 .history li.empty{color:var(--mute)}
 
 /* Characters panel: a scrollable list of saved characters */
