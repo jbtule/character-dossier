@@ -13,20 +13,11 @@
 <script type="module" src="%ASSETS%/app.js"></script>
 </head>
 <body>
-<nav class="appbar" aria-label="Characters"><div class="wrap">
-  <span class="brand">Character Dossier</span>
-  <div class="tools" role="group" aria-label="Character">
-    <span class="current" id="current-name"></span>
-    <button class="btn icon" id="menu-btn" popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
-  </div>
-  <input type="file" id="file" accept="application/json,.json" hidden>
-  <input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-</div></nav>
+<input type="file" id="file" accept="application/json,.json" hidden>
+<input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
 
 <div id="menu" class="menu" popover role="menu" aria-label="Character actions">
-  <p class="menu-head" id="menu-chars-head">Characters</p>
-  <div class="menu-chars" id="menu-chars" role="group" aria-labelledby="menu-chars-head"></div>
-  <hr>
+  <button role="menuitem" id="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M16 5a3 3 0 0 1 0 6M18 15c1.7.7 2.7 2.3 3 5"/></svg><span>Switch character…</span></button>
   <button role="menuitem" id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New character</button>
   <button role="menuitem" id="import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>Import…</button>
   <button role="menuitem" id="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 17v3h16v-3"/></svg>Export</button>
@@ -45,7 +36,10 @@
 <p class="print-stamp" id="print-stamp" hidden></p>
 <header class="band top" id="sheet-top" data-nav="Top"><div class="wrap" id="header"></div></header>
 
-<button class="mini-head" id="mini-head" aria-label="Jump to condition" hidden></button>
+<div class="mini-head" id="mini-head" hidden>
+  <button class="mini-jump" id="mini-jump" aria-label="Jump to condition"></button>
+  <button class="menu-trigger" data-menu-trigger popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+</div>
 <nav class="jump" id="jump" aria-label="Jump to section"></nav>
 <button class="jump-tab" id="jump-tab" aria-label="Sections" aria-expanded="false" aria-controls="jump" title="Sections" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
 <main class="band"><div class="wrap">
@@ -76,6 +70,12 @@
     <button class="btn primary" id="print-all">Include them</button>
     <button class="btn primary" id="print-go">Print</button>
   </div>
+</dialog>
+
+<dialog id="chars-dialog" aria-labelledby="chars-title">
+  <h2 id="chars-title">Characters</h2>
+  <div class="chars-list" id="chars-list"></div>
+  <div class="dlg-actions"><button class="btn" id="chars-close">Close</button></div>
 </dialog>
 
 <dialog id="portrait-view" aria-label="Portrait">

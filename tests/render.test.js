@@ -31,7 +31,7 @@ test("private fields start hidden, and each eye reveals only its own section", (
     assert.match(tag(hidden, /<(?:input|textarea)[^>]*data-list="obligations"[^>]*data-f="type"[^>]*>/), /\binert\b/);
     assert.doesNotMatch(tag(hidden, /<input[^>]*data-list="obligations"[^>]*data-f="magnitude"[^>]*>/), /data-private/);
   }
-  assert.doesNotMatch(tag(hidden, /<input[^>]*data-field="name"[^>]*>/), /data-private/);
+  assert.doesNotMatch(tag(hidden, /<(?:input|textarea)[^>]*data-field="name"[^>]*>/), /data-private/);
 });
 
 test("Deadlands renders die-type attributes and text dice", () => {
@@ -68,7 +68,7 @@ test("header fields, card titles and card lines wrap; suggestion cells get room"
   const r = renderSheet({ spec: dl, character: ch, shown: new Set() });
   const out = r.header + r.body;
   assert.match(r.header, /<textarea rows="1"[^>]*data-field="concept"[^>]*class="wrap"[^>]*>Gunslinger<\/textarea>/);
-  assert.match(r.header, /<input[^>]*data-field="name"/); // the big name stays one line
+  assert.match(r.header, /<textarea rows="1"[^>]*data-field="name"[^>]*class="wrap"/); // the big name wraps rather than run under ⋯
   assert.match(out, /<textarea rows="1"[^>]*data-list="weapons"[^>]*data-f="name"[^>]*class="wrap tn"/);
   assert.match(out, /<textarea rows="1"[^>]*data-list="weapons"[^>]*data-f="notes"[^>]*class="wrap"/);
   assert.match(out, /<input[^>]*data-list="advances"[^>]*data-f="kind"[^>]*style="min-width:[\d.]+ch"/);

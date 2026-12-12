@@ -130,9 +130,11 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 ⋯ → Portrait… sets an image for the open character (any game). The app scales it to 512 px on the longest side and stores it on the character as a JPEG data URL (`character.portrait`, roughly 50–150 KB), so it goes along with Export and Import and needs no server. Only inline PNG/JPEG/WebP/GIF data URLs under about 1.5 MB are shown: a shared character file can't make the sheet load anything from elsewhere. It shows in the header band beside the name (on phones, below the name beside the details) and prints. Remove portrait clears it. Tapping the portrait opens it full size in a dialog with the character's name; Close, Escape or a tap outside dismisses it.
 
-## Toolbar
+## Actions menu
 
-The toolbar shows the open character's name and system as plain text, with the ⋯ button right after it. Switching characters is rare at the table, so it isn't a dropdown in the toolbar: the ⋯ menu (a popover, with a class-toggle fallback for browsers without the Popover API) starts with a Characters list (the open one ticked; tap another to switch), then New character, Import, Export, Portrait, Print, Highlight color and Delete, and ends with Check for updates and the version. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
+There is no toolbar: the character's name appears once, in the header band, with a ⋯ button at the top right; once the header scrolls away the compact bar shows the name with its own ⋯. Both open the same actions menu (a popover placed under whichever ⋯ opened it, with a class-toggle fallback for browsers without the Popover API): Switch character…, New character, Import, Export, Portrait, Print, Highlight color and Delete, ending with Check for updates and the version. Arrow keys move through it, Escape closes it, and every action closes it except the color picker.
+
+Switching characters is rare at the table, so it has its own panel: Switch character… (shown with the count, disabled with only one character) opens a scrollable list of saved characters with portrait (or initial), name and game; the open one is ticked, and tapping another switches to it.
 
 ## Updates
 
@@ -140,7 +142,7 @@ Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a 
 
 ## Compact header
 
-The toolbar (character dropdown and ⋯ menu) sticks to the top of the screen; on phones its title row tucks away once the header is scrolled past, so the sticky part is one row. app.js keeps its height in `--appbar-h`. Once the header band scrolls out of view, a compact bar slides in just below the toolbar: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change, and tapping it jumps to the trackers panel. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
+Once the header band scrolls under the compact bar's space, a compact bar slides in at the top: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change; tapping the stats jumps to the trackers panel, and its ⋯ opens the actions menu. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
 
 ## Phone section index
 
