@@ -140,7 +140,7 @@ Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a 
 
 ## Compact header
 
-Once the header band scrolls out of view, a compact bar slides in at the top: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change, and tapping it jumps to the trackers panel. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
+The toolbar (character dropdown and ⋯ menu) sticks to the top of the screen; on phones its title row tucks away once the header is scrolled past, so the sticky part is one row. app.js keeps its height in `--appbar-h`. Once the header band scrolls out of view, a compact bar slides in just below the toolbar: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change, and tapping it jumps to the trackers panel. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
 
 ## Phone section index
 
