@@ -1,8 +1,11 @@
 // Dice sounds, modelled rather than recorded: no audio files to load or license.
 //
-// A die hitting a wooden table is a soft click (the contact), the die's own deep, dull "tock"
-// (small dice a little higher) and the hollow wooden table ringing briefly at its own
-// resonances. Each of those is synthesized once into a small bank of variations with an OfflineAudioContext; a roll then just plays bank entries (cheap even for a
+// The model is fitted to a recording of a real d6 rolled onto a hollow plywood game board. A
+// landing there is a bright plastic clack (most of its energy at 2–5 kHz, at a few resonances
+// of the die) over a short ~165 Hz thump from the hollow board, which is the "thock"; it falls
+// 20 dB in about 20 ms. Contacts while the die tumbles are lighter and more mid-range, with less
+// board. Each kind of impact is a list of parts (PARTS) synthesized once into a small bank of
+// variations with an OfflineAudioContext; a roll then just plays bank entries (cheap even for a
 // big pool) with a little pitch, loudness and stereo variation, through a short room reverb.
 // Every function takes any BaseAudioContext, so a roll can also be rendered offline to a file.
 
@@ -25,75 +28,84 @@ function rng(seed) {
   return () => ((x = (Math.imul(x ^ (x >>> 15), 2246822507) + 0x9e3779b9) >>> 0) / 2 ** 32);
 }
 
-// The table: a hollow wooden one. Its top and the air inside ring at a few fixed low-mid
-// frequencies; every die lands on the same table, so every hit excites the same ones (which is
-// what makes it read as one hollow table and not a pitch). [frequency Hz, decay s, weight]
-const TABLE = [[92, 0.03, 0.6], [118, 0.035, 1], [186, 0.07, 1], [263, 0.055, 0.85], [342, 0.045, 0.7], [455, 0.035, 0.55], [590, 0.028, 0.4]];
-const TABLE_HIT = 0.013;
-const TABLE_TICK = 0.0045;
+/**
+ * The parts of each kind of impact: "hit" is a die landing, "tick" an edge touching down as it
+ * tumbles. Each part is either
+ *   { f, ring, gain, board? }  a resonance at f Hz ringing for about `ring` seconds, or
+ *   { f, q, decay, gain }      noise through a band-pass at f Hz, dying away with time constant
+ *                              `decay` seconds.
+ * `board` parts belong to the board (same pitch whatever the die); the rest are the die's and sit
+ * a little lower for bigger dice. Frequencies come from the recording; gains and times were
+ * fitted to it (energy per octave, and 20 dB of fade in about 20 ms). Exported so the fit can be
+ * re-run.
+ */
+export const PARTS = {
+  hit: [
+    { f: 165, ring: 0.022, gain: 0.27, board: true }, // the hollow board's thump: the "thock"
+    { f: 600, q: 3, decay: 0.012, gain: 1.7 },
+    { f: 1100, q: 3, decay: 0.012, gain: 1.27 },
+    { f: 2050, ring: 0.018, gain: 4.3 }, // the die's clack: its own resonances
+    { f: 2650, ring: 0.015, gain: 1.9 },
+    { f: 3300, ring: 0.012, gain: 1.65 },
+    { f: 4200, q: 2.2, decay: 0.006, gain: 1.7 }, // the sharp edge of the contact
+  ],
+  tick: [
+    { f: 165, ring: 0.02, gain: 0.19, board: true },
+    { f: 650, q: 2.5, decay: 0.0136, gain: 2.5 },
+    { f: 1050, q: 2.5, decay: 0.0136, gain: 1.1 },
+    { f: 2000, ring: 0.017, gain: 2.2 },
+    { f: 3200, q: 2, decay: 0.0068, gain: 0.81 },
+  ],
+};
 
-// One impact, synthesized offline. kind "hit" is a die landing; "tick" is an edge touching
-// down while it tumbles (lighter contact, less table).
-//
-// The die is plastic, heavily damped: bursts of noise through low-Q filters, gone in a few
-// milliseconds. Only the hollow table rings, briefly, at several low-mid resonances at once.
-// (Long high tones are what make an impact sound like metal; a single low pitched thump makes it
-// sound like a rubber ball.)
+// One impact, synthesized offline.
 async function renderImpact(sampleRate, kind, size, seed) {
   const r = rng(seed);
-  const hit = kind === "hit";
-  const length = Math.ceil(sampleRate * 0.12);
-  const ac = new OfflineAudioContext(1, length, sampleRate);
+  const ac = new OfflineAudioContext(1, Math.ceil(sampleRate * 0.12), sampleRate);
   const out = ac.createBiquadFilter();
   out.type = "lowpass";
-  out.frequency.value = 2800; // take the fizz off
+  out.frequency.value = 6000; // the recording has almost nothing above 6 kHz
   out.connect(ac.destination);
+  const dieScale = (1.08 - 0.25 * size) * (0.95 + 0.1 * r()); // bigger dice a little lower
 
-  // A burst of noise lasting `ms`, decaying fast, through a band-pass filter.
-  const burst = (ms, freq, q, gain, at = 0) => {
-    const n = Math.ceil((sampleRate * ms) / 1000);
+  // What sets a part going. The board's resonance is struck by a short smooth pulse (noise that
+  // short would carry a random amount of low end); the die's by a 1 ms tick of noise. Noise parts
+  // are noise dying away with time constant `decay`.
+  const pulse = (ms) => {
+    const n = Math.max(2, Math.ceil((sampleRate * ms) / 1000));
     const buf = ac.createBuffer(1, n, sampleRate);
     const d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (r() * 2 - 1) * Math.exp((-i / n) * 6);
-    const src = ac.createBufferSource();
-    src.buffer = buf;
-    const bp = ac.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = freq;
-    bp.Q.value = q;
-    const g = ac.createGain();
-    g.gain.value = gain;
-    src.connect(bp).connect(g).connect(out);
-    src.start(at);
+    for (let i = 0; i < n; i++) d[i] = Math.sin((Math.PI * i) / n);
+    return buf;
+  };
+  const noise = (decay) => {
+    const n = Math.max(2, Math.ceil(sampleRate * decay * 5));
+    const buf = ac.createBuffer(1, n, sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (r() * 2 - 1) * Math.exp(-i / (sampleRate * decay));
+    return buf;
   };
 
-  // The die: a hard, bright click with two damped body colours (smaller dice brighter).
-  const f0 = (700 - 250 * size) * (0.9 + 0.2 * r());
-  burst(hit ? 3 : 2, 1500 + 500 * r(), 0.9, hit ? 0.25 : 0.22);
-  burst(hit ? 24 : 13, f0, 2.5 + 1.5 * r(), hit ? 1.6 : 1.2);
-  burst(hit ? 16 : 9, f0 * (1.55 + 0.2 * r()), 3 + 2 * r(), hit ? 0.6 : 0.4);
-  // The table answers: its hollow body rings at its own few resonances (see TABLE).
-  // Struck by a short smooth pulse (the die's weight arriving), not noise: noise that short
-  // carries a random, often tiny, amount of low end, so the table would come and go.
-  const exc = ac.createBuffer(1, Math.ceil(sampleRate * 0.0015), sampleRate);
-  const e = exc.getChannelData(0);
-  const push = 0.9 + 0.2 * r();
-  for (let i = 0; i < e.length; i++) e[i] = push * Math.sin((Math.PI * i) / e.length);
-  const amount = hit ? TABLE_HIT : TABLE_TICK;
-  for (const [freq, decay, weight] of TABLE) {
+  for (const part of PARTS[kind]) {
+    const f = part.f * (part.board ? 0.98 + 0.04 * r() : dieScale);
     const src = ac.createBufferSource();
-    src.buffer = exc;
     const bp = ac.createBiquadFilter();
     bp.type = "bandpass";
-    bp.frequency.value = freq * (0.99 + 0.02 * r());
-    bp.Q.value = Math.PI * freq * decay; // rings for about `decay` seconds
+    bp.frequency.value = f;
     const g = ac.createGain();
-    g.gain.value = amount * weight * Math.sqrt(bp.Q.value); // narrow bands pass less: make up for it
+    const vary = 0.85 + 0.3 * r();
+    if (part.ring) {
+      src.buffer = part.board ? pulse(1.5) : noise(0.0003);
+      bp.Q.value = Math.PI * f * part.ring; // rings for about `ring` seconds
+      g.gain.value = part.gain * vary * Math.sqrt(bp.Q.value); // narrow bands pass less: make up for it
+    } else {
+      src.buffer = noise(part.decay);
+      bp.Q.value = part.q;
+      g.gain.value = part.gain * vary;
+    }
     src.connect(bp).connect(g).connect(out);
     src.start(0);
   }
-  // A landing often clicks twice (a corner, then a face): a quieter second contact.
-  if (hit && r() < 0.6) burst(3, f0 * 1.2, 2.5, 0.45, 0.008 + 0.012 * r());
 
   const buffer = await ac.startRendering();
   // Normalize so loudness is set only at playback.

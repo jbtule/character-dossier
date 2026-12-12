@@ -171,10 +171,12 @@ export function restingQuat(s, index, tilt = 0) {
 //   0.36 – 1   tumbling across the table, the spin winding down; each edge the die tips over
 //              is a small tick (rollTicks).
 //   0.86 – 1   a last rock back and forth as it settles.
+// `strength` is how hard each landing hits, from a recording of a real d6: the second contact
+// (a corner, then the die slapping down onto a face) is nearly as loud as the first.
 const ARCS = [
-  { end: 0.22, height: 1 },
-  { end: 0.31, height: 0.13 },
-  { end: 0.36, height: 0.035 },
+  { end: 0.22, height: 1, strength: 1 },
+  { end: 0.31, height: 0.13, strength: 0.85 },
+  { end: 0.36, height: 0.035, strength: 0.4 },
 ];
 export const TUMBLE = { from: ARCS.at(-1).end, to: 0.96 };
 const SETTLE = 0.86;
@@ -200,7 +202,7 @@ export function bounceHeight(s) {
 }
 
 /** When each impact happens (progress) and how hard (0–1). */
-export const IMPACTS = ARCS.map((a) => ({ at: a.end, strength: Math.sqrt(a.height) }));
+export const IMPACTS = ARCS.map((a) => ({ at: a.end, strength: a.strength }));
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
@@ -285,7 +287,7 @@ export function rollTicks(plan) {
     const at = 1 - (1 - (k * step) / plan.spin) ** (1 / e);
     if (at <= TUMBLE.from) continue;
     const speed = e * (1 - at) ** (e - 1);
-    ticks.push({ at, strength: 0.45 * (speed / speed0) });
+    ticks.push({ at, strength: 0.38 * (speed / speed0) }); // real clatter: 0.2–0.4 of a landing
   }
   return ticks;
 }
