@@ -27,6 +27,33 @@ const BANDS = [
 ];
 const TAGLINE = "Spec-driven character sheets for tabletop RPGs";
 
+// Card-only CSS: pins the geometry so every theme puts each element in the same place, and lays the
+// header out in thirds (portrait and name | fields | header boxes) so the cuts between bands fall in
+// gaps rather than through text. Only fonts, colors and borders differ. Not used by the app.
+const ALIGN_CSS = `
+  .app-name{display:none}
+  .top{box-sizing:border-box;height:330px}
+  .top .wrap{display:block;position:relative;height:250px}
+  .who{display:block}
+  .portrait-btn{position:absolute;left:0;top:0}
+  .portrait{width:112px;height:112px}
+  .who-name{position:absolute;left:0;top:128px;width:350px;padding:0 !important}
+  .top h1{font-size:34px !important;line-height:42px !important}
+  .top h1 textarea.wrap{height:84px;line-height:42px;overflow:hidden}
+  .ids{position:absolute;left:440px;top:0;width:360px;margin:0;display:grid;grid-template-columns:1fr;gap:6px}
+  .ids>span:nth-child(n+5){display:none}
+  .ids label{height:18px;line-height:18px;font-size:13px;margin:0}
+  .ids textarea.wrap{height:34px;line-height:30px;font-size:20px;white-space:nowrap;overflow:hidden;padding:2px 0}
+  .xp{position:absolute;left:890px;top:66px;display:grid;grid-template-columns:repeat(2,160px);gap:12px}
+  .xp>div{box-sizing:border-box;width:160px;height:84px;padding:10px 6px}
+  .xp input,.xp output{width:100%;height:36px;line-height:36px;font-size:26px}
+  .xp small{height:20px;line-height:20px;font-size:14px;white-space:nowrap}
+  .panel{box-sizing:border-box}
+  .panel h2{height:34px;line-height:34px;font-size:24px;margin:0 0 14px;white-space:nowrap}
+  .dial{box-sizing:border-box;width:112px;max-width:112px;border-width:6px}
+  .cmod{height:28px;line-height:28px}
+`;
+
 // A level 5 wizard with a portrait, filled in enough to show off the header, abilities and combat panels.
 function character() {
   const spec = loadSpecFile(path.join(root, "systems/srd5e/system.toml"));
@@ -55,16 +82,20 @@ try {
     await page.addInitScript((s) => localStorage.setItem("character-dossier:v1", s), JSON.stringify(store));
     await page.goto(`http://127.0.0.1:${PORT}/`);
     await page.waitForSelector("#f-name");
+    await page.addStyleTag({ content: ALIGN_CSS });
     await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(() => scrollTo(0, document.querySelector(".app-name")?.offsetHeight ?? 0)); // the card has its own title
     await page.waitForTimeout(400);
+    if (process.env.CARD_DEBUG) {
+      console.log(band.theme, JSON.stringify(await page.evaluate(() => ["#f-name", ".portrait", "#f-classLevel", "#f-alignment", ".xp>div:nth-child(1)", ".xp>div:nth-child(4)", ".top", ".chars .ch:nth-child(2) .dial", ".chars .ch:nth-child(3) .dial", ".chars .ch:nth-child(4) .dial", ".chars .ch:nth-child(5) .dial"].map((q) => { const b = document.querySelector(q)?.getBoundingClientRect(); return b ? `${q} ${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}×${Math.round(b.height)}` : `${q} missing`; }))));
+    }
     shots.push((await page.screenshot({ type: "png" })).toString("base64"));
     await page.close();
   }
 
   // Three full renders stacked; each shows through its own slanted band, with a thin rule between.
-  const slant = 120; // how far each cut leans, in px
-  const cuts = [0, 470, 810, W]; // where the bands meet (mid-height): Fantasy keeps the whole name, each band two dials
+  const slant = 40; // how far each cut leans, in px
+  // The cuts fall in the gaps the layout above leaves: between the header thirds and between dials 2|3 and 4|5.
+  const cuts = [0, W / 3, (2 * W) / 3, W];
   const poly = (i) => {
     const l = i === 0 ? -slant : cuts[i], r = i === BANDS.length - 1 ? W + slant : cuts[i + 1];
     return `polygon(${l + slant / 2}px 0, ${r + slant / 2}px 0, ${r - slant / 2}px ${SH}px, ${l - slant / 2}px ${SH}px)`;
