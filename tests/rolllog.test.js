@@ -186,10 +186,13 @@ test("stats offer to roll what a fairness check still needs", () => {
   // Everything still needed, for every die: ability 39 + boost 30 + proficiency 60 + setback 30
   // + difficulty 40 + challenge 60 + force 60.
   assert.match(s, /data-check="all">Roll the 319 dice needed to check them all</);
-  // Enough rolls everywhere: nothing to offer.
   const full = emptyLog();
   for (const [id, die] of Object.entries(eote.dice)) {
     for (let i = 0; i < die.faces.length * 5; i++) record(full, eote, null, roll(eote, [id], script(i % die.faces.length)));
   }
-  assert.doesNotMatch(statsHtml(eote, dieStats(eote, full), characterSummary(full, "a"), "A"), /data-check/);
+  // Enough rolls everywhere: nothing needed, but more on offer, a full throw at a time.
+  const enough = statsHtml(eote, dieStats(eote, full), characterSummary(full, "a"), "A");
+  assert.doesNotMatch(enough, /Roll \d+ now|needed to check/);
+  assert.match(enough, /data-check="ability" data-more="150">Roll 150 more</);
+  assert.match(enough, /data-check="all" data-more="150">Roll 150 of each die</);
 });

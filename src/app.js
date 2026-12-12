@@ -582,12 +582,14 @@ async function rollPool() {
 // throws on the dice table, which moves into the Stats tab for the throw. These count only
 // toward the device's face counts, not a character's history: nobody rolled them for anyone.
 const FAIRNESS_BATCH = 150; // most dice in one throw
-async function fairnessRoll(which) {
+// `more` rolls that many of each die even when the check has enough (grouped by die, so each
+// type gets its own throw); otherwise it rolls just what each die still needs.
+async function fairnessRoll(which, more = 0) {
   if (roller.rolling) return;
   const { spec } = state.ctx;
   const ids = dieStats(spec, rollLog())
-    .filter((s) => s.needed && (which === "all" || s.id === which))
-    .flatMap((s) => Array(s.needed).fill(s.id));
+    .filter((s) => (more || s.needed) && (which === "all" || s.id === which))
+    .flatMap((s) => Array(more || s.needed).fill(s.id));
   if (!ids.length) return;
   roller.rolling = true;
   renderPool();
@@ -682,7 +684,7 @@ function wireRoller() {
   $("#panel-stats").addEventListener("click", async (e) => {
     const check = e.target.closest("[data-check]");
     if (check) {
-      fairnessRoll(check.dataset.check);
+      fairnessRoll(check.dataset.check, Number(check.dataset.more) || 0);
       return;
     }
     if (e.target.id !== "roll-reset") return;
