@@ -112,14 +112,16 @@ background  = { label = "Background",          type = "longtext", private = true
 notes       = { label = "Notes",               type = "longtext", private = true }
 
 # Text dice show as labelled chips. The skill roll picks one trait die plus the wild die.
+# `sides` makes a die rollable (numbered 1…sides); `modifier` is added to what it rolls.
+# Aces (rerolling the top face) are a game rule, so the roller leaves them to the player.
 [dice]
-unskilled = { label = "Unskilled (d4−2)", text = "d4−2", color = "#6e6259" }
-d4        = { label = "d4",       text = "d4",  color = "#6b4a2b" }
-d6        = { label = "d6",       text = "d6",  color = "#6b4a2b" }
-d8        = { label = "d8",       text = "d8",  color = "#6b4a2b" }
-d10       = { label = "d10",      text = "d10", color = "#6b4a2b" }
-d12       = { label = "d12",      text = "d12", color = "#6b4a2b" }
-wild      = { label = "Wild die", text = "d6",  color = "#a3302a" }
+unskilled = { label = "Unskilled (d4−2)", text = "d4−2", color = "#6e6259", sides = 4, modifier = -2 }
+d4        = { label = "d4",       text = "d4",  color = "#6b4a2b", sides = 4 }
+d6        = { label = "d6",       text = "d6",  color = "#6b4a2b", sides = 6 }
+d8        = { label = "d8",       text = "d8",  color = "#6b4a2b", sides = 8 }
+d10       = { label = "d10",      text = "d10", color = "#6b4a2b", sides = 10 }
+d12       = { label = "d12",      text = "d12", color = "#6b4a2b", sides = 12 }
+wild      = { label = "Wild die", text = "d6",  color = "#a3302a", sides = 6 }
 
 # Evaluated per skill with { characteristic, rank }. Each key is a die id from [dice];
 # the result is how many of that die to show.

@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { build } from "esbuild";
 import { findSpecFile, loadSpecFile } from "./spec-file.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -29,6 +30,23 @@ for (const entry of fs.readdirSync(path.join(root, "src"))) {
   if (entry === "index.html") continue;
   fs.cpSync(path.join(root, "src", entry), path.join(assetDir, entry), { recursive: true });
 }
+
+// 3D dice: bundle the scene with the parts of three.js it uses into one minified module, loaded
+// only when someone rolls. It replaces the unbundled copy of src/dice3d/scene.js.
+const bundle = await build({
+  entryPoints: [path.join(root, "src/dice3d/scene.js")],
+  outfile: path.join(assetDir, "dice3d/scene.js"),
+  bundle: true,
+  format: "esm",
+  minify: true,
+  target: "es2022",
+  legalComments: "eof",
+  allowOverwrite: true,
+  metafile: true,
+  logLevel: "warning",
+});
+const bundleBytes = Object.values(bundle.metafile.outputs)[0].bytes;
+fs.rmSync(path.join(assetDir, "dice3d", "sound.js")); // only the bundle uses it; app.js imports solids.js itself
 
 // Filtrex (single self-contained ES module)
 fs.mkdirSync(path.join(assetDir, "vendor"));
@@ -58,4 +76,4 @@ const html = fs.readFileSync(path.join(root, "src/index.html"), "utf8")
 fs.writeFileSync(path.join(out, "index.html"), html);
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
 
-console.log(`Built dist/ (${assets}, ${systems.length} system${systems.length === 1 ? "" : "s"}: ${systems.map((s) => s.id).join(", ")})`);
+console.log(`Built dist/ (${assets}, ${systems.length} system${systems.length === 1 ? "" : "s"}: ${systems.map((s) => s.id).join(", ")}; 3D dice ${Math.round(bundleBytes / 1024)} KB)`);

@@ -35,7 +35,9 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .menu-trigger:hover,.menu-trigger[aria-expanded=true]{background:color-mix(in srgb,var(--on-lead) 15%,transparent)}
 .menu-trigger svg{width:20px;height:20px;fill:currentColor;stroke:none}
 #header{position:relative}
-.header-menu{position:absolute;top:0;right:0;z-index:2}
+.header-menu{position:absolute;top:0;right:0;z-index:2;display:flex;gap:8px}
+#header:has(.roll-trigger) .who-name{padding-right:100px}
+.roll-trigger svg{fill:none;stroke:currentColor;stroke-width:2}
 .who-name{padding-right:52px}
 .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -305,6 +307,65 @@ dialog .field{display:block;margin:12px 0 6px;font-weight:600}
 dialog .field .note{font-weight:400}
 #print-label{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
 .btn.primary{background:var(--lead-fill);color:var(--on-lead);border-color:var(--lead-fill)}
+
+/* Dice roller */
+.roller{width:min(640px,calc(100vw - 32px));max-height:calc(100dvh - 32px)}
+.roller{padding-top:0}
+.roller-head{position:sticky;top:0;z-index:1;background:var(--panel);padding:20px 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.roller-head h2{margin:0;margin-right:auto}
+.roller-head .btn.icon{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
+.tabs{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tabs button{border:0;background:transparent;color:var(--ink);font:500 14px Inter,system-ui,sans-serif;min-height:40px;padding:0 14px;cursor:pointer}
+.tabs button+button{border-left:1px solid var(--line)}
+.tabs button[aria-selected=true]{background:var(--lead-fill);color:var(--on-lead)}
+.tray{display:flex;flex-wrap:wrap;gap:8px}
+.tray-die{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
+.tray-die:hover,.pool-die:hover{border-color:var(--lead)}
+.roller .btn{font-size:14px;padding:0 14px}
+.roller .die{width:20px;height:20px}
+.roller .die-text{width:auto;height:auto;font-size:14px;line-height:20px}
+.pool-dice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:60px;margin:12px 0;padding:8px;border:1px dashed var(--line);border-radius:10px}
+.pool-dice .note{margin:0 auto}
+.pool-die{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
+.dice-stage{margin-top:14px;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,var(--lead2),transparent 75%),var(--bg);border:1px solid var(--line);overflow:hidden}
+.dice-stage canvas{display:block;width:100%;height:clamp(180px,42vw,280px)}
+#roll-sound[aria-pressed=true] .off,#roll-sound[aria-pressed=false] .on{display:none}
+.roll-result:empty{display:none}
+.roll-result{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.rolled-dice{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.rolled{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:56px;padding:8px;border:1px solid var(--line);border-radius:10px}
+.rolled b{font:700 18px var(--font-ui)}
+.roll-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:12px 0 0}
+.roll-sum .total b{font:700 28px var(--font-ui);color:var(--lead)}
+.roll-sum .total small{color:var(--mute)}
+.tally{display:flex;flex-wrap:wrap;gap:4px 12px}
+.tally b{font-family:var(--font-ui)}
+.history{list-style:none;margin:0;padding:0}
+.history li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.history time{color:var(--mute);font-size:13px}
+.history .faces{display:flex;flex-wrap:wrap;gap:4px 10px}
+.history .faces span{display:inline-flex;align-items:center;gap:4px;font:600 14px var(--font-ui)}
+.history .die{width:14px;height:14px}
+.history .die-text{width:auto;height:auto;font-size:11px;line-height:14px}
+.history .sum{grid-column:2}
+.history .roll-sum{margin:0}
+.history .roll-sum .total b{font-size:18px}
+.roller h3{font:600 16px "Chakra Petch",Inter,sans-serif;margin:18px 0 6px}
+.roller h3:first-child{margin-top:0}
+.die-stats{padding:10px 0;border-bottom:1px solid var(--line)}
+.die-stats h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px}
+.die-stats h4 small{color:var(--mute);font-weight:400}
+.hist .plot{position:relative;display:flex;align-items:flex-end;gap:2px;height:56px;border-bottom:1px solid var(--line)}
+.hist .plot i{flex:1 1 0;min-height:1px;background:var(--lead);border-radius:4px 4px 0 0}
+.hist .plot i:hover{opacity:.75}
+.hist .expected{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--ink);opacity:.55;transform:translateY(1px);pointer-events:none}
+.hist .labels{display:flex;gap:2px;margin-top:3px}
+.hist .labels small{flex:1 1 0;min-width:0;text-align:center;font:500 11px/14px var(--font-ui);color:var(--mute);overflow:hidden;white-space:nowrap}
+.verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:8px 0 0;font-size:14px}
+.verdict .mark{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:12px;font-weight:700;background:var(--line);color:var(--ink)}
+.die-stats[data-verdict=fair] .mark{background:var(--lead-fill);color:var(--on-lead)}
+.die-stats[data-verdict=unlikely] .mark{background:var(--red);color:#fff}
+@media(max-width:600px){.history li{grid-template-columns:minmax(0,1fr)}.history .sum{grid-column:1}.roller-head h2{flex-basis:100%}}
 
 .error{color:var(--red);font-size:14px}
 

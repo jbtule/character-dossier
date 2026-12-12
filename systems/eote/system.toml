@@ -93,11 +93,63 @@ defenseMelee    = { label = "Def. melee",       type = "number" }
 motivation      = { label = "Motivation",       type = "longtext", private = true }
 notes           = { label = "Notes",            type = "longtext", private = true }
 
-[dice]
-ability     = { label = "Ability",     shape = "diamond", color = "#2f9a4c" }
-proficiency = { label = "Proficiency", shape = "hexagon", color = "#e9b81d" }
-boost       = { label = "Boost",       shape = "square",  color = "#7fc4e8" }
-setback     = { label = "Setback",     shape = "square",  color = "#222222" }
+# Symbols the dice faces can show. Rolls tally them; they don't cancel each other.
+# `short` labels faces where space is tight (stats, history).
+[symbols]
+success   = { label = "Success",    short = "S" }
+advantage = { label = "Advantage",  short = "A" }
+triumph   = { label = "Triumph",    short = "Tr" }
+failure   = { label = "Failure",    short = "F" }
+threat    = { label = "Threat",     short = "Th" }
+despair   = { label = "Despair",    short = "De" }
+light     = { label = "Light side", short = "L" }
+dark      = { label = "Dark side",  short = "D" }
+
+# Each face lists its symbols, space-separated; "" is a blank face.
+[dice.boost]
+label = "Boost"
+shape = "square"
+color = "#7fc4e8"
+faces = ["", "", "success", "success advantage", "advantage advantage", "advantage"]
+
+[dice.ability]
+label = "Ability"
+shape = "diamond"
+color = "#2f9a4c"
+faces = ["", "success", "success", "success success", "advantage", "advantage", "success advantage", "advantage advantage"]
+
+[dice.proficiency]
+label = "Proficiency"
+shape = "hexagon"
+color = "#e9b81d"
+faces = ["", "success", "success", "success success", "success success", "advantage", "success advantage",
+         "success advantage", "success advantage", "advantage advantage", "advantage advantage", "triumph"]
+
+[dice.setback]
+label = "Setback"
+shape = "square"
+color = "#222222"
+faces = ["", "", "failure", "failure", "threat", "threat"]
+
+[dice.difficulty]
+label = "Difficulty"
+shape = "diamond"
+color = "#5b2a86"
+faces = ["", "failure", "failure failure", "threat", "threat", "threat", "threat threat", "failure threat"]
+
+[dice.challenge]
+label = "Challenge"
+shape = "hexagon"
+color = "#b3202a"
+faces = ["", "failure", "failure", "failure failure", "failure failure", "threat", "threat",
+         "failure threat", "failure threat", "threat threat", "threat threat", "despair"]
+
+[dice.force]
+label = "Force"
+shape = "hexagon"
+color = "#d9d4c7"
+faces = ["dark", "dark", "dark", "dark", "dark", "dark", "dark dark",
+         "light", "light", "light light", "light light", "light light"]
 
 # Evaluated per skill with { characteristic, rank }. Each key is a die id from [dice];
 # the result is how many of that die to show.

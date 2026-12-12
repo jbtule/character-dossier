@@ -1,0 +1,113 @@
+// Roll log: what this device has rolled. Two parts, both plain JSON:
+//   faces: { systemId: { dieId: [count per face] } } — every face ever rolled here, never trimmed.
+//          This is the device check: does each die come up the way a fair die would?
+//   characters: { characterId: [entry, …] } — each character's recent rolls, newest first.
+//          entry = { t: ms since epoch, d: [[dieId, faceIndex], …] }
+// Pure functions; storage.js keeps the log in its own localStorage key. Rolls aren't exported
+// with characters: they describe this device's dice, not the character.
+import { dieFaces, isNumeric, chiSquare } from "./dice.js";
+
+export const HISTORY_LIMIT = 500;
+
+export const emptyLog = () => ({ faces: {}, characters: {} });
+
+/** A log read from storage, with anything missing or malformed replaced. */
+export function normalizeLog(log) {
+  const ok = (v) => v && typeof v === "object" && !Array.isArray(v);
+  return { faces: ok(log?.faces) ? log.faces : {}, characters: ok(log?.characters) ? log.characters : {} };
+}
+
+/** Add a roll (from dice.roll) to the log. Mutates and returns the log. */
+export function record(log, spec, characterId, result, time = Date.now()) {
+  const sys = (log.faces[spec.id] ??= {});
+  for (const d of result.dice) {
+    const n = dieFaces(spec.dice[d.die]).length;
+    // A spec that changed a die's faces starts its count again: old counts describe a different die.
+    if (!Array.isArray(sys[d.die]) || sys[d.die].length !== n) sys[d.die] = new Array(n).fill(0);
+    sys[d.die][d.face]++;
+  }
+  if (characterId != null) {
+    const entry = { t: time, d: result.dice.map((d) => [d.die, d.face]) };
+    log.characters[characterId] = [entry, ...(log.characters[characterId] ?? [])].slice(0, HISTORY_LIMIT);
+  }
+  return log;
+}
+
+/** Drop a character's history (the device's face counts keep its rolls). */
+export function forgetCharacter(log, characterId) {
+  delete log.characters[characterId];
+  return log;
+}
+
+/** Clear the device's face counts for one system. */
+export function resetFaces(log, systemId) {
+  delete log.faces[systemId];
+  return log;
+}
+
+/**
+ * Rebuild a logged roll against the spec: { time, dice, total, symbols } like dice.roll, or null if
+ * the spec no longer has those dice or faces.
+ */
+export function replay(spec, entry) {
+  const dice = [];
+  for (const [die, face] of entry.d ?? []) {
+    const faces = dieFaces(spec.dice?.[die]);
+    if (!faces?.[face]) return null;
+    dice.push({ die, face, ...faces[face] });
+  }
+  const numeric = dice.some((d) => isNumeric(spec.dice[d.die]));
+  const symbols = {};
+  for (const d of dice) for (const [s, n] of Object.entries(d.symbols)) symbols[s] = (symbols[s] ?? 0) + n;
+  return { time: entry.t, dice, total: numeric ? dice.reduce((t, d) => t + d.value, 0) : null, symbols };
+}
+
+/** A character's recent rolls, rebuilt; rolls the spec can no longer read are left out. */
+export const history = (spec, log, characterId) =>
+  (log.characters[characterId] ?? []).map((e) => replay(spec, e)).filter(Boolean);
+
+// The chi-square test needs every face expected at least this many times.
+export const MIN_PER_FACE = 5;
+
+/**
+ * Verdict on a die's face counts.
+ * fair: consistent with a fair die. odd: p < 0.01, worth watching (fair dice do this 1 time in 100).
+ * unlikely: p < 0.001. few: not enough rolls to judge yet.
+ */
+export function verdict(fit, needed) {
+  if (needed > 0) return "few";
+  if (fit.p < 0.001) return "unlikely";
+  if (fit.p < 0.01) return "odd";
+  return "fair";
+}
+
+/**
+ * Per-die statistics for a system on this device, in spec order:
+ * [{ id, faces, counts, n, mean, expectedMean, fit, needed, verdict }]. `n` counts rolls of that die;
+ * `mean`/`expectedMean` are for dice with numbers; `needed` is how many more rolls before judging.
+ */
+export function dieStats(spec, log) {
+  const sys = log.faces[spec.id] ?? {};
+  const out = [];
+  for (const [id, die] of Object.entries(spec.dice ?? {})) {
+    const faces = dieFaces(die);
+    if (!faces) continue;
+    const counts = Array.isArray(sys[id]) && sys[id].length === faces.length ? sys[id] : new Array(faces.length).fill(0);
+    const n = counts.reduce((a, b) => a + b, 0);
+    const numeric = isNumeric(die);
+    const expectedMean = numeric ? faces.reduce((a, f) => a + f.value, 0) / faces.length : null;
+    const mean = numeric && n ? counts.reduce((a, c, i) => a + c * faces[i].value, 0) / n : null;
+    const fit = chiSquare(counts, new Array(faces.length).fill(1 / faces.length));
+    const needed = Math.max(0, MIN_PER_FACE * faces.length - n);
+    out.push({ id, faces, counts, n, mean, expectedMean, fit, needed, verdict: verdict(fit, needed) });
+  }
+  return out;
+}
+
+/** How many times a character rolled, and how many of each die: { rolls, dice: { dieId: n } }. */
+export function characterSummary(log, characterId) {
+  const entries = log.characters[characterId] ?? [];
+  const dice = {};
+  for (const e of entries) for (const [die] of e.d ?? []) dice[die] = (dice[die] ?? 0) + 1;
+  return { rolls: entries.length, dice };
+}

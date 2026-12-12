@@ -1,0 +1,141 @@
+// Dice roller markup: the tray of dice, the pool you're about to roll, results, history and stats.
+// Pure functions returning HTML (tested in Node); app.js wires the dialog.
+import { esc, dieIcon } from "./render.js";
+import { rollableDice, isNumeric, dieFaces } from "./engine/dice.js";
+
+const dieLabel = (spec, id) => spec.dice?.[id]?.label ?? id;
+const symLabel = (spec, s) => spec.symbols?.[s]?.label ?? s;
+const symShort = (spec, s) => spec.symbols?.[s]?.short ?? symLabel(spec, s);
+const MINUS = "−";
+const signed = (n) => (n < 0 ? `${MINUS}${-n}` : String(n));
+
+/** Symbols as words: "Success ×2, Advantage". */
+function symbolsText(spec, symbols, sep = ", ") {
+  return Object.entries(symbols).filter(([, n]) => n).map(([s, n]) => `${symLabel(spec, s)}${n > 1 ? ` ×${n}` : ""}`).join(sep);
+}
+
+/** A face in a few characters: "8", "SA", "D D", "—" for blank. */
+export function faceShort(spec, die, face) {
+  if (isNumeric(spec.dice[die])) return signed(face.value);
+  const parts = Object.entries(face.symbols).flatMap(([s, n]) => Array(n).fill(symShort(spec, s)));
+  return parts.length ? parts.join("") : "—";
+}
+
+/**
+ * What's printed on each face of the physical die, for the 3D dice: the number on a numbered die
+ * (before any modifier), or the symbols' short labels ("" for a blank face).
+ */
+export function dieFaceLabels(spec, id) {
+  const d = spec.dice[id];
+  const faces = dieFaces(d);
+  if (d.sides != null) return faces.map((f) => f.label);
+  return faces.map((f) => {
+    const s = faceShort(spec, id, f);
+    return s === "—" ? "" : s;
+  });
+}
+
+/** A face in words, for screen readers and tooltips. */
+function faceText(spec, die, face) {
+  const d = spec.dice[die];
+  if (isNumeric(d)) {
+    const mod = d.modifier ? ` (${face.label} ${d.modifier < 0 ? MINUS : "+"} ${Math.abs(d.modifier)})` : "";
+    return `${signed(face.value)}${mod}`;
+  }
+  return symbolsText(spec, face.symbols) || "Blank";
+}
+
+/** Buttons for every rollable die in the system. */
+export function trayHtml(spec) {
+  return rollableDice(spec).map((id) =>
+    `<button type="button" class="tray-die" data-add-die="${esc(id)}" aria-label="Add ${esc(dieLabel(spec, id))}">${dieIcon(spec.dice[id], id)}<span>${esc(dieLabel(spec, id))}</span></button>`).join("");
+}
+
+/** The dice chosen so far; each removes itself when pressed. */
+export function poolHtml(spec, ids) {
+  if (!ids.length) return '<p class="note">Add dice from the tray.</p>';
+  return ids.map((id, i) =>
+    `<button type="button" class="pool-die" data-remove-die="${i}" aria-label="Remove ${esc(dieLabel(spec, id))}" title="Remove">${dieIcon(spec.dice[id], id)}</button>`).join("");
+}
+
+/** A pool summary: "2 Ability, 1 Difficulty". */
+export function poolText(spec, ids) {
+  const counts = {};
+  for (const id of ids) counts[id] = (counts[id] ?? 0) + 1;
+  return Object.entries(counts).map(([id, n]) => `${n} ${dieLabel(spec, id)}`).join(", ");
+}
+
+/** Totals line: number total and/or symbol tally. */
+function summaryHtml(spec, r) {
+  const parts = [];
+  if (r.total != null) parts.push(`<span class="total"><small>Total</small> <b>${esc(signed(r.total))}</b></span>`);
+  const syms = Object.entries(r.symbols).filter(([, n]) => n);
+  if (syms.length) parts.push(`<span class="tally">${syms.map(([s, n]) => `<span><b>${n}</b> ${esc(symLabel(spec, s))}</span>`).join("")}</span>`);
+  if (!parts.length) parts.push('<span class="tally"><span>All blanks</span></span>');
+  return parts.join("");
+}
+
+/** A roll's result: every die with its face, then the totals. */
+export function resultHtml(spec, r) {
+  const dice = r.dice.map((d) =>
+    `<li class="rolled" title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die)}<b>${esc(faceShort(spec, d.die, d))}</b><span class="sr">${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}</span></li>`).join("");
+  return `<ul class="rolled-dice">${dice}</ul><p class="roll-sum">${summaryHtml(spec, r)}</p>`;
+}
+
+const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** A character's recent rolls, newest first. */
+export function historyHtml(spec, rolls) {
+  if (!rolls.length) return '<p class="note">No rolls yet for this character.</p>';
+  return `<ol class="history">${rolls.map((r) =>
+    `<li><time datetime="${new Date(r.time).toISOString()}">${esc(when(r.time))}</time><span class="faces">${r.dice.map((d) =>
+      `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span></li>`).join("")}</ol>`;
+}
+
+const VERDICTS = {
+  few: (s) => `Roll it ${s.needed} more time${s.needed === 1 ? "" : "s"} to check fairness`,
+  fair: () => "Consistent with a fair die",
+  odd: () => "A little uneven (fair dice look like this 1 time in 100); keep rolling",
+  unlikely: () => "Uneven: a fair die looks like this less than 1 time in 1,000",
+};
+const pText = (p) => (p >= 0.01 ? p.toFixed(2) : p >= 0.001 ? p.toFixed(3) : "< 0.001");
+
+/** One die's face counts as a bar chart against the expected count. */
+function histogram(spec, s) {
+  const expected = s.n / s.faces.length;
+  const top = Math.max(expected, ...s.counts) || 1;
+  const bars = s.faces.map((f, i) =>
+    `<i style="height:${((s.counts[i] / top) * 100).toFixed(1)}%" title="${esc(`${faceText(spec, s.id, f)}: ${s.counts[i]} of ${s.n}`)}"></i>`).join("");
+  const labels = s.faces.map((f) => `<small>${esc(faceShort(spec, s.id, f))}</small>`).join("");
+  const line = s.n ? `<b class="expected" style="bottom:${((expected / top) * 100).toFixed(1)}%" title="Expected for a fair die: ${expected.toFixed(1)} each"></b>` : "";
+  const table = `<table class="sr"><caption>${esc(dieLabel(spec, s.id))} faces</caption><tr><th>Face</th><th>Rolled</th><th>Expected</th></tr>${s.faces.map((f, i) =>
+    `<tr><td>${esc(faceText(spec, s.id, f))}</td><td>${s.counts[i]}</td><td>${expected.toFixed(1)}</td></tr>`).join("")}</table>`;
+  return `<div class="hist" aria-hidden="true"><div class="plot">${bars}${line}</div><div class="labels">${labels}</div></div>${table}`;
+}
+
+/**
+ * Stats: this character's recent use of each die, and every die's face counts on this device
+ * (stats from rolllog.dieStats, summary from rolllog.characterSummary).
+ */
+export function statsHtml(spec, stats, summary, name) {
+  const used = Object.entries(summary.dice).sort((a, b) => b[1] - a[1]);
+  const mine = summary.rolls
+    ? `<p>${esc(name)}: ${summary.rolls} recent roll${summary.rolls === 1 ? "" : "s"} · ${used.map(([id, n]) => `${n} ${esc(dieLabel(spec, id))}`).join(", ")}</p>`
+    : `<p class="note">${esc(name)} hasn't rolled yet.</p>`;
+  const unrolled = stats.filter((s) => !s.n);
+  const rows = stats.filter((s) => s.n).map((s) => {
+    const mean = s.mean != null ? ` · average ${s.mean.toFixed(2)} (fair: ${s.expectedMean.toFixed(2)})` : "";
+    const fit = s.verdict === "few" ? "" : ` <span class="note">χ² ${s.fit.statistic.toFixed(1)}, p ${pText(s.fit.p)}</span>`;
+    return `<section class="die-stats" data-verdict="${s.verdict}">
+      <h4>${dieIcon(spec.dice[s.id], s.id)}${esc(dieLabel(spec, s.id))} <small>${s.n} rolled${mean}</small></h4>
+      ${histogram(spec, s)}
+      <p class="verdict"><span class="mark" aria-hidden="true">${s.verdict === "fair" ? "✓" : s.verdict === "few" ? "…" : "!"}</span>${esc(VERDICTS[s.verdict](s))}${fit}</p>
+    </section>`;
+  }).join("");
+  return `<h3>This character</h3>${mine}
+    <h3>Dice on this device</h3>
+    <p class="note">Every ${esc(spec.name ?? spec.id)} die rolled in this browser, by face. A fair die's bars even out near the line as rolls add up.</p>
+    ${rows}
+    ${unrolled.length ? `<p class="note">Not rolled here yet: ${unrolled.map((s) => esc(dieLabel(spec, s.id))).join(", ")}.</p>` : ""}
+    ${rows ? '<p><button type="button" class="btn" id="roll-reset">Reset these counts</button></p>' : ""}`;
+}

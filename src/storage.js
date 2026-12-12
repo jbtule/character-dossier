@@ -66,3 +66,29 @@ export function setCurrent(id) {
   memory.current = id;
   write();
 }
+
+// ---------- roll log ----------
+// Kept under its own key so the dice log never slows down or bloats character saves.
+const ROLLS_KEY = "character-dossier:rolls:v1";
+let rollMemory = null;
+
+/** The roll log as stored (see engine/rolllog.js), or null if there is none. */
+export function getRollLog() {
+  if (rollMemory) return rollMemory;
+  try {
+    const raw = localStorage.getItem(ROLLS_KEY);
+    rollMemory = raw ? JSON.parse(raw) : null;
+  } catch {
+    rollMemory = null;
+  }
+  return rollMemory;
+}
+
+export function putRollLog(log) {
+  rollMemory = log;
+  try {
+    localStorage.setItem(ROLLS_KEY, JSON.stringify(log));
+  } catch {
+    // Storage blocked or full: the log lives in memory until the page closes.
+  }
+}

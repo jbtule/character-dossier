@@ -1,0 +1,239 @@
+// Dice: faces from the spec, fair random rolls, exact outcome odds, and a goodness-of-fit test.
+// No game rules: a roll is each die's face, the sum of any numbers on them, and a tally of symbols.
+// No DOM; tested in Node.
+
+const UINT32 = 2 ** 32;
+
+/** Uniform 32-bit random integers from the platform's cryptographic generator, buffered. */
+export function cryptoSource() {
+  const buf = new Uint32Array(256);
+  let i = buf.length;
+  return () => {
+    if (i === buf.length) {
+      globalThis.crypto.getRandomValues(buf);
+      i = 0;
+    }
+    return buf[i++];
+  };
+}
+
+/**
+ * A uniform integer in [0, n) from `next`, which returns uniform integers in [0, range).
+ * Values at or above the largest multiple of n are rejected and drawn again: plain `x % n` would
+ * make low results slightly more likely whenever n doesn't divide the range.
+ */
+export function uniformInt(n, next, range = UINT32) {
+  if (!Number.isInteger(n) || n < 1 || n > range) throw new RangeError(`can't pick from ${n} faces`);
+  const limit = range - (range % n);
+  for (;;) {
+    const x = next();
+    if (x < limit) return x % n;
+  }
+}
+
+const INTEGER = /^[+-]?\d+$/;
+
+/**
+ * A die's faces: [{ label, value, symbols: { symbolId: count } }].
+ * `sides = N` is a numbered die 1…N (plus an optional `modifier` on its value).
+ * `faces = ["", "s", "s a", "+1"]` lists each face as space-separated tokens: whole numbers add to
+ * the face's value, anything else is a symbol id from the spec's `symbols`. "" is a blank face.
+ */
+export function dieFaces(die) {
+  if (die && typeof die === "object") {
+    if (!facesCache.has(die)) facesCache.set(die, parseFaces(die));
+    return facesCache.get(die);
+  }
+  return parseFaces(die);
+}
+
+// Parsed faces per die object (specs are never mutated at runtime).
+const facesCache = new WeakMap();
+
+function parseFaces(die) {
+  if (die?.sides != null) {
+    if (!Number.isInteger(die.sides) || die.sides < 1) throw new Error(`sides must be a positive whole number, not ${die.sides}`);
+    const mod = die.modifier ?? 0;
+    return Array.from({ length: die.sides }, (_, i) => ({ label: String(i + 1), value: i + 1 + mod, symbols: {} }));
+  }
+  if (Array.isArray(die?.faces) && die.faces.length) {
+    return die.faces.map((f) => {
+      const face = { label: String(f), value: 0, symbols: {} };
+      for (const t of String(f).split(/\s+/).filter(Boolean)) {
+        if (INTEGER.test(t)) face.value += Number(t);
+        else face.symbols[t] = (face.symbols[t] ?? 0) + 1;
+      }
+      return face;
+    });
+  }
+  return null;
+}
+
+/** Does any face of this die carry a number? (Totals are shown only for pools with such dice.) */
+export const isNumeric = (die) => die?.sides != null || (dieFaces(die) ?? []).some((f) => f.value !== 0);
+
+/** Ids of the spec's dice that can be rolled (they define `sides` or `faces`). */
+export const rollableDice = (spec) => Object.keys(spec.dice ?? {}).filter((id) => dieFaces(spec.dice[id]));
+
+/** Problems with a spec's dice: bad sides, symbols that `symbols` doesn't define. */
+export function checkDice(spec) {
+  const problems = [];
+  for (const [id, die] of Object.entries(spec.dice ?? {})) {
+    let faces;
+    try {
+      faces = dieFaces(die);
+    } catch (e) {
+      problems.push(`dice.${id}: ${e.message}`);
+      continue;
+    }
+    for (const f of faces ?? []) {
+      for (const s of Object.keys(f.symbols)) {
+        if (!spec.symbols?.[s]) problems.push(`dice.${id}: face "${f.label}" uses symbol "${s}", which [symbols] doesn't define`);
+      }
+    }
+  }
+  return problems;
+}
+
+/** Expand a pool { dieId: count } (or an array of die ids) into a list of die ids, in spec order. */
+export function poolDice(spec, pool) {
+  if (Array.isArray(pool)) return pool;
+  const order = Object.keys(spec.dice ?? {});
+  return Object.entries(pool ?? {})
+    .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
+    .flatMap(([id, n]) => Array(Math.max(0, n | 0)).fill(id));
+}
+
+function facesFor(spec, id) {
+  const faces = dieFaces(spec.dice?.[id]);
+  if (!faces) throw new Error(`die "${id}" has no sides or faces`);
+  return faces;
+}
+
+const addSymbols = (into, from) => {
+  for (const [s, n] of Object.entries(from)) into[s] = (into[s] ?? 0) + n;
+  return into;
+};
+
+/**
+ * Roll a pool. Returns { dice: [{ die, face, label, value, symbols }], total, symbols }, where `face`
+ * is the face's index, `total` is the sum of values (null when no die carries numbers) and `symbols`
+ * tallies every symbol rolled. `next` returns uniform 32-bit integers; it defaults to crypto.
+ */
+export function roll(spec, pool, next = cryptoSource()) {
+  const ids = poolDice(spec, pool);
+  const dice = ids.map((id) => {
+    const faces = facesFor(spec, id);
+    const face = uniformInt(faces.length, next);
+    return { die: id, face, ...faces[face], symbols: { ...faces[face].symbols } };
+  });
+  const numeric = ids.some((id) => isNumeric(spec.dice[id]));
+  return {
+    dice,
+    total: numeric ? dice.reduce((t, d) => t + d.value, 0) : null,
+    symbols: dice.reduce((acc, d) => addSymbols(acc, d.symbols), {}),
+  };
+}
+
+/** A stable key for an outcome: total and symbol tally. */
+export function outcomeKey({ total, symbols }) {
+  const syms = Object.entries(symbols ?? {}).filter(([, n]) => n).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return JSON.stringify([total ?? null, syms]);
+}
+
+/**
+ * Exact odds of every outcome (total and symbol tally) for a pool, by convolving one die at a time.
+ * Returns Map(outcomeKey → { total, symbols, p }).
+ */
+export function distribution(spec, pool) {
+  const ids = poolDice(spec, pool);
+  const numeric = ids.some((id) => isNumeric(spec.dice[id]));
+  let dist = new Map([[outcomeKey({ total: numeric ? 0 : null, symbols: {} }), { total: numeric ? 0 : null, symbols: {}, p: 1 }]]);
+  for (const id of ids) {
+    const faces = facesFor(spec, id);
+    const next = new Map();
+    for (const o of dist.values()) {
+      for (const f of faces) {
+        const out = { total: numeric ? o.total + f.value : null, symbols: addSymbols({ ...o.symbols }, f.symbols) };
+        const key = outcomeKey(out);
+        const p = o.p / faces.length;
+        const cur = next.get(key);
+        if (cur) cur.p += p;
+        else next.set(key, { ...out, p });
+      }
+    }
+    dist = next;
+  }
+  return dist;
+}
+
+// ---------- goodness of fit ----------
+
+// ln Γ(x), Lanczos approximation (g = 7, n = 9), accurate to ~15 digits for x > 0.
+const LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+  -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+export function lnGamma(x) {
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lnGamma(1 - x);
+  x -= 1;
+  let a = LANCZOS[0];
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += LANCZOS[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+/** Regularized upper incomplete gamma Q(a, x): series below a + 1, continued fraction above. */
+export function gammaQ(a, x) {
+  if (x <= 0) return 1;
+  const lnPre = a * Math.log(x) - x - lnGamma(a);
+  if (x < a + 1) {
+    let sum = 1 / a;
+    let term = sum;
+    for (let n = 1; n < 1000; n++) {
+      term *= x / (a + n);
+      sum += term;
+      if (Math.abs(term) < Math.abs(sum) * 1e-15) break;
+    }
+    return Math.max(0, 1 - sum * Math.exp(lnPre));
+  }
+  // Lentz's method
+  const tiny = 1e-300;
+  let b = x + 1 - a;
+  let c = 1 / tiny;
+  let d = 1 / b;
+  let h = d;
+  for (let i = 1; i < 1000; i++) {
+    const an = -i * (i - a);
+    b += 2;
+    d = an * d + b;
+    if (Math.abs(d) < tiny) d = tiny;
+    c = b + an / c;
+    if (Math.abs(c) < tiny) c = tiny;
+    d = 1 / d;
+    const delta = d * c;
+    h *= delta;
+    if (Math.abs(delta - 1) < 1e-15) break;
+  }
+  return Math.exp(lnPre) * h;
+}
+
+/**
+ * Pearson's chi-square test of observed counts against expected probabilities (same order).
+ * Returns { statistic, df, p }: p is the chance a fair die would fit at least this badly.
+ * Categories whose expected probability is 0 must have no observations (else p = 0).
+ */
+export function chiSquare(observed, probs) {
+  const n = observed.reduce((a, b) => a + b, 0);
+  let statistic = 0;
+  let df = -1;
+  for (let i = 0; i < observed.length; i++) {
+    const e = n * probs[i];
+    if (e === 0) {
+      if (observed[i]) return { statistic: Infinity, df: Math.max(df, 1), p: 0 };
+      continue;
+    }
+    statistic += (observed[i] - e) ** 2 / e;
+    df++;
+  }
+  if (df < 1) return { statistic, df: 0, p: 1 };
+  return { statistic, df, p: gammaQ(df / 2, statistic / 2) };
+}

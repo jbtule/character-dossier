@@ -159,7 +159,7 @@ function statBox(ctx, id) {
 // ---------- dice ----------
 
 // A die with `text` (e.g. "d8") shows as a labelled chip; otherwise as a colored shape.
-function dieIcon(d, die) {
+export function dieIcon(d, die) {
   const style = `--die:${esc(d.color ?? "#888")}`;
   if (d.text != null) return `<i class="die die-text" style="${style}" title="${esc(d.label ?? die)}">${esc(d.text)}</i>`;
   return `<i class="die die-${esc(d.shape ?? "circle")}" style="${style}" title="${esc(d.label ?? die)}"></i>`;

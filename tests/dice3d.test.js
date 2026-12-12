@@ -1,0 +1,114 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { loadSpecFile } from "../tools/spec-file.mjs";
+import { dieFaces } from "../src/engine/dice.js";
+import {
+  SHAPED, solid, restingQuat, planThrow, pose, throwLength, bounceHeight, IMPACTS,
+  qRotate, qMul, qAxisAngle, qFromUnitVectors, dot, cross,
+} from "../src/dice3d/solids.js";
+
+const close = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
+const closeVec = (a, b, eps = 1e-9) => a.every((x, i) => close(x, b[i], eps));
+const spec = (id) => loadSpecFile(fileURLToPath(new URL(`../systems/${id}/system.toml`, import.meta.url)));
+
+// Deterministic stand-in for Math.random.
+function lcg(seed) {
+  let x = seed >>> 0;
+  return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+}
+
+test("quaternion helpers", () => {
+  const q = qAxisAngle([0, 0, 1], Math.PI / 2);
+  assert.ok(closeVec(qRotate(q, [1, 0, 0]), [0, 1, 0]));
+  assert.ok(closeVec(qRotate(qMul(q, q), [1, 0, 0]), [-1, 0, 0]));
+  for (const [a, b] of [[[1, 0, 0], [0, 0, 1]], [[0, 0, -1], [0, 0, 1]], [[0, 0, 1], [0, 0, 1]], [[0.6, 0, 0.8], [0, -1, 0]]]) {
+    assert.ok(closeVec(qRotate(qFromUnitVectors(a, b), a), b), `${a} → ${b}`);
+  }
+});
+
+test("every solid is a closed convex polyhedron with flat, outward faces", () => {
+  for (const n of SHAPED) {
+    const s = solid(n);
+    assert.equal(s.faces.length, n, `d${n} face count`);
+    // Euler: V − E + F = 2
+    const edges = new Set();
+    for (const f of s.faces) f.verts.forEach((v, i) => edges.add([v, f.verts[(i + 1) % f.verts.length]].sort((a, b) => a - b).join("-")));
+    assert.equal(s.vertices.length - edges.size + s.faces.length, 2, `d${n} Euler`);
+    for (const f of s.faces) {
+      assert.ok(f.inradius > 0, `d${n} face points outward`);
+      for (const v of f.verts) assert.ok(close(dot(s.vertices[v], f.normal), f.inradius, 1e-9), `d${n} face is flat`);
+      for (const v of s.vertices) assert.ok(dot(v, f.normal) <= f.inradius + 1e-9, `d${n} is convex`);
+      // Vertices wind counter-clockwise seen from outside.
+      const [a, b, c] = f.verts.map((i) => s.vertices[i]);
+      assert.ok(dot(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]), f.normal) > 0, `d${n} winding`);
+      assert.ok(close(dot(f.up, f.normal), 0) && close(dot(f.right, f.normal), 0) && close(dot(f.up, f.right), 0), `d${n} label axes`);
+    }
+    // All faces of a fair die are the same distance from its center.
+    assert.ok(s.faces.every((f) => close(f.inradius, s.faces[0].inradius, 1e-9)), `d${n} faces equidistant`);
+  }
+  assert.equal(solid(7), null);
+});
+
+test("every die in the shipped specs has a 3D shape", () => {
+  for (const s of [spec("eote"), spec("deadlands")]) {
+    for (const [id, die] of Object.entries(s.dice)) assert.ok(SHAPED.includes(dieFaces(die).length), `${s.id} ${id}`);
+  }
+});
+
+test("a resting die shows the rolled face to the camera, label upright within its tilt", () => {
+  for (const n of SHAPED) {
+    const s = solid(n);
+    for (let i = 0; i < n; i++) {
+      for (const tilt of [0, 0.3, -0.3]) {
+        const q = restingQuat(s, i, tilt);
+        assert.ok(closeVec(qRotate(q, s.faces[i].normal), [0, 0, 1], 1e-9), `d${n} face ${i}`);
+        const up = qRotate(q, s.faces[i].up);
+        assert.ok(close(Math.atan2(-up[0], up[1]), tilt, 1e-9), `d${n} face ${i} tilt`);
+        // It's the only face toward the camera.
+        const shown = s.faces.map((f) => qRotate(q, f.normal)[2]);
+        assert.equal(shown.indexOf(Math.max(...shown)), i);
+      }
+    }
+  }
+});
+
+test("a throw ends exactly at rest on the rolled face, on the table, at its spot", () => {
+  const random = lcg(1);
+  for (const n of SHAPED) {
+    const s = solid(n);
+    for (let i = 0; i < n; i++) {
+      const plan = planThrow(s, i, [i, -i], { random, delay: 0.1 });
+      const end = pose(plan, plan.delay + plan.duration);
+      assert.ok(end.done);
+      assert.ok(closeVec(end.position, [i, -i, 0], 1e-9));
+      assert.ok(closeVec(qRotate(end.quaternion, s.faces[i].normal), [0, 0, 1], 1e-9), `d${n} face ${i}`);
+      assert.ok(closeVec(pose(plan, 99).quaternion, end.quaternion));
+      // Before its delay the die waits at the start, high up.
+      const before = pose(plan, 0);
+      assert.ok(!before.done);
+      assert.ok(closeVec(before.position, [...plan.start, plan.height], 1e-9));
+    }
+  }
+});
+
+test("bounces: continuous, never below the table, losing height each time", () => {
+  let prev = bounceHeight(0);
+  assert.equal(prev, 1);
+  for (let k = 1; k <= 1000; k++) {
+    const h = bounceHeight(k / 1000);
+    assert.ok(h >= 0 && h <= 1);
+    assert.ok(Math.abs(h - prev) < 0.02, `jump at ${k / 1000}`);
+    prev = h;
+  }
+  for (const im of IMPACTS) assert.ok(close(bounceHeight(im.at), 0, 1e-9));
+  assert.ok(IMPACTS.every((im, i) => i === 0 || (im.at > IMPACTS[i - 1].at && im.strength < IMPACTS[i - 1].strength)));
+  assert.equal(bounceHeight(1), 0);
+});
+
+test("throwLength is when the last die stops", () => {
+  const s = solid(6);
+  const plans = [planThrow(s, 0, [0, 0], { delay: 0 }), planThrow(s, 1, [2, 0], { delay: 0.2, duration: 1 })];
+  assert.equal(throwLength(plans), Math.max(plans[0].duration, 1.2));
+  assert.equal(throwLength([]), 0);
+});

@@ -1,0 +1,272 @@
+// The 3D dice tray: three.js meshes for each die, a throw animation that lands on the rolled faces,
+// and impact sounds. The build bundles this module with three.js; the app imports it only when
+// someone first rolls, so the sheet itself never loads WebGL code.
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, BufferGeometry, Float32BufferAttribute,
+  Mesh, MeshStandardMaterial, MeshBasicMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace, Quaternion,
+} from "three";
+import { solid, planThrow, pose, throwLength, IMPACTS } from "./solids.js";
+import { textOn, mix, isHex } from "../color.js";
+import { audioContext, clack } from "./sound.js";
+
+// Size of each kind of die relative to a d6, so they read as a set (all scaled to circumradius 1).
+const SIZE = { 4: 1.8, 6: 1.35, 8: 1.5, 10: 1.5, 12: 1.45, 20: 1.55 };
+const CELL = 128;
+const FOV = 30;
+const CAMERA = [0, -4.5, 18];
+
+// ---------- textures ----------
+
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// Each face is drawn in its own cell of one texture: the face's outline with a darker rim, and its
+// label centered. UVs map the face's real shape into the cell, so labels aren't stretched.
+function faceAtlas(s, labels, color, font) {
+  const n = s.faces.length;
+  const cols = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  const canvas = document.createElement("canvas");
+  canvas.width = cols * CELL;
+  canvas.height = rows * CELL;
+  const g = canvas.getContext("2d");
+  g.fillStyle = color;
+  g.fillRect(0, 0, canvas.width, canvas.height);
+
+  const local = (f, v) => {
+    const p = [v[0] - f.center[0], v[1] - f.center[1], v[2] - f.center[2]];
+    return [p[0] * f.right[0] + p[1] * f.right[1] + p[2] * f.right[2], p[0] * f.up[0] + p[1] * f.up[1] + p[2] * f.up[2]];
+  };
+  const extent = Math.max(...s.faces.flatMap((f) => f.verts.map((i) => local(f, s.vertices[i])).flat().map(Math.abs)));
+  const k = (0.46 * CELL) / extent;
+  const ink = textOn(color);
+  const rim = mix(color, "#000000", 0.28);
+  const underline = labels.includes("6") && labels.includes("9");
+  const uvs = [];
+
+  s.faces.forEach((f, i) => {
+    const cx = ((i % cols) + 0.5) * CELL;
+    const cy = (Math.floor(i / cols) + 0.5) * CELL;
+    const px = f.verts.map((v) => {
+      const [x, y] = local(f, s.vertices[v]);
+      return [cx + x * k, cy - y * k];
+    });
+    uvs.push(px.map(([x, y]) => [x / canvas.width, 1 - y / canvas.height]));
+    g.beginPath();
+    px.forEach(([x, y], j) => (j ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.lineJoin = "round";
+    g.lineWidth = CELL * 0.07;
+    g.strokeStyle = rim;
+    g.stroke();
+
+    const label = labels[i] ?? "";
+    if (!label) return;
+    // Largest circle around the center that stays inside the face: the label fits in it.
+    let inner = Infinity;
+    for (let j = 0; j < px.length; j++) {
+      const [ax, ay] = px[j];
+      const [bx, by] = px[(j + 1) % px.length];
+      const d = Math.abs((bx - ax) * (ay - cy) - (ax - cx) * (by - ay)) / Math.hypot(bx - ax, by - ay);
+      inner = Math.min(inner, d);
+    }
+    let size = inner * 1.15;
+    g.font = `700 ${size}px ${font}`;
+    const w = g.measureText(label).width;
+    if (w > inner * 1.7) size *= (inner * 1.7) / w;
+    g.font = `700 ${size}px ${font}`;
+    g.fillStyle = ink;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(label, cx, cy + size * 0.04);
+    if (underline && (label === "6" || label === "9")) g.fillRect(cx - size * 0.28, cy + size * 0.42, size * 0.56, size * 0.08);
+  });
+
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return { texture, uvs };
+}
+
+// A die's mesh: each face fanned into triangles, flat normals, UVs into its atlas cell.
+function dieGeometry(s, uvs) {
+  const pos = [];
+  const nor = [];
+  const uv = [];
+  s.faces.forEach((f, i) => {
+    for (let j = 1; j < f.verts.length - 1; j++) {
+      for (const k of [0, j, j + 1]) {
+        pos.push(...s.vertices[f.verts[k]]);
+        nor.push(...f.normal);
+        uv.push(...uvs[i][k]);
+      }
+    }
+  });
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new Float32BufferAttribute(nor, 3));
+  geo.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  return geo;
+}
+
+function shadowTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(0,0,0,0.5)");
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(c);
+}
+
+// ---------- layout ----------
+
+// Resting spots in rows across the visible table, shrinking the dice if they don't fit.
+function layout(count, halfW, halfH) {
+  for (let scale = 1; ; scale *= 0.88) {
+    const gap = 3.6 * scale;
+    const cols = Math.max(1, Math.floor((2 * halfW - 0.6) / gap));
+    const rows = Math.ceil(count / cols);
+    if (rows * gap <= 2 * halfH - 0.4 || scale < 0.3) {
+      const spots = [];
+      for (let i = 0; i < count; i++) {
+        const r = Math.floor(i / cols);
+        const inRow = Math.min(cols, count - r * cols);
+        const c = i % cols;
+        spots.push([(c - (inRow - 1) / 2) * gap, ((rows - 1) / 2 - r) * gap]);
+      }
+      return { spots, scale };
+    }
+  }
+}
+
+// ---------- the tray ----------
+
+/**
+ * A 3D dice tray drawing into `canvas`. Throws WebGL errors from the constructor so the caller can
+ * fall back to showing results without it.
+ */
+export function createTray(canvas) {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(FOV, 2, 0.1, 100);
+  camera.position.set(...CAMERA);
+  camera.up.set(0, 0, 1);
+  camera.lookAt(0, 0, 0);
+  scene.add(new HemisphereLight(0xffffff, 0x8a8070, 1.6));
+  const sun = new DirectionalLight(0xffffff, 2.2);
+  sun.position.set(-5, 4, 12);
+  scene.add(sun);
+  const shadowMap = shadowTexture();
+  const atlases = new Map();
+  let objects = [];
+  let frame = 0;
+  let finish = null;
+
+  function clear() {
+    cancelAnimationFrame(frame);
+    finish?.();
+    finish = null;
+    for (const o of objects) {
+      scene.remove(o.mesh, o.shadow);
+      o.mesh.geometry.dispose();
+      o.mesh.material.dispose();
+      o.shadow.geometry.dispose();
+      o.shadow.material.dispose();
+    }
+    objects = [];
+  }
+
+  function size() {
+    const w = canvas.clientWidth || 600;
+    const h = canvas.clientHeight || 240;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    const halfH = Math.tan((FOV * Math.PI) / 360) * Math.hypot(...CAMERA);
+    return { halfW: halfH * camera.aspect, halfH };
+  }
+
+  function place(o, t) {
+    const p = pose(o.plan, t);
+    const h = p.position[2];
+    o.mesh.position.set(p.position[0], p.position[1], h + o.rest);
+    o.mesh.quaternion.copy(new Quaternion(...p.quaternion));
+    o.shadow.position.set(p.position[0] + h * 0.15, p.position[1] - h * 0.1, 0.01);
+    const spread = 1 + h * 0.25;
+    o.shadow.scale.set(o.scale * 2.4 * spread, o.scale * 2.4 * spread, 1);
+    o.shadow.material.opacity = 0.9 / (spread * spread);
+    return p.done;
+  }
+
+  /**
+   * Throw dice. `dice` is [{ key, faceCount, labels, color, face }] where `face` is the rolled face
+   * index. Resolves when every die has stopped. `motion: false` places them at rest at once;
+   * `sound: false` keeps quiet.
+   */
+  async function roll(dice, { motion = true, sound = true, font = cssVar("--font-ui") || "sans-serif" } = {}) {
+    clear();
+    await document.fonts?.load?.(`700 40px ${font}`).catch(() => {});
+    const { halfW, halfH } = size();
+    const { spots, scale } = layout(dice.length, halfW, halfH);
+    const from = [-halfW - 3, -halfH - 1.5];
+    dice.forEach((d, i) => {
+      const s = solid(d.faceCount);
+      const color = isHex(d.color) ? d.color : "#888888";
+      const key = `${d.key}|${color}|${font}`;
+      if (!atlases.has(key)) atlases.set(key, faceAtlas(s, d.labels, color, font));
+      const { texture, uvs } = atlases.get(key);
+      const mesh = new Mesh(dieGeometry(s, uvs), new MeshStandardMaterial({ map: texture, roughness: 0.5, metalness: 0.05, flatShading: true }));
+      const dieScale = scale * (SIZE[d.faceCount] ?? 1);
+      mesh.scale.setScalar(dieScale);
+      const shadow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }));
+      const plan = planThrow(s, d.face, spots[i], {
+        delay: i * 0.06,
+        from: [from[0] - spots[i][0] * 0.35, from[1] - spots[i][1] * 0.2],
+        height: 3 + Math.random(),
+      });
+      const o = { mesh, shadow, plan, scale: dieScale, rest: dieScale * s.faces[d.face].inradius, size: Math.min(1, Math.max(0, (d.faceCount - 4) / 16)) };
+      scene.add(shadow, mesh);
+      objects.push(o);
+    });
+
+    const end = throwLength(objects.map((o) => o.plan));
+    if (!motion) {
+      objects.forEach((o) => place(o, end));
+      renderer.render(scene, camera);
+      return;
+    }
+    if (sound) {
+      const ac = audioContext();
+      if (ac) {
+        const t0 = ac.currentTime + 0.02;
+        for (const o of objects) {
+          for (const im of IMPACTS) clack(ac, t0 + o.plan.delay + im.at * o.plan.duration, im.strength / Math.sqrt(1 + objects.length / 4), o.size);
+        }
+      }
+    }
+    const start = performance.now();
+    await new Promise((resolve) => {
+      finish = resolve;
+      const tick = () => {
+        const t = (performance.now() - start) / 1000;
+        const done = objects.map((o) => place(o, t)).every(Boolean);
+        renderer.render(scene, camera);
+        if (done) {
+          finish = null;
+          resolve();
+        } else frame = requestAnimationFrame(tick);
+      };
+      tick();
+    });
+  }
+
+  return {
+    roll,
+    clear: () => {
+      clear();
+      renderer.render(scene, camera);
+    },
+  };
+}
