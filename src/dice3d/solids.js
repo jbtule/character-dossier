@@ -165,16 +165,16 @@ export function restingQuat(s, index, tilt = 0) {
 // ---------- motion ----------
 
 // A throw, as fractions of its duration:
-//   0 – 0.56   a fall from full height, then three smaller bounces (each arc's peak height);
-//              the end of each arc is an impact.
-//   0.56 – 1   tumbling across the table, the spin winding down; each edge the die tips over
+//   0 – 0.36   a fall from full height, then two small hops (each arc's peak height); the end
+//              of each arc is an impact. Dice barely bounce: their edges turn the fall into a
+//              tumble, so after the landing it's mostly rolling, not bouncing.
+//   0.36 – 1   tumbling across the table, the spin winding down; each edge the die tips over
 //              is a small tick (rollTicks).
 //   0.86 – 1   a last rock back and forth as it settles.
 const ARCS = [
-  { end: 0.2, height: 1 },
-  { end: 0.36, height: 0.4 },
-  { end: 0.48, height: 0.17 },
-  { end: 0.56, height: 0.06 },
+  { end: 0.22, height: 1 },
+  { end: 0.31, height: 0.13 },
+  { end: 0.36, height: 0.035 },
 ];
 export const TUMBLE = { from: ARCS.at(-1).end, to: 0.96 };
 const SETTLE = 0.86;

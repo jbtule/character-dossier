@@ -1,8 +1,8 @@
 // Dice sounds, modelled rather than recorded: no audio files to load or license.
 //
-// A die hitting a wooden table is a sharp click (the contact), the die itself ringing at a few
-// high, inharmonic frequencies for a few hundredths of a second (small dice higher), and the
-// table answering with a low, short thump. Each of those is synthesized once into a small bank of
+// A die hitting a wooden table is a sharp click (the contact), the die's own dull "tock" (small
+// dice brighter) and a short, unpitched knock from the table. All of it is damped noise: plastic
+// and wood don't ring. Each of those is synthesized once into a small bank of
 // variations with an OfflineAudioContext; a roll then just plays bank entries (cheap even for a
 // big pool) with a little pitch, loudness and stereo variation, through a short room reverb.
 // Every function takes any BaseAudioContext, so a roll can also be rendered offline to a file.
@@ -28,57 +28,48 @@ function rng(seed) {
 
 // One impact, synthesized offline. kind "hit" is a die landing; "tick" is an edge touching
 // down while it tumbles (lighter contact, less table).
+//
+// Plastic and wood are heavily damped, so nothing here rings: every part is a burst of noise
+// shaped by low-Q filters and dying away within a few milliseconds. (Long, pure tones are what
+// make an impact sound like metal; a low pitched thump makes it sound like a rubber ball.)
 async function renderImpact(sampleRate, kind, size, seed) {
   const r = rng(seed);
   const hit = kind === "hit";
-  const length = Math.ceil(sampleRate * 0.3);
+  const length = Math.ceil(sampleRate * 0.12);
   const ac = new OfflineAudioContext(1, length, sampleRate);
-  const out = ac.createGain();
+  const out = ac.createBiquadFilter();
+  out.type = "lowpass";
+  out.frequency.value = 5500; // take the fizz off
   out.connect(ac.destination);
 
-  // Contact click: a few milliseconds of decaying noise, high-passed.
-  const clickLen = Math.ceil(sampleRate * (hit ? 0.006 : 0.003));
-  const noise = ac.createBuffer(1, clickLen, sampleRate);
-  const d = noise.getChannelData(0);
-  for (let i = 0; i < clickLen; i++) d[i] = (r() * 2 - 1) * Math.exp((-i / clickLen) * 5);
-  const click = ac.createBufferSource();
-  click.buffer = noise;
-  const hp = ac.createBiquadFilter();
-  hp.type = "highpass";
-  hp.frequency.value = 1200 + 800 * r();
-  const clickGain = ac.createGain();
-  clickGain.gain.value = hit ? 0.55 : 0.4;
-  click.connect(hp).connect(clickGain).connect(out);
-  click.start(0);
-
-  // A ringing mode: a sine that starts at once and dies away exponentially.
-  const mode = (freq, gain, decay, at = 0) => {
-    const osc = ac.createOscillator();
-    osc.frequency.value = freq;
-    const env = ac.createGain();
-    env.gain.setValueAtTime(0, at);
-    env.gain.linearRampToValueAtTime(gain, at + 0.0006);
-    env.gain.setTargetAtTime(0, at + 0.0006, decay);
-    osc.connect(env).connect(out);
-    osc.start(at);
-    osc.stop(at + decay * 8);
+  // A burst of noise lasting `ms`, decaying fast, through a band-pass filter.
+  const burst = (ms, freq, q, gain, at = 0) => {
+    const n = Math.ceil((sampleRate * ms) / 1000);
+    const buf = ac.createBuffer(1, n, sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (r() * 2 - 1) * Math.exp((-i / n) * 6);
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const bp = ac.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = freq;
+    bp.Q.value = q;
+    const g = ac.createGain();
+    g.gain.value = gain;
+    src.connect(bp).connect(g).connect(out);
+    src.start(at);
   };
 
-  // The die: inharmonic modes of a small hard plastic body.
-  const f0 = (3100 - 1300 * size) * (0.94 + 0.12 * r());
-  const ratios = [1, 1.47, 1.94, 2.51, 3.08, 3.71];
-  ratios.forEach((k, i) => {
-    const freq = f0 * k * (0.96 + 0.08 * r());
-    if (freq > sampleRate / 2.2) return;
-    const gain = (hit ? 0.22 : 0.16) * (0.5 + r()) / (1 + i * 0.6);
-    mode(freq, gain, (0.028 - 0.003 * i) * (0.8 + 0.4 * r()) * (hit ? 1 : 0.7));
-  });
-
-  // The table: a short low thump with a woody knock above it.
-  const body = hit ? 1 : 0.35;
-  mode((105 + 40 * r()) * (1 - 0.15 * size), 0.5 * body, 0.045);
-  mode((230 + 60 * r()), 0.22 * body, 0.03);
-  mode((480 + 140 * r()), 0.12 * body, 0.018);
+  // The die: a hard, bright click with two damped body colours (smaller dice brighter).
+  const f0 = (2100 - 700 * size) * (0.9 + 0.2 * r());
+  burst(hit ? 3 : 2, 3800 + 1200 * r(), 0.9, hit ? 0.5 : 0.45);
+  burst(hit ? 16 : 9, f0, 3 + 2 * r(), hit ? 1.5 : 1.1);
+  burst(hit ? 12 : 7, f0 * (1.55 + 0.2 * r()), 4 + 2 * r(), hit ? 0.7 : 0.45);
+  // The table: a dull, unpitched knock in the low mids, only for real landings.
+  if (hit) burst(26, 480 + 160 * r(), 1.1, 0.9);
+  if (hit) burst(30, 1100 + 300 * r(), 1.5, 0.5);
+  // A landing often clicks twice (a corner, then a face): a quieter second contact.
+  if (hit && r() < 0.6) burst(3, f0 * 1.2, 2.5, 0.45, 0.008 + 0.012 * r());
 
   const buffer = await ac.startRendering();
   // Normalize so loudness is set only at playback.
@@ -100,7 +91,7 @@ function roomImpulse(ac) {
       const t = i / ac.sampleRate;
       const a = 0.25 + 0.7 * (t / 0.5); // more smoothing (darker) later on
       lp = lp * a + (Math.random() * 2 - 1) * (1 - a);
-      d[i] = lp * Math.exp(-t / 0.09) * 2;
+      d[i] = lp * Math.exp(-t / 0.05) * 2;
     }
   }
   return ir;
@@ -129,14 +120,14 @@ export function diceSounds(ac) {
     const room = ac.createConvolver();
     room.buffer = roomImpulse(ac);
     const wet = ac.createGain();
-    wet.gain.value = 0.22;
+    wet.gain.value = 0.12;
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.ratio.value = 4;
     comp.attack.value = 0.002;
     comp.release.value = 0.12;
     const master = ac.createGain();
-    master.gain.value = 1.1;
+    master.gain.value = 1.35;
     bus.connect(comp);
     bus.connect(room).connect(wet).connect(comp);
     comp.connect(master).connect(ac.destination);
