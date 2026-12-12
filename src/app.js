@@ -117,7 +117,9 @@ let jumpObserver = null;
 let jumpTabTimer = 0;
 function setJump(open) {
   const nav = $("#jump");
+  const was = nav.classList.contains("show");
   const show = open && nav.children.length > 0;
+  if (show === was) return; // nothing to change: don't touch the page (see the pointerdown note below)
   nav.classList.toggle("show", show);
   $("#jump-tab").setAttribute("aria-expanded", String(show));
   if (!show) wakeJumpTab();
@@ -536,7 +538,12 @@ function wire() {
     else document.getElementById(id)?.scrollIntoView({ behavior, block: "start" });
   });
   // Tapping anywhere else, or Escape, closes the list.
-  document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#jump, #jump-tab")) setJump(false); });
+  // Only act when the list is open. iOS Safari turns a tap into a "hover" (needing a second tap)
+  // when the touch makes something appear; waking the Sections button on every touch did that to
+  // buttons all over the page, the ⋯ menu's included.
+  document.addEventListener("pointerdown", (e) => {
+    if ($("#jump").classList.contains("show") && !e.target.closest("#jump, #jump-tab")) setJump(false);
+  });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setJump(false); });
   addEventListener("beforeprint", makePrintCopies);
   addEventListener("afterprint", removePrintCopies);
