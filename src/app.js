@@ -1358,7 +1358,18 @@ async function importFile(file) {
   }
 }
 
+// Opened from the Home Screen, the app works like a phone app: no zoom at all. In a browser tab,
+// pinch zoom stays (people expect it there); double-tap zoom is off everywhere (styles.css).
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function appZoom() {
+  if (!standalone()) return;
+  document.querySelector("meta[name=viewport]")?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no");
+  // iOS ignores user-scalable for pinches; its gesture events can still be stopped.
+  for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+}
+
 function wire() {
+  appZoom();
   document.addEventListener("input", onInput);
   document.addEventListener("click", onClick);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });

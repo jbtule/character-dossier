@@ -278,7 +278,7 @@ The default theme matches the hand-built reference sheet kept in `local/`: sand 
 
 ### Zoom on phones
 
-The page doesn't zoom by accident: double-tapping (quick taps on + or a die) doesn't zoom (`touch-action: manipulation`), and every text box is at least 16px, since iOS zooms the page into any smaller one when it's tapped (a test checks the stylesheet). Pinch zoom still works.
+The page doesn't zoom by accident: double-tapping (quick taps on + or a die) doesn't zoom (`touch-action: manipulation`), and every text box is at least 16px, since iOS zooms the page into any smaller one when it's tapped (a test checks the stylesheet). Opened from the Home Screen, the app is meant to feel like a phone app, so it doesn't zoom at all: the viewport gets `maximum-scale=1, user-scalable=no`, and since iOS ignores that for pinches, its `gesturestart`/`gesturechange` events are cancelled. In a browser tab pinch zoom still works. iOS's own Zoom (Settings → Accessibility) works either way.
 
 ### Themes
 
