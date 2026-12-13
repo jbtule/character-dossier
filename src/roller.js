@@ -108,11 +108,14 @@ export function resultHtml(spec, r, { concealed = false } = {}) {
 
 const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+// A roll's label in History: editable in place (app.js saves it), empty until someone names it.
+const labelAttrs = (r) => `type="text" maxlength="60" data-roll-time="${r.time}" value="${esc(r.label ?? "")}" placeholder="Add label" aria-label="Label for the roll at ${esc(when(r.time))}" autocomplete="off" enterkeyhint="done"`;
+
 /** A character's recent rolls, newest first. */
 export function historyHtml(spec, rolls) {
   if (!rolls.length) return '<p class="note">No rolls yet for this character.</p>';
   return `<ol class="history">${rolls.map((r) =>
-    `<li><time datetime="${new Date(r.time).toISOString()}">${esc(when(r.time))}${r.label ? `<b class="for">${esc(r.label)}</b>` : ""}</time><span class="faces">${r.dice.map((d) =>
+    `<li><span class="when"><time datetime="${new Date(r.time).toISOString()}">${esc(when(r.time))}</time><input class="for" ${labelAttrs(r)}></span><span class="faces">${r.dice.map((d) =>
       `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die, spec)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span></li>`).join("")}</ol>`;
 }
 

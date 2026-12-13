@@ -6,7 +6,7 @@ import * as changes from "./history.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
 import { roll, rollableDice, dieFaces, poolDice, isNumeric } from "./engine/dice.js";
-import { normalizeLog, record, setModifier, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
+import { normalizeLog, record, setModifier, setLabel, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
 import { trayHtml, traitsHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
 import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
 import { notesHtml } from "./notes.js";
@@ -644,6 +644,23 @@ function rollWritten(b) {
 }
 
 /**
+ * The label box, above the pool, names the next roll (filled in by a skill, attribute or written
+ * dice). Rolls already made are renamed in History, where each has its own box.
+ */
+function wireRollLabel() {
+  $("#roll-for").addEventListener("input", (e) => { roller.label = e.target.value.trim() || null; });
+  $("#panel-history").addEventListener("input", (e) => {
+    const t = e.target.closest("[data-roll-time]");
+    if (!t || !state.currentId) return;
+    store.putRollLog(setLabel(rollLog(), state.currentId, Number(t.dataset.rollTime), t.value));
+  });
+  // Enter finishes the label (closes the keyboard on a phone).
+  for (const el of [$("#roll-for"), $("#panel-history")]) {
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) e.target.blur(); });
+  }
+}
+
+/**
  * Set the modifier. With a roll on show, its total follows, and so does its History entry: the
  * faces stay as rolled. During a roll, the result takes it when the dice stop.
  */
@@ -669,9 +686,9 @@ function renderPool() {
   $("#roll-pool").innerHTML = poolHtml(spec, roller.pool);
   $("#roll-go").disabled = !roller.pool.length || roller.rolling;
   $("#roll-clear").disabled = !roller.pool.length || roller.rolling;
+  // The label box: filled in by a skill, attribute or written dice, and editable (wireRollLabel).
   const caption = $("#roll-for");
-  caption.hidden = !roller.label;
-  caption.textContent = roller.label ?? "";
+  if (caption.value !== (roller.label ?? "") && document.activeElement !== caption) caption.value = roller.label ?? "";
   const m = roller.modifier;
   $("#roll-mod-value").textContent = signed(m);
   $("#roll-mod-value").classList.toggle("zero", !m);
@@ -1033,6 +1050,7 @@ function wireRoller() {
     $("#tray [data-add-die]")?.focus();
   });
   $("#roll-go").addEventListener("click", rollPool);
+  wireRollLabel();
   $("#roll-mod-down").addEventListener("click", () => changeModifier(Math.max(-99, roller.modifier - 1)));
   $("#roll-mod-up").addEventListener("click", () => changeModifier(Math.min(99, roller.modifier + 1)));
   $("#roll-sound").setAttribute("aria-pressed", String(soundOn()));

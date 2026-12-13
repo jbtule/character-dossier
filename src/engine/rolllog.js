@@ -49,6 +49,20 @@ export function setModifier(log, characterId, time, modifier) {
   return log;
 }
 
+/** Change a logged roll's label ("Shooting", "vs. the bandit"); empty removes it. */
+export function setLabel(log, characterId, time, label) {
+  const entry = log.characters[characterId]?.find((e) => e.t === time);
+  const text = String(label ?? "").trim().slice(0, LABEL_MAX);
+  if (entry) {
+    if (text) entry.s = text;
+    else delete entry.s;
+  }
+  return log;
+}
+
+/** Longest label kept. */
+export const LABEL_MAX = 60;
+
 /** Drop a character's history (the device's face counts keep its rolls). */
 export function forgetCharacter(log, characterId) {
   delete log.characters[characterId];
