@@ -244,6 +244,7 @@ badges = ["advances", "money"]
 
 [[layout]]
 type = "characteristics"
+locked = true # set at character creation and advancement: unlock to edit
 label = "Attributes"
 short = "Attrib"
 display = "dials"
@@ -258,6 +259,7 @@ span = "half"
 
 [[layout]]
 type = "skills"
+locked = true # set at character creation and advancement: unlock to edit
 columns = [["Agility", "Spirit"], ["Smarts"]]
 span = "full"
 
@@ -269,11 +271,13 @@ span = "half"
 [[layout]]
 type = "list"
 list = "edges"
+locked = true # set at character creation and advancement: unlock to edit
 span = "half"
 
 [[layout]]
 type = "list"
 list = "hindrances"
+locked = true # set at character creation and advancement: unlock to edit
 short = "Hindr."
 span = "half"
 
@@ -285,11 +289,13 @@ span = "half"
 [[layout]]
 type = "list"
 list = "powers"
+locked = true # set at character creation and advancement: unlock to edit
 span = "half"
 
 [[layout]]
 type = "list"
 list = "advances"
+locked = true # set at character creation and advancement: unlock to edit
 short = "Adv."
 span = "half"
 

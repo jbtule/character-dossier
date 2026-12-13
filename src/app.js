@@ -1,6 +1,6 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
 import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait, skillPool, skillModifier, computeSheet, signed } from "./engine/sheet.js";
-import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait } from "./render.js";
+import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait, lockKey } from "./render.js";
 import * as store from "./storage.js";
 import * as changes from "./history.js";
 import { highlightTokens, isHex } from "./color.js";
@@ -97,9 +97,11 @@ function render() {
   }
   const focus = rememberFocus();
   state.ctx.shown = state.shown;
+  state.ctx.unlocked = state.unlocked;
   const { header: h, body: b } = renderSheet(state.ctx);
   header.innerHTML = h + headerActions();
   body.innerHTML = b;
+  applyLocks();
   document.title = `${state.ctx.character.name || "New character"} · Character Dossier`;
   restoreFocus(focus);
   fitAll();
@@ -228,7 +230,7 @@ function setStyle(key, value) {
   showStyle();
 }
 
-const FOCUS_KEYS = ["cond", "eye", "field", "char", "rank", "r", "career", "tracker", "d", "ctr", "list", "i", "f", "v", "reload", "add", "del"];
+const FOCUS_KEYS = ["lock", "cond", "eye", "field", "char", "rank", "r", "career", "tracker", "d", "ctr", "list", "i", "f", "v", "reload", "add", "del"];
 function rememberFocus() {
   const el = document.activeElement;
   if (!el || !el.dataset) return null;
@@ -246,10 +248,31 @@ function restoreFocus(f) {
 
 // ---------- characters ----------
 
+// Locked sections (layout `locked = true`: characteristics, skills, talents…) can't be edited until
+// their lock button is pressed. Which are unlocked lasts only until the page reloads or another
+// character opens, so the sheet always starts safe; a brand-new character starts all unlocked.
+state.unlocked = new Set();
+
+function applyLocks() {
+  for (const sec of document.querySelectorAll("#body [data-locked]")) {
+    for (const el of sec.querySelectorAll("input, textarea, select")) {
+      if (el.matches("select, input[type=checkbox], input[type=radio]")) {
+        // Not `disabled`, which browsers draw faded (ticks hard to see): taps pass through them
+        // (styles.css), Tab skips them, and they're announced as read-only.
+        el.tabIndex = -1;
+        el.setAttribute("aria-readonly", "true");
+      } else el.readOnly = true;
+    }
+    // Rolling a skill, the privacy eye and the lock itself still work.
+    for (const b of sec.querySelectorAll("button")) if (!b.matches(".lock, .eye, [data-roll-skill], [data-portrait-view]")) b.disabled = true;
+  }
+}
+
 async function openCharacter(id) {
   const saved = store.get(id);
   if (!saved) return;
   const spec = await loadSpec(saved.system);
+  state.unlocked = new Set();
   state.ctx = { spec, character: normalizeCharacter(spec, saved) };
   state.currentId = id;
   state.snapshot = changes.snapshot(state.ctx.character);
@@ -260,6 +283,8 @@ async function openCharacter(id) {
 async function newCharacter(systemId) {
   const spec = await loadSpec(systemId);
   const character = blankCharacter(spec);
+  // Being built: every locked section starts unlocked.
+  state.unlocked = new Set((spec.layout ?? []).filter((s) => s.locked).map(lockKey));
   state.currentId = store.add(character);
   state.ctx = { spec, character };
   state.snapshot = changes.snapshot(character);
@@ -386,6 +411,7 @@ const parseNum = (v) => (v.trim() === "" ? null : Number.isNaN(+v) ? v : +v);
 
 function onInput(e) {
   const t = e.target;
+  if (t.closest?.("[data-locked]")) return; // read-only anyway; never write from a locked section
   const ctx = state.ctx;
   if (!ctx) return;
   const ch = ctx.character;
@@ -442,6 +468,12 @@ function onClick(e) {
     render();
     return;
   }
+  if ("lock" in d) {
+    if (!state.unlocked.delete(d.lock)) state.unlocked.add(d.lock);
+    render();
+    return;
+  }
+  if (b.closest("[data-locked]")) return; // a locked section: nothing in it changes
   if ("eye" in d) {
     if (!state.shown.delete(d.eye)) state.shown.add(d.eye);
     store.setPref("shown", [...state.shown]);

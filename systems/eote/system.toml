@@ -243,6 +243,7 @@ badges = ["xpTotal", "xpAvailable", "credits"]
 
 [[layout]]
 type = "characteristics"
+locked = true # set at character creation and advancement: unlock to edit
 short = "Chars"
 display = "dials"
 span = "half"
@@ -256,6 +257,7 @@ span = "half"
 
 [[layout]]
 type = "skills"
+locked = true # set at character creation and advancement: unlock to edit
 columns = [["General"], ["Combat", "Knowledge"]]
 span = "full"
 careerSkills = true
@@ -268,6 +270,7 @@ span = "half"
 [[layout]]
 type = "list"
 list = "talents"
+locked = true # set at character creation and advancement: unlock to edit
 short = "Talents"
 span = "half"
 
