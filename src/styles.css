@@ -156,6 +156,11 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .mini>div{border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center}
 .mini input,.mini output{display:block;width:100%;border:0;background:transparent;text-align:center;font:700 24px var(--font-ui)}
 .mini small{display:block;font-size:13px;color:var(--mute)}
+/* A box you type in (Pace, Parry bonus, Money) vs one the sheet works out (Parry, Advances): an underline
+   under the value, like other fields, and a faint 0 when empty */
+.mini .typed input,.xp .typed input{width:min(100%,5.5em);margin:0 auto 2px;border-bottom:1.5px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:0}
+.mini .typed input:focus,.xp .typed input:focus{border-bottom-color:currentColor}
+.mini .typed input::placeholder,.xp .typed input::placeholder{color:currentColor;opacity:.3}
 
 /* Skills */
 .skills{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:20px;align-items:start}
