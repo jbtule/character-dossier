@@ -34,6 +34,9 @@ characteristicValues = [
 ]
 
 # Skills are grouped by their linked attribute. Core skills (startRank = 1) start at d4.
+# Rolling an attribute on its own (the roller's attribute buttons): past d12, each step adds 1.
+characteristicRollModifier = "max(0, value - 12)"
+
 skillGroups = ["Agility", "Smarts", "Spirit"]
 skillMaxRank = 5
 skillRankLabels = ["d4", "d6", "d8", "d10", "d12"]
@@ -133,6 +136,16 @@ d8        = "if rank == 3 then 1 else 0"
 d10       = "if rank == 4 then 1 else 0"
 d12       = "if rank == 5 then 1 else 0"
 wild      = "1"
+
+# Rolling an attribute on its own, from the roller. Evaluated with { value } (the attribute's die
+# size: 4–12, 13 for d12+1…); each key is a die id from [dice], the result is how many to roll.
+[characteristicRoll]
+d4   = "if value == 4 then 1 else 0"
+d6   = "if value == 6 then 1 else 0"
+d8   = "if value == 8 then 1 else 0"
+d10  = "if value == 10 then 1 else 0"
+d12  = "if value >= 12 then 1 else 0"
+wild = "1"
 
 # Filtrex formulas. Context: every attribute (die size), every number field, every skill id
 # (its rank, 0–5), derived ids already computed, and sumOf(listId, fieldOrItemFormula).

@@ -437,6 +437,16 @@ dialog .field .note{font-weight:400}
 .tabs button{border:0;background:transparent;color:var(--ink);font:500 14px Inter,system-ui,sans-serif;min-height:40px;padding:0 14px;cursor:pointer}
 .tabs button+button{border-left:1px solid var(--line)}
 .tabs button[aria-selected=true]{background:var(--lead-fill);color:var(--on-lead)}
+/* Roll a characteristic on its own: a button each, with its dice, above the tray */
+.traits{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.traits[hidden]{display:none}
+.traits-title{grid-column:1/-1;color:var(--mute);font:500 13px Inter,system-ui,sans-serif}
+.trait-roll{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;padding:5px 2px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+.trait-roll:hover,.trait-roll:focus-visible{border-color:var(--lead)}
+.trait-dice{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px}
+.trait-dice small{font:600 12px var(--font-ui);color:var(--mute)}
+.roller .trait-dice .die{width:16px;height:16px}
+.roller .trait-dice .die-text{width:auto;height:auto;min-width:0;padding:0 3px;font-size:10px;line-height:15px}
 .tray{display:flex;flex-wrap:wrap;gap:8px}
 .tray-die{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
 .tray-die:hover,.pool-die:hover{border-color:var(--lead)}

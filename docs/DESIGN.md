@@ -72,6 +72,8 @@ Syntax reminders (Filtrex 3):
 |---|---|
 | `derived.*.formula` | Every characteristic id and number field (unset = 0); every skill id as its rank (unless the id is already taken); every derived id computed so far; extra function `sumOf(listId, field)` |
 | `skillRoll.*` | `characteristic` (the linked characteristic's value), `rank` |
+| `characteristicRoll.*` | `value` (the characteristic's value) |
+| `characteristicRollModifier` | Everything a derived formula sees, plus `value` and `modifier` (the characteristic's modifier, if the game has one) |
 | `lists.*.itemFormulas.*` | The item's own fields (missing optional fields default to 0 / false) |
 | tracker `max`, meter `value`/`max` | Same as derived, plus all derived values |
 
@@ -88,6 +90,8 @@ A formula that fails shows “—” and is listed in a “Formula problems” p
 - ability = `max(characteristic, rank) - min(characteristic, rank)`
 
 Shown next to every skill, and next to any list field of type `skillRef` with `showRoll: true` (weapons).
+
+`characteristicRoll` does the same for rolling a characteristic on its own, with the characteristic's value as `value`, and `characteristicRollModifier` adds a flat modifier. Deadlands rolls an attribute's die plus the Wild Die (`d8 = "if value == 8 then 1 else 0"` … `wild = "1"`), with +1 per step past d12 (`max(0, value - 12)`); 5e rolls a d20 plus the ability's modifier (`modifier`). EotE has neither, since it rolls skills, not characteristics. In games that have it, the roller shows a button per characteristic above the tray, labelled with its `abbr` ("Agi", "Str") and its dice ("d8 d6", "d20 +3"); pressing one loads the pool and modifier, captioned with the characteristic's full name, like tapping a skill. The group is named after the sheet's characteristics section ("Attributes", "Abilities").
 
 A list field with `roll = true` (Deadlands: weapon damage, power effects; 5e: attack damage, spell and feature effects) reads dice written in its text and shows a chip for each, under the field, that opens the roller with them loaded: "2d6+1" loads two d6 with +1 as the modifier, and "2d6 damage, 3d6 with a raise" gives two chips. `findDice` in `engine/dice.js` reads `NdX` terms joined by `+`, with an optional trailing `+ M` or `− M`; a `dX` is the spec's plain numbered die with X sides (preferring the one whose id is `dX`, never one with its own modifier like the unskilled d4−2), so systems without numbered dice (EotE) get no chips. Nothing else is read: "Str+d6" offers just the d6, since what "Str" means is the game's business. Dice the spec doesn't have, words that contain a "d" and pools over 50 dice are ignored. The chips update as the text is typed, still work in locked sections, are blurred with private lists, and don't print. The caption is the item's name and the field ("Colt Peacemaker: Damage").
 

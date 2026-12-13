@@ -7,7 +7,7 @@ import {
   emptyLog, normalizeLog, record, setModifier, forgetCharacter, resetFaces, replay, history, dieStats, characterSummary,
   verdict, HISTORY_LIMIT, MIN_PER_FACE,
 } from "../src/engine/rolllog.js";
-import { trayHtml, poolHtml, resultHtml, historyHtml, statsHtml, faceShort, dieFaceLabels } from "../src/roller.js";
+import { trayHtml, traitsHtml, poolHtml, resultHtml, historyHtml, statsHtml, faceShort, dieFaceLabels } from "../src/roller.js";
 
 const spec = (id) => loadSpecFile(fileURLToPath(new URL(`../systems/${id}/system.toml`, import.meta.url)));
 const eote = spec("eote");
@@ -233,4 +233,12 @@ test("a result shows the highest and lowest numbered die when there are several"
   assert.match(two, /Highest<\/small> <b>7<\/b>.*Lowest<\/small> <b>2<\/b>/);
   assert.doesNotMatch(resultHtml(deadlands, roll(deadlands, ["d6"], script(1))), /Highest/);
   assert.doesNotMatch(resultHtml(eote, roll(eote, ["ability", "ability"], script(1, 2))), /Highest/);
+});
+
+test("characteristic roll buttons show their dice and modifier, and carry the full name", () => {
+  const html = traitsHtml(deadlands, "Attributes", [{ id: "vigor", label: "Vigor", short: "Vig", pool: ["d12", "wild"], modifier: 1 }]);
+  assert.match(html, /<span class="traits-title">Attributes<\/span>/);
+  assert.match(html, /data-roll-char="vigor" aria-label="Roll Vigor: 1 d12, 1 Wild die \+1" title="Vigor"><span>Vig<\/span>/);
+  assert.match(html, /<small>\+1<\/small>/);
+  assert.equal(traitsHtml(deadlands, "Attributes", []), "");
 });
