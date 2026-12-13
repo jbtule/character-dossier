@@ -217,13 +217,12 @@
   </div>
 </dialog>
 
-<dialog id="notes-dialog" class="notes-dialog" aria-labelledby="notes-title">
+<div class="notes-scrim" id="notes-scrim" hidden></div>
+<dialog id="notes-dialog" class="notes-dialog" aria-labelledby="notes-title" tabindex="-1">
   <div class="notes-head">
-    <div class="notes-status" id="notes-status"></div>
     <div class="notes-title-row">
       <h2 id="notes-title">Game notes</h2>
       <input type="search" id="notes-search" class="notes-search" placeholder="Search" aria-label="Search notes" autocomplete="off" enterkeyhint="search">
-      <button type="button" class="btn icon close-x" id="notes-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
   </div>
   <form id="note-add" class="note-add">

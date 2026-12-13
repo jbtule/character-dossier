@@ -439,22 +439,25 @@ dialog .field .note{font-weight:400}
 .roll-result:empty::before{content:"Roll to see the result";display:block;color:var(--mute);font-size:14px;padding-top:6px}
 /* Game notes */
 /* Nearly full screen: notes are for reading back through, not a quick prompt */
-.notes-dialog{--pad:20px;width:min(760px,calc(100vw - 32px));height:calc(100dvh - 32px);max-width:none;max-height:none;box-sizing:border-box;padding:0 var(--pad) var(--pad)}
-@media(max-width:600px){
-  .notes-dialog{--pad:16px;width:100vw;height:100dvh;margin:0;border:0;border-radius:0;padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-  .notes-status{padding-top:max(8px,env(safe-area-inset-top))}
-}
-.notes-head{position:sticky;top:0;z-index:1;padding:0 0 12px;background:var(--panel)}
-/* The compact bar's status (name, trackers, stats, conditions), kept in view while writing notes */
-.notes-status{display:flex;align-items:center;gap:10px;margin:0 calc(-1 * var(--pad));padding:8px var(--pad);background:var(--lead-fill);color:var(--on-lead)}
-.notes-status:empty{display:none}
+/* Notes open under the compact bar, which stays in view (status, and the notes button that
+   closes them again); the page behind doesn't scroll. Full width on phones, a column elsewhere. */
+.notes-dialog{position:fixed;inset:var(--mini-h,64px) 0 0 0;z-index:24;margin:0 auto;width:min(760px,100vw);height:auto;max-width:none;max-height:none;box-sizing:border-box;padding:0 20px 20px;border:0;border-radius:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.notes-dialog:focus{outline:none}
+@media(min-width:761px){.notes-dialog{bottom:16px;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px}}
+@media(max-width:600px){.notes-dialog{padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}}
+.notes-scrim{position:fixed;inset:var(--mini-h,64px) 0 0 0;z-index:23;background:rgba(0,0,0,.45)}
+.notes-scrim[hidden]{display:none}
+html.notes-open{overflow:hidden}
+html.notes-open .mini-head{transform:none;visibility:visible}
+html.notes-open .sec-strip{display:none}
+[data-notes-trigger][aria-pressed=true]{background:var(--on-lead);color:var(--lead-fill)}
+.notes-head{position:sticky;top:0;z-index:1;padding:14px 0 12px;background:var(--panel)}
 .notes-title-row{display:flex;align-items:center;gap:12px;padding-top:14px}
 .notes-title-row h2{margin:0;margin-right:auto;flex:none}
 .notes-search{flex:0 1 220px;min-width:0;min-height:40px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);padding:0 10px;font:16px Inter,system-ui,sans-serif}
 .notes-search[hidden]{display:none}
 .notes-count{margin:12px 0 0}
 .note-text mark{background:color-mix(in srgb,var(--accent) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
-.notes-head .btn.icon{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
 .note-add{display:flex;gap:8px;align-items:stretch}
 /* Grow with the text (field-sizing, or fitHeight in app.js), from two lines up to 40% of the
    screen, then scroll inside */

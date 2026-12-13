@@ -107,6 +107,7 @@ function render() {
   fitAll();
   buildJump();
   buildMini();
+  markNotesButtons(); // the header's notes button was just redrawn
 }
 
 // ---------- compact header ----------
@@ -303,6 +304,7 @@ async function openCharacter(id) {
   const saved = store.get(id);
   if (!saved) return;
   const spec = await loadSpec(saved.system);
+  closeNotes(); // they were another character's
   state.unlocked = new Set();
   state.ctx = { spec, character: normalizeCharacter(spec, saved) };
   state.currentId = id;
@@ -314,6 +316,7 @@ async function openCharacter(id) {
 async function newCharacter(systemId) {
   const spec = await loadSpec(systemId);
   const character = blankCharacter(spec);
+  closeNotes();
   // Being built: every locked section starts unlocked.
   state.unlocked = new Set((spec.layout ?? []).filter((s) => s.locked).map(lockKey));
   state.currentId = store.add(character);
@@ -760,20 +763,50 @@ function renderNotes() {
   }
 }
 
-function openNotes() {
-  if (!state.ctx) return;
-  editingNote = null;
-  $("#notes-search").value = ""; // each visit starts with every note
-  // The compact bar's status, so trackers and conditions stay in view while writing.
-  $("#notes-status").innerHTML = miniPortrait(state.ctx) + miniSummary(state.ctx);
-  renderNotes();
-  $("#notes-dialog").showModal();
-  $("#note-new").focus();
+// The notes buttons (header band and compact bar) toggle the notes: open, the compact bar stays
+// in view above them and its notes button shows pressed; pressing it again closes them.
+const notesOpen = () => $("#notes-dialog").open;
+function markNotesButtons() {
+  const open = notesOpen();
+  for (const b of document.querySelectorAll("[data-notes-trigger]")) {
+    b.setAttribute("aria-pressed", String(open));
+    b.setAttribute("aria-label", open ? "Close game notes" : "Game notes");
+    b.title = open ? "Close game notes" : "Game notes";
+  }
 }
 
+function openNotes() {
+  if (!state.ctx || notesOpen()) return;
+  editingNote = null;
+  $("#notes-search").value = ""; // each visit starts with every note
+  renderNotes();
+  document.documentElement.classList.add("notes-open");
+  $("#notes-scrim").hidden = false;
+  const dlg = $("#notes-dialog");
+  dlg.show();
+  dlg.scrollTop = 0;
+  // Focus the panel, not the entry box: often it's just to read, and on a phone a focused box
+  // brings up the keyboard.
+  dlg.focus({ preventScroll: true });
+  markNotesButtons();
+}
+
+const closeNotes = () => { if (notesOpen()) $("#notes-dialog").close(); };
+
 function wireNotes() {
-  document.addEventListener("click", (e) => { if (e.target.closest?.("[data-notes-trigger]")) openNotes(); });
-  $("#notes-close").addEventListener("click", () => $("#notes-dialog").close());
+  document.addEventListener("click", (e) => {
+    if (e.target.closest?.("[data-notes-trigger]")) (notesOpen() ? closeNotes() : openNotes());
+  });
+  $("#notes-scrim").addEventListener("click", closeNotes);
+  $("#notes-dialog").addEventListener("close", () => {
+    document.documentElement.classList.remove("notes-open");
+    $("#notes-scrim").hidden = true;
+    editingNote = null;
+    markNotesButtons();
+    // Back to the notes button that's in view (the compact bar's, or the header's at the top).
+    const bar = $("#mini-head").classList.contains("show");
+    (bar ? $("#mini-head [data-notes-trigger]") : $("#header [data-notes-trigger]"))?.focus({ preventScroll: true });
+  });
   $("#notes-search").addEventListener("input", () => { editingNote = null; renderNotes(); });
   const add = () => {
     if (!state.ctx || !addNote(state.ctx.character, $("#note-new").value)) return;
@@ -796,6 +829,11 @@ function wireNotes() {
       e.preventDefault();
       $("#notes-search").value = "";
       renderNotes();
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeNotes();
       return;
     }
     if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
@@ -1151,7 +1189,13 @@ function wire() {
   document.addEventListener("pointerdown", (e) => {
     if ($("#jump").classList.contains("show") && !e.target.closest("#jump, #sec-strip")) setJump(false);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setJump(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    setJump(false);
+    // Escape closes the notes from anywhere (the panel handles it itself first), unless a dialog
+    // on top of them, like the roller, is the one to close.
+    if (!e.defaultPrevented && notesOpen() && !document.querySelector("dialog:modal")) closeNotes();
+  });
   addEventListener("beforeprint", makePrintCopies);
   addEventListener("afterprint", removePrintCopies);
   $("#switch").addEventListener("click", showCharacters);
