@@ -2,6 +2,7 @@
 // Pure functions returning HTML (tested in Node); app.js wires the dialog.
 import { esc, dieIcon } from "./render.js";
 import { rollableDice, isNumeric, dieFaces } from "./engine/dice.js";
+import { MIN_PER_FACE } from "./engine/rolllog.js";
 
 const dieLabel = (spec, id) => spec.dice?.[id]?.label ?? id;
 const symLabel = (spec, s) => spec.symbols?.[s]?.label ?? s;
@@ -147,7 +148,24 @@ function histogram(spec, s) {
  * Stats: this character's recent use of each die, and every die's face counts on this device
  * (stats from rolllog.dieStats, summary from rolllog.characterSummary).
  */
-export function statsHtml(spec, stats, summary, name) {
+// How the fairness check works, in plain words, for the Stats tab's "How is fairness checked?".
+const FAIRNESS_HELP = `
+  <p><b>Where rolls come from.</b> Every roll uses your device's cryptographic random number generator, the same kind used for passwords. Each face gets exactly the same chance (the app avoids the small bias a naive method would give low numbers). The 3D dice only act out a result that's already been decided.</p>
+  <p><b>What's counted.</b> This browser keeps a tally of how often each face has come up, for each kind of die. A fair die's bars even out toward the line as rolls add up, but they're never perfectly level.</p>
+  <p><b>The test.</b> Once every face would be expected at least ${MIN_PER_FACE} times (that's what the "Roll … more" number gets you to), the counts are compared with a perfectly even spread using Pearson's chi-square (χ²) test.</p>
+  <ul>
+    <li><b>χ²</b> adds up how far each bar is from even. Bigger means more uneven.</li>
+    <li><b>p</b> is the chance that a truly fair die would look at least this uneven. A p of 0.40 means a fair die looks like this 40% of the time: nothing unusual.</li>
+  </ul>
+  <p><b>The verdicts.</b></p>
+  <ul>
+    <li><b>Consistent with a fair die:</b> p is 0.01 or more.</li>
+    <li><b>A little uneven:</b> p is below 0.01. Fair dice do this about 1 time in 100, so with several dice checked it will happen now and then. Keep rolling: it usually evens out.</li>
+    <li><b>Uneven:</b> p is below 0.001, less than 1 time in 1,000 for a fair die. Worth a closer look.</li>
+  </ul>
+  <p><b>Rolling more</b> makes the test sharper. Early on, a few lucky or unlucky rolls can swing it. "Consistent with a fair die" means no sign of a problem, not proof. The check is about this app's dice on this device, not physical dice.</p>`;
+
+export function statsHtml(spec, stats, summary, name, { helpOpen = false } = {}) {
   const used = Object.entries(summary.dice).sort((a, b) => b[1] - a[1]);
   const mine = summary.rolls
     ? `<p>${esc(name)}: ${summary.rolls} recent roll${summary.rolls === 1 ? "" : "s"} · ${used.map(([id, n]) => `${n} ${esc(dieLabel(spec, id))}`).join(", ")}</p>`
@@ -170,6 +188,7 @@ export function statsHtml(spec, stats, summary, name) {
   return `<h3>This character</h3>${mine}
     <h3>Dice on this device</h3>
     <p class="note">Every ${esc(spec.name ?? spec.id)} die rolled in this browser, by face. A fair die's bars even out near the line as rolls add up.</p>
+    <details class="fair-help" id="fair-help"${helpOpen ? " open" : ""}><summary>How is fairness checked?</summary>${FAIRNESS_HELP}</details>
     <p class="check-all">${needed ? check("all", needed, `Roll the ${needed} dice needed to check them all`) : more("all", `Roll ${MORE_ROLLS} of each die`)} <span class="note">${needed ? "They're thrown together" : "Each die gets its own big throw"} and count only toward these stats, not a character's history.</span></p>
     ${rows}
     ${unrolled.length ? `<p class="note">Not rolled here yet: ${unrolled.map((s) => esc(dieLabel(spec, s.id))).join(", ")}.</p>` : ""}

@@ -256,3 +256,11 @@ test("a logged roll's label can be added, changed or cleared later", () => {
   // Every roll in History has a label box, empty or not.
   assert.match(historyHtml(deadlands, history(deadlands, log, "c1")), /<input class="for"[^>]*value=""[^>]*placeholder="Add label"/);
 });
+
+test("stats explain how fairness is checked, closed unless asked to stay open", () => {
+  const html = statsHtml(eote, dieStats(eote, emptyLog()), characterSummary(emptyLog(), "a"), "A");
+  assert.match(html, /<details class="fair-help" id="fair-help"><summary>How is fairness checked\?<\/summary>/);
+  assert.match(html, /chi-square \(χ²\) test/);
+  assert.match(html, /at least 5 times/); // MIN_PER_FACE
+  assert.match(statsHtml(eote, dieStats(eote, emptyLog()), characterSummary(emptyLog(), "a"), "A", { helpOpen: true }), /id="fair-help" open>/);
+});

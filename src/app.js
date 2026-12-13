@@ -713,7 +713,7 @@ function showTab(tab) {
   const { spec, character } = state.ctx;
   const log = rollLog();
   if (tab === "history") $("#panel-history").innerHTML = historyHtml(spec, history(spec, log, state.currentId));
-  if (tab === "stats") $("#panel-stats").innerHTML = statsHtml(spec, dieStats(spec, log), characterSummary(log, state.currentId), character.name || "This character");
+  if (tab === "stats") $("#panel-stats").innerHTML = statsHtml(spec, dieStats(spec, log), characterSummary(log, state.currentId), character.name || "This character", { helpOpen: roller.fairHelp });
 }
 
 // The 3D tray loads on the first roll (the build bundles it with three.js). If WebGL or the module
@@ -1100,6 +1100,8 @@ function wireRoller() {
     next.focus();
   });
   $("#dice-show-close").addEventListener("click", () => $("#dice-show").close());
+  // "How is fairness checked?" stays open while the stats redraw after each check roll.
+  $("#panel-stats").addEventListener("toggle", (e) => { if (e.target.id === "fair-help") roller.fairHelp = e.target.open; }, true);
   $("#panel-stats").addEventListener("click", async (e) => {
     const check = e.target.closest("[data-check]");
     if (check) {

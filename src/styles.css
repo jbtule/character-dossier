@@ -569,6 +569,11 @@ html.panel-open .sec-strip{display:none}
 .history .roll-sum .total b{font-size:18px}
 .roller h3{font:600 16px "Chakra Petch",Inter,sans-serif;margin:18px 0 6px}
 .roller h3:first-child{margin-top:0}
+.fair-help{margin:8px 0 12px;border:1px solid var(--line);border-radius:10px;padding:0 14px;font-size:14px;line-height:1.45}
+.fair-help summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--lead)}
+.fair-help[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+.fair-help p,.fair-help ul{margin:0 0 10px}
+.fair-help ul{padding-left:20px}
 .die-stats{padding:10px 0;border-bottom:1px solid var(--line)}
 .die-stats h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px}
 .die-stats h4 small{color:var(--mute);font-weight:400}
