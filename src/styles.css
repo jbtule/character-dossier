@@ -22,7 +22,11 @@
 :root[data-mode=light]{color-scheme:light}
 :root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+/* No double-tap zoom (quick taps on + or a die zoomed the page); pinch zoom still works */
+html{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip}
+/* Text boxes are at least 16px: iOS zooms the page into any smaller one when it's tapped.
+   A test (render.test.js) checks the stylesheet for smaller ones. */
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 /* The app's name: a slim strip above the header band that scrolls away with the page */
 .app-name{margin:0;padding:5px max(4vw,16px);background:var(--chrome);color:color-mix(in srgb,#ece6d8 75%,transparent);font:700 11px/1.4 "Chakra Petch",Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
@@ -186,12 +190,12 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 button.pool{appearance:none;border:1px solid transparent;border-radius:8px;background:none;padding:2px 4px;margin:-2px -4px;font:inherit;color:inherit;cursor:pointer}
 button.pool:hover{border-color:var(--line);background:color-mix(in srgb,var(--lead) 8%,transparent)}
 button.pool>span{display:flex;gap:3px;justify-content:flex-end;align-items:center}
-/* A roll's label: filled in when a skill or attribute loads, editable before and after the roll */
-.roll-for{display:block;box-sizing:border-box;width:100%;margin:12px 0 0;padding:4px 0;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font:600 15px "Chakra Petch",Inter,sans-serif}
+/* The next roll's label: filled in when a skill or attribute loads, or typed */
+.roll-for{display:block;box-sizing:border-box;width:100%;margin:12px 0 0;padding:4px 0;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font:600 16px "Chakra Petch",Inter,sans-serif}
 .roll-for:focus{border-bottom-color:var(--lead);outline:none}
 .roll-for::placeholder,.history .for::placeholder{color:var(--mute);font-weight:400;opacity:.8}
 .history .when{display:flex;flex-direction:column;min-width:0}
-.history .for{box-sizing:border-box;width:100%;margin:2px 0 0;padding:2px 0;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;color:var(--ink);font:600 14px Inter,system-ui,sans-serif}
+.history .for{box-sizing:border-box;width:100%;margin:2px 0 0;padding:2px 0;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;color:var(--ink);font:600 16px Inter,system-ui,sans-serif}
 .history .for:hover,.history .for:focus{border-bottom-color:var(--line);outline:none}
 .history .for:focus{border-bottom-color:var(--lead)}
 .grp{font:600 14px var(--font-ui);color:var(--lead);margin:14px 0 2px}
@@ -225,7 +229,7 @@ button.pool>span{display:flex;gap:3px;justify-content:flex-end;align-items:cente
 .th label{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px;white-space:nowrap}
 .th .num{width:2.6em;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:center;font-size:16px;padding:4px 0}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px;font-size:13px;color:var(--mute)}
-.row input,.row select,.row textarea.wrap{flex:1 1 10em;border:0;border-bottom:1px solid var(--line);background:transparent;padding:4px 0;font-size:15px}
+.row input,.row select,.row textarea.wrap{flex:1 1 10em;border:0;border-bottom:1px solid var(--line);background:transparent;padding:4px 0;font-size:16px}
 .stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .stats label{flex:1 1 4em}
 .stats label.wide{flex:2 1 7em}
@@ -233,7 +237,7 @@ button.pool>span{display:flex;gap:3px;justify-content:flex-end;align-items:cente
 .stats input{border:0;background:transparent;font:600 clamp(17px,4.6vw,22px) var(--font-ui);padding:2px 0;margin:0;width:100%;text-overflow:ellipsis}
 /* Every text box grows with its text, so nothing scrolls inside a box (JS fallback in app.js) */
 textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:10px;resize:none;overflow:hidden;field-sizing:content}
-.te{min-height:2.8em;field-sizing:content;margin-top:6px;font-size:15px;line-height:1.45}
+.te{min-height:2.8em;field-sizing:content;margin-top:6px;font-size:16px;line-height:1.45}
 .big{min-height:110px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
@@ -254,7 +258,7 @@ td :is(input:not([type=checkbox]),textarea.wrap,select){background:color-mix(in 
 td :is(input:not([type=checkbox]),textarea.wrap,select):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 td :is(input:not([type=checkbox]),textarea.wrap,select):focus{background:var(--panel);outline:2px solid var(--lead);outline-offset:-1px}
 textarea.wrap.tn{line-height:1.25}
-td textarea{min-height:2.4em;field-sizing:content;font-size:14px;padding:6px 8px}
+td textarea{min-height:2.4em;field-sizing:content;font-size:16px;padding:6px 8px}
 .del{border:0;background:transparent;color:var(--mute);cursor:pointer;min-width:36px;min-height:36px;font-size:18px}
 .add{margin-top:8px;border:1px dashed var(--line);background:transparent;color:var(--lead);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer;font:600 14px var(--font-body)}
 
@@ -617,7 +621,7 @@ html.panel-open .sec-strip{display:none}
   .print-text.wrap{min-height:1.4em}
   .ids .print-text{overflow-wrap:normal;font:600 14px var(--font-ui);color:inherit;border-bottom:1px solid color-mix(in srgb,var(--on-lead) 35%,transparent);padding:2px 0 4px;line-height:1.25}
   .th .print-text.tn{flex:1 1 12em;font:600 18px var(--font-ui);padding:4px 0;line-height:1.25}
-  .row .print-text{flex:1 1 10em;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px}
+  .row .print-text{flex:1 1 10em;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px} /* paper keeps the old size */
   td .print-text.wrap{padding:6px;font-size:16px}
   /* Printed from the browser menu (no choice made): hidden sections stay out of the printout */
   html:not([data-print]) [data-private][inert]{visibility:hidden}
