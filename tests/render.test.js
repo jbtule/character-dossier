@@ -166,3 +166,21 @@ test("skill dice pools are buttons that roll the skill", () => {
   // The pool's dice still refresh through data-out, now inside the button.
   assert.match(all, new RegExp(`data-roll-skill="${skill.id}"[^>]*><span data-out="pool:${skill.id}">`));
 });
+
+test("locked sections: a lock in the heading, and unlocking marks them editable", () => {
+  const locked = spec.layout.filter((s) => s.locked);
+  assert.ok(locked.length >= 2, "EotE locks its build sections");
+  const shut = html();
+  // Skills: locked by default, its lock in its heading, its rolls still there.
+  assert.match(shut, /<section data-locked [^>]*id="sec-skills"/);
+  assert.match(shut, /<button class="lock" data-lock="s:skills" aria-pressed="false" aria-label="Unlock Skills to edit"/);
+  assert.match(shut, /data-roll-skill=/);
+  // Weapons aren't a build section.
+  assert.doesNotMatch(tag(shut, /<section[^>]*id="sec-weapons"[^>]*>/), /data-locked/);
+  // Unlocked: marked editable, the lock says Lock.
+  const r = renderSheet({ spec, character, shown: new Set(), unlocked: new Set(["s:skills"]) });
+  const open = r.header + r.body;
+  assert.match(open, /<section data-unlocked [^>]*id="sec-skills"/);
+  assert.match(open, /data-lock="s:skills" aria-pressed="true" aria-label="Lock Skills"/);
+  assert.match(tag(open, /<section[^>]*id="sec-talents"[^>]*>/), /data-locked/);
+});

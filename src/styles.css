@@ -38,6 +38,19 @@ h2:has(.eye){display:flex;align-items:center;gap:8px}
 .eye{display:inline-grid;place-items:center;width:32px;height:32px;margin:-6px 0;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;opacity:.65;cursor:pointer}
 .eye:hover,.eye:focus-visible,.eye[aria-pressed=true]{opacity:1}
 .eye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Locked sections (set at creation and advancement): a lock in the heading unlocks them to edit */
+.lock{display:inline-grid;place-items:center;width:32px;height:32px;margin:-6px 0 -6px 2px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;opacity:.65;cursor:pointer;vertical-align:middle}
+.lock:hover,.lock:focus-visible{opacity:1}
+.lock svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lock .open,.lock[aria-pressed=true] .shut{display:none}
+.lock[aria-pressed=true] .open{display:block}
+.lock[aria-pressed=true]{opacity:1;color:var(--lead);background:var(--lead2)}
+.lock-row{display:flex;justify-content:flex-end}
+.panel[data-unlocked]{box-shadow:inset 0 0 0 2px var(--lead)}
+.panel[data-locked] .add,.panel[data-locked] .del{display:none}
+.panel[data-locked] button:disabled{opacity:1;cursor:default}
+.panel[data-locked] :is(select,input[type=checkbox],input[type=radio]){pointer-events:none}
+.panel[data-locked] :is(input,textarea):read-only{cursor:default}
 .eye .shut,.eye[aria-pressed=true] .open{display:none}
 .eye[aria-pressed=true] .shut{display:block}
 [data-private][inert]{filter:blur(6px);user-select:none;opacity:.8}
@@ -500,7 +513,8 @@ dialog .field .note{font-weight:400}
   html{zoom:.76}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
-  .app-name,.menu-trigger,#message,.add,.del,.eye,.reload,.jump,.jump-tab,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  .panel[data-unlocked]{box-shadow:none}
+  .app-name,.menu-trigger,#message,.add,.del,.eye,.lock,.lock-row,.reload,.jump,.jump-tab,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
   /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
      all) split grid items across pages, but never split an inline block, so each half-width panel
      moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue

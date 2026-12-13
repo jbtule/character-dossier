@@ -19,7 +19,7 @@ export function renderSheet(ctx) {
   const sections = (spec.layout ?? []).map((sec) => {
     const fn = WIDGETS[sec.type];
     if (!fn) return panel(sec, `<p class="error">Unknown section type “${esc(sec.type)}”.</p>`);
-    return fn(ctx, sec);
+    return sec.locked ? withLock(ctx, sec, fn(ctx, sec)) : fn(ctx, sec);
   });
   const header = sections.shift() ?? "";
   return { header, body: sections.join("") + problems(ctx) };
@@ -102,6 +102,29 @@ function conditions(ctx) {
   const chips = list.map((c) => `<button ${attrs({ class: on[c.id] ? "cond on" : "cond", "data-cond": c.id, "aria-pressed": String(!!on[c.id]), title: c.note ?? null })}>${esc(c.label)}</button>`).join("");
   const notes = list.filter((c) => on[c.id] && c.note).map((c) => `<li><b>${esc(c.label)}:</b> ${esc(c.note)}</li>`).join("");
   return `<div class="conds" role="group" aria-label="Conditions">${chips}</div>${notes ? `<ul class="cond-notes">${notes}</ul>` : ""}`;
+}
+
+// ---------- locked sections ----------
+// A layout section with `locked = true` holds what's set at character creation and changes only
+// at certain times (advancement): characteristics, skills, talents. It shows normally but can't be
+// edited until its lock button (in its heading) is pressed. ctx.unlocked is a Set of unlocked
+// sections' keys; app.js keeps it only until the page reloads or the character changes, and makes
+// a locked section's inputs read-only (rolling its skills still works).
+
+/** The key that names a locked section: its list, or its type. */
+export const lockKey = (sec) => (sec.list ? `l:${sec.list}` : `s:${sec.type}`);
+
+const LOCK_SHUT = '<svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const LOCK_OPEN = '<svg class="open" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/></svg>';
+
+function withLock(ctx, sec, html) {
+  const key = lockKey(sec);
+  const open = !!ctx.unlocked?.has(key);
+  const name = sec.label ?? (sec.list ? ctx.spec.lists?.[sec.list]?.label : null) ?? NAV_DEFAULTS[sec.type] ?? sec.type;
+  const button = `<button ${attrs({ class: "lock", "data-lock": key, "aria-pressed": String(open), "aria-label": open ? `Lock ${name}` : `Unlock ${name} to edit`, title: open ? `Done: lock ${name}` : `Unlock ${name} to edit` })}>${LOCK_SHUT}${LOCK_OPEN}</button>`;
+  const marked = html.replace("<section ", `<section ${open ? "data-unlocked" : "data-locked"} `);
+  // The lock goes at the end of the heading, after any eye; a section without one gets it first.
+  return marked.includes("</h2>") ? marked.replace("</h2>", `${button}</h2>`) : marked.replace(/(<section [^>]*>)/, `$1<div class="lock-row">${button}</div>`);
 }
 
 // ---------- privacy ----------

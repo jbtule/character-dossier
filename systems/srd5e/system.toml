@@ -231,6 +231,7 @@ badges = ["level", "proficiency", "xp", "gp"]
 
 [[layout]]
 type = "characteristics"
+locked = true # set at character creation and advancement: unlock to edit
 label = "Abilities"
 display = "dials"
 span = "full"
@@ -249,6 +250,7 @@ span = "half"
 
 [[layout]]
 type = "skills"
+locked = true # set at character creation and advancement: unlock to edit
 label = "Saves & skills"
 columns = [["Saving Throws", "Strength", "Dexterity"], ["Intelligence", "Wisdom", "Charisma"]]
 span = "full"
@@ -256,6 +258,7 @@ span = "full"
 [[layout]]
 type = "list"
 list = "features"
+locked = true # set at character creation and advancement: unlock to edit
 short = "Features"
 span = "half"
 
