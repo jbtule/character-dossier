@@ -65,12 +65,15 @@ export function poolText(spec, ids) {
   return Object.entries(counts).map(([id, n]) => `${n} ${dieLabel(spec, id)}`).join(", ");
 }
 
-/** Totals line: number total and/or symbol tally. */
-function summaryHtml(spec, r) {
+/** Totals line: number total and/or symbol tally (and, for a fresh result, the highest and lowest die). */
+function summaryHtml(spec, r, { range = false } = {}) {
   const parts = [];
   // With a skill's flat modifier, show how the total is made up: "17 (12 + 5)".
   const parts_of = r.modifier ? ` <small>(${esc(signed(r.total - r.modifier))} ${r.modifier < 0 ? MINUS : "+"} ${Math.abs(r.modifier)})</small>` : "";
   if (r.total != null) parts.push(`<span class="total"><small>Total</small> <b>${esc(signed(r.total))}</b>${parts_of}</span>`);
+  // Highest and lowest numbered die: plenty of reads keep one (a trait die, advantage). Just shown.
+  const values = r.dice.filter((d) => isNumeric(spec.dice[d.die])).map((d) => d.value);
+  if (range && values.length > 1) parts.push(`<span class="hilo"><span><small>Highest</small> <b>${esc(signed(Math.max(...values)))}</b></span><span><small>Lowest</small> <b>${esc(signed(Math.min(...values)))}</b></span></span>`);
   const syms = Object.entries(r.symbols).filter(([, n]) => n);
   if (syms.length) parts.push(`<span class="tally">${syms.map(([s, n]) => `<span><b>${n}</b> ${esc(symLabel(spec, s))}</span>`).join("")}</span>`);
   if (!parts.length) parts.push('<span class="tally"><span>All blanks</span></span>');
@@ -88,7 +91,7 @@ export function resultHtml(spec, r, { concealed = false } = {}) {
     return `<li class="rolled"${concealed ? "" : ` title="${esc(text)}"`}>${dieIcon(spec.dice[d.die], d.die, spec)}<b>${esc(faceShort(spec, d.die, d))}</b><span class="sr">${esc(text)}</span></li>`;
   }).join("");
   const hide = concealed ? ' concealed" aria-hidden="true' : "";
-  return `<ul class="rolled-dice${hide}">${dice}</ul><p class="roll-sum${hide}">${summaryHtml(spec, r)}</p>`;
+  return `<ul class="rolled-dice${hide}">${dice}</ul><p class="roll-sum${hide}">${summaryHtml(spec, r, { range: true })}</p>`;
 }
 
 const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 import { roll } from "../src/engine/dice.js";
 import {
-  emptyLog, normalizeLog, record, forgetCharacter, resetFaces, replay, history, dieStats, characterSummary,
+  emptyLog, normalizeLog, record, setModifier, forgetCharacter, resetFaces, replay, history, dieStats, characterSummary,
   verdict, HISTORY_LIMIT, MIN_PER_FACE,
 } from "../src/engine/rolllog.js";
 import { trayHtml, poolHtml, resultHtml, historyHtml, statsHtml, faceShort, dieFaceLabels } from "../src/roller.js";
@@ -212,4 +212,25 @@ test("a roll from a skill keeps its name and modifier: logged, totalled and show
   // Plain rolls are unchanged.
   const plain = record(emptyLog(), deadlands, "a", roll(deadlands, ["d8"], script(4)), 1);
   assert.deepEqual(plain.characters.a[0], { t: 1, d: [["d8", 4]] });
+});
+
+test("a logged roll's modifier can change after the roll; its faces can't", () => {
+  const r = roll(deadlands, ["d6", "d6"], script(3, 5));
+  const log = record(emptyLog(), deadlands, "c1", { ...r, label: "Bolt", modifier: 1, total: r.total + 1 }, 1000);
+  setModifier(log, "c1", 1000, -2);
+  const [h] = history(deadlands, log, "c1");
+  assert.equal(h.modifier, -2);
+  assert.equal(h.total, r.total - 2);
+  assert.deepEqual(h.dice.map((d) => d.face), r.dice.map((d) => d.face));
+  setModifier(log, "c1", 1000, 0);
+  assert.equal(history(deadlands, log, "c1")[0].modifier, undefined);
+  // Face counts are untouched; an unknown roll is ignored.
+  assert.deepEqual(setModifier(log, "c1", 5, 3), log);
+});
+
+test("a result shows the highest and lowest numbered die when there are several", () => {
+  const two = resultHtml(deadlands, roll(deadlands, ["d6", "d8"], script(1, 6)));
+  assert.match(two, /Highest<\/small> <b>7<\/b>.*Lowest<\/small> <b>2<\/b>/);
+  assert.doesNotMatch(resultHtml(deadlands, roll(deadlands, ["d6"], script(1))), /Highest/);
+  assert.doesNotMatch(resultHtml(eote, roll(eote, ["ability", "ability"], script(1, 2))), /Highest/);
 });

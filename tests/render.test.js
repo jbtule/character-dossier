@@ -193,3 +193,16 @@ test("locked sections: a lock in the heading, and unlocking marks them editable"
   assert.match(open, /data-lock="s:skills" aria-pressed="true" aria-label="Lock Skills"/);
   assert.match(tag(open, /<section[^>]*id="sec-talents"[^>]*>/), /data-locked/);
 });
+
+test("dice written in a roll field get chips that load the roller", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, { system: "deadlands", lists: { powers: [{ name: "Bolt", effect: "2d6 damage, 3d6 with a raise" }], weapons: [{ name: "Colt", damage: "2d6+1", range: "12/24/48" }] } });
+  const body = renderSheet({ spec: dl, character: ch, shown: new Set() }).body;
+  assert.match(body, /<button type="button" class="dice-chip" data-roll-dice="d6 d6" data-roll-label="Bolt: Effect" aria-label="Roll 2d6 for Bolt"/);
+  assert.match(body, /data-roll-dice="d6 d6 d6"/);
+  assert.match(body, /data-roll-dice="d6 d6" data-roll-mod="1" data-roll-label="Colt: Damage"/);
+  // Only fields marked roll = true: the weapon's range isn't read.
+  assert.equal(body.match(/class="dice-chip"/g).length, 3);
+  // The chips follow the text as it's typed.
+  assert.match(body, /<span class="dice-chips" data-out="diceChips:powers:0:effect">/);
+});

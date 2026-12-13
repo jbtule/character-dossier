@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 import {
   uniformInt, cryptoSource, dieFaces, isNumeric, rollableDice, checkDice, poolDice, roll, distribution,
-  outcomeKey, gammaQ, chiSquare,
+  outcomeKey, gammaQ, chiSquare, findDice,
 } from "../src/engine/dice.js";
 
 const spec = (id) => loadSpecFile(fileURLToPath(new URL(`../systems/${id}/system.toml`, import.meta.url)));
@@ -298,4 +298,22 @@ test("a loaded die fails the same test a fair one passes", () => {
 
   // The fair version of the same seeded stream passes.
   assert.ok(faceFit(deadlands, "d6", 120000, seeded(2024)).p > ALPHA);
+});
+
+test("findDice reads dice written in text, using only the spec's dice", () => {
+  const f = (t) => findDice(deadlands, t).map((d) => `${d.text}=${d.pool.join(" ")}${d.modifier ? ` ${d.modifier > 0 ? "+" : ""}${d.modifier}` : ""}`);
+  assert.deepEqual(f("2d6+1 damage"), ["2d6+1=d6 d6 +1"]);
+  assert.deepEqual(f("2d6 damage, 3d6 with a raise"), ["2d6=d6 d6", "3d6=d6 d6 d6"]);
+  assert.deepEqual(f("2d6 + 1d8 − 2"), ["2d6 + 1d8 − 2=d6 d6 d8 -2"]);
+  // "Str" is the game's business: just the d6 is offered.
+  assert.deepEqual(f("Str+d6"), ["d6=d6"]);
+  // Not dice: ranges, units, words, dice the spec doesn't have, absurd pools.
+  assert.deepEqual(f("12/24/48"), []);
+  assert.deepEqual(f("1d6+5ft"), ["1d6=d6"]);
+  assert.deepEqual(f("odd6 d20 99d6"), []);
+  // A plain numbered die, not the unskilled d4−2, stands for "d4".
+  assert.deepEqual(f("d4"), ["d4=d4"]);
+  // Symbol dice systems have no dN.
+  assert.deepEqual(findDice(eote, "2d6"), []);
+  assert.deepEqual(findDice(spec("srd5e"), "1d20 + 5 to hit").map((d) => [d.pool, d.modifier]), [[["d20"], 5]]);
 });

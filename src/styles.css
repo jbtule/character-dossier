@@ -167,6 +167,13 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .pips{display:flex;gap:3px}
 .pips button{width:20px;height:24px;border:0;background:color-mix(in srgb,var(--lead) 16%,transparent);clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%,30% 50%);cursor:pointer;padding:0}
 .pips button.on{background:var(--lead)}
+/* Dice written in a field ("2d6+1"): a chip beside it rolls them */
+.dice-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.dice-chips:empty{display:none}
+.dice-chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px 0 6px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--lead);font:600 13px var(--font-ui);white-space:nowrap;cursor:pointer}
+.dice-chip:hover,.dice-chip:focus-visible{border-color:var(--lead)}
+.dice-chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.dice-chip svg circle{fill:currentColor;stroke:none}
 .pool{display:flex;gap:3px;min-width:5.6em;justify-content:flex-end;align-items:center}
 /* A skill's dice pool is a button: tap to roll it */
 button.pool{appearance:none;border:1px solid transparent;border-radius:8px;background:none;padding:2px 4px;margin:-2px -4px;font:inherit;color:inherit;cursor:pointer}
@@ -431,6 +438,16 @@ dialog .field .note{font-weight:400}
 .roller .die-text{width:auto;height:auto;font-size:14px;line-height:20px}
 .pool-dice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:60px;margin:12px 0;padding:8px;border:1px dashed var(--line);border-radius:10px}
 .pool-dice .note{margin:0 auto}
+/* The modifier stepper, under the pool; it changes the total of the roll on show too */
+.roll-mod{display:flex;align-items:center;gap:8px;margin:-4px 0 12px}
+.roll-mod[hidden]{display:none}
+.roll-mod>span{margin-right:auto;color:var(--mute);font:500 14px Inter,system-ui,sans-serif}
+.roll-mod .btn.icon{min-width:44px;min-height:40px;padding:0;font:600 20px var(--font-ui)}
+.roll-mod output{min-width:3ch;text-align:center;font:700 20px var(--font-ui);color:var(--lead)}
+.roll-mod output.zero{color:var(--mute);font-weight:500}
+.roll-sum .hilo{display:flex;gap:12px}
+.roll-sum .hilo small{color:var(--mute)}
+.roll-sum .hilo b{font-family:var(--font-ui)}
 .pool-die{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
 .dice-stage{margin-top:14px;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,var(--lead2),transparent 75%),var(--bg);border:1px solid var(--line);overflow:hidden}
 .dice-stage canvas{display:block;width:100%;height:clamp(180px,42vw,280px)}
@@ -543,7 +560,7 @@ html.panel-open .sec-strip{display:none}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
   .panel[data-unlocked]{box-shadow:none}
-  .app-name,.menu-trigger,#message,.add,.del,.eye,.lock,.lock-row,.reload,.jump,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  .app-name,.menu-trigger,#message,.add,.del,.eye,.dice-chips,.lock,.lock-row,.reload,.jump,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
   /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
      all) split grid items across pages, but never split an inline block, so each half-width panel
      moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue
