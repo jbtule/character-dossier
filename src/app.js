@@ -1,11 +1,11 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
-import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait } from "./engine/sheet.js";
+import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait, skillPool, skillModifier, computeSheet, signed } from "./engine/sheet.js";
 import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait } from "./render.js";
 import * as store from "./storage.js";
 import * as changes from "./history.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
-import { roll, rollableDice, dieFaces } from "./engine/dice.js";
+import { roll, rollableDice, dieFaces, poolDice } from "./engine/dice.js";
 import { normalizeLog, record, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
 import { trayHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
 import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
@@ -476,7 +476,8 @@ function onClick(e) {
 // A dialog: add dice from the system's tray, roll, and see each face and the totals. Every roll is
 // logged on this device (storage.js, rolllog.js) for the History and Stats tabs.
 
-const roller = { pool: [], system: null, tab: "roll", rolling: false };
+// `label` and `modifier` are set when a skill's pool is loaded from the sheet (rollSkill).
+const roller = { pool: [], system: null, tab: "roll", rolling: false, label: null, modifier: 0 };
 const canRoll = () => !!state.ctx && rollableDice(state.ctx.spec).length > 0;
 const ROLL_BUTTON = `<button class="menu-trigger roll-trigger" data-roll-trigger aria-label="Roll dice" title="Roll dice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></button>`;
 // The header band's top-right buttons: dice (when the game has rollable dice) and ⋯.
@@ -505,11 +506,29 @@ function openRoller() {
   if (!reducedMotion()) getTray().then((t) => soundOn() && t.warmUp()).catch(() => { tray = null; });
 }
 
+/** Open the roller with a skill's dice loaded (and its flat modifier, if the game has one). */
+function rollSkill(skillId) {
+  if (!state.ctx || roller.rolling) return;
+  const { spec, character } = state.ctx;
+  const skill = spec.skills?.find((s) => s.id === skillId);
+  if (!skill) return;
+  openRoller();
+  roller.pool = poolDice(spec, skillPool(spec, character, skillId)).filter((id) => rollableDice(spec).includes(id));
+  roller.label = skill.label ?? skillId;
+  roller.modifier = Number(skillModifier(spec, character, computeSheet(spec, character), skillId)) || 0;
+  $("#roll-result").innerHTML = ""; // the last result was for something else
+  renderPool();
+  $("#roll-go").focus();
+}
+
 function renderPool() {
   const { spec } = state.ctx;
   $("#roll-pool").innerHTML = poolHtml(spec, roller.pool);
   $("#roll-go").disabled = !roller.pool.length || roller.rolling;
   $("#roll-clear").disabled = !roller.pool.length || roller.rolling;
+  const caption = $("#roll-for");
+  caption.hidden = !roller.label;
+  caption.innerHTML = roller.label ? `${esc(roller.label)}${roller.modifier ? ` <small>${esc(signed(roller.modifier))} to the total</small>` : ""}` : "";
   const n = roller.pool.length;
   $("#roll-go").textContent = n ? `Roll ${n} ${n === 1 ? "die" : "dice"}` : "Roll";
   $("#roll-go").setAttribute("aria-label", n ? `Roll ${poolText(spec, roller.pool)}` : "Roll");
@@ -563,6 +582,11 @@ async function rollPool() {
   const { spec } = state.ctx;
   // The result is decided here, by the tested engine; the 3D dice only show it.
   const result = roll(spec, roller.pool);
+  if (roller.label) result.label = roller.label;
+  if (roller.modifier) {
+    result.modifier = roller.modifier;
+    result.total = (result.total ?? 0) + roller.modifier;
+  }
   store.putRollLog(record(rollLog(), spec, state.currentId, result));
   roller.rolling = true;
   renderPool();
@@ -733,6 +757,11 @@ function setSound(on) {
 function wireRoller() {
   // Dice buttons beside each ⋯ (header band and compact bar).
   document.addEventListener("click", (e) => { if (e.target.closest?.("[data-roll-trigger]")) openRoller(); });
+  // A skill's dice pool on the sheet: open the roller with that pool loaded.
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest?.("[data-roll-skill]");
+    if (b) rollSkill(b.dataset.rollSkill);
+  });
   wireNotes();
   $("#roller-close").addEventListener("click", () => $("#roller").close());
   $("#tray").addEventListener("click", (e) => {
@@ -756,6 +785,8 @@ function wireRoller() {
   });
   $("#roll-clear").addEventListener("click", () => {
     roller.pool = [];
+    roller.label = null;
+    roller.modifier = 0;
     $("#roll-result").innerHTML = "";
     getTray().then((t) => t.clear()).catch(() => {});
     renderPool();

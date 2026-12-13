@@ -28,6 +28,9 @@ export function record(log, spec, characterId, result, time = Date.now()) {
   }
   if (characterId != null) {
     const entry = { t: time, d: result.dice.map((d) => [d.die, d.face]) };
+    // What it was for (a skill) and any flat modifier, when it came from a skill on the sheet.
+    if (result.label) entry.s = result.label;
+    if (result.modifier) entry.m = result.modifier;
     log.characters[characterId] = [entry, ...(log.characters[characterId] ?? [])].slice(0, HISTORY_LIMIT);
   }
   return log;
@@ -59,7 +62,9 @@ export function replay(spec, entry) {
   const numeric = dice.some((d) => isNumeric(spec.dice[d.die]));
   const symbols = {};
   for (const d of dice) for (const [s, n] of Object.entries(d.symbols)) symbols[s] = (symbols[s] ?? 0) + n;
-  return { time: entry.t, dice, total: numeric ? dice.reduce((t, d) => t + d.value, 0) : null, symbols };
+  const modifier = Number(entry.m) || 0;
+  const total = numeric || modifier ? dice.reduce((t, d) => t + d.value, 0) + modifier : null;
+  return { time: entry.t, dice, total, symbols, ...(entry.s && { label: entry.s }), ...(modifier && { modifier }) };
 }
 
 /** A character's recent rolls, rebuilt; rolls the spec can no longer read are left out. */
