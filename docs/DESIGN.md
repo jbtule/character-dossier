@@ -175,6 +175,12 @@ A list `meter` shows a bar of `value` against `max`, turning to a warning state 
 
 Stored on the character as `careerSkills: ["computers", …]`, ticked by the player. Without career data in the spec there's nothing to derive them from.
 
+## Game notes
+
+A running log of short notes made at the table ("Owes Marcus 20 credits"), per character, one tap from anywhere: a notes button sits beside the dice button in the header band and the compact bar. The panel is full screen on phones and nearly the window's height elsewhere, since notes are for reading back through. Type in the box at the top and press Enter (Shift+Enter for a new line) to add a note, stamped with the time. The box grows with the text, from two lines up to 40% of the screen, then scrolls; the edit box does the same. Pinned notes stay at the top; the rest are grouped by day ("Today", "Yesterday", "Sat, Dec 12"), newest first. Each note can be pinned, edited (in place; Enter saves, Escape cancels, emptying it deletes it) or deleted (after a confirmation).
+
+Notes are stored on the character as `journal: [{ id, t, text, pinned }]`, an engine-level field like `color` and `portrait`, so they go with Export and Import. Every change is saved like any other edit, so it appears in the change history ("Game note pinned: …") and can be undone. `src/engine/journal.js` holds the logic (no DOM, tested in Node) and `src/notes.js` the panel markup. The spec's own Notes field stays for long-form writing; the log is for quick jotting during play, so it isn't blurred like private fields: it only opens when tapped.
+
 ## Saving
 
 Edits are saved to `localStorage` (several characters, any system), with Export / Import JSON buttons so a character file can be downloaded and shared. Imported files are filled out with any fields the spec defines that the file lacks. Never mutate the spec at runtime.

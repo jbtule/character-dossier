@@ -3,6 +3,7 @@
 // diffs the new state against it. Nothing here touches the DOM or storage.
 
 import { THEMES } from "./themes.js";
+import { describeJournal } from "./engine/journal.js";
 
 const LIMIT = 100; // entries kept per character
 const MERGE_MS = 8000; // repeated edits to the same value within this window merge (typing)
@@ -134,6 +135,7 @@ function itemName(spec, list, item) {
 export function describe(spec, e, character) {
   const [g, k, i, f] = e.path;
   if (g === "portrait") return `Portrait ${e.text}`;
+  if (g === "journal") return describeJournal(e.old ?? [], e.new ?? []);
   if (g === "color") return e.new ? "Highlight color changed" : "Highlight color reset to the theme's";
   if (g === "theme") {
     const name = (id) => (id && Object.hasOwn(THEMES, id) ? THEMES[id].label : "game default");

@@ -56,6 +56,7 @@
 <div class="mini-head" id="mini-head" hidden>
   <span class="mini-pic-slot" id="mini-pic"></span>
   <button class="mini-jump" id="mini-jump" aria-label="Jump to condition"></button>
+  <button class="menu-trigger notes-trigger" data-notes-trigger aria-label="Game notes" title="Game notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></button>
   <button class="menu-trigger roll-trigger" data-roll-trigger aria-label="Roll dice" title="Roll dice" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></button>
   <button class="menu-trigger" data-menu-trigger popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
 </div>
@@ -190,6 +191,19 @@
     <span class="note" id="dice-show-sub"></span>
     <button type="button" class="btn icon" id="dice-show-close" aria-label="Skip to the results" title="Skip to the results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
+</dialog>
+
+<dialog id="notes-dialog" class="notes-dialog" aria-labelledby="notes-title">
+  <div class="notes-head">
+    <h2 id="notes-title">Game notes</h2>
+    <button type="button" class="btn icon" id="notes-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <form id="note-add" class="note-add">
+    <textarea id="note-new" rows="2" placeholder="Add a note…" aria-label="New note" enterkeyhint="done"></textarea>
+    <button type="submit" class="btn primary">Add</button>
+  </form>
+  <p class="note note-hint">Enter adds it; Shift+Enter starts a new line.</p>
+  <div id="notes-list"></div>
 </dialog>
 
 <dialog id="picker" aria-labelledby="picker-title">

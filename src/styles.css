@@ -52,8 +52,9 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .menu-trigger svg{width:20px;height:20px;fill:currentColor;stroke:none}
 #header{position:relative}
 .header-menu{position:absolute;top:0;right:0;z-index:2;display:flex;gap:8px}
-#header:has(.roll-trigger) .who-name{padding-right:100px}
-.roll-trigger svg{fill:none;stroke:currentColor;stroke-width:2}
+#header:has(.notes-trigger) .who-name{padding-right:100px}
+#header:has(.roll-trigger) .who-name{padding-right:148px}
+.roll-trigger svg,.notes-trigger svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .who-name{padding-right:52px}
 .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -392,6 +393,37 @@ dialog .field .note{font-weight:400}
 #roll-sound[aria-pressed=true] .off,#roll-sound[aria-pressed=false] .on{display:none}
 .roll-result{min-height:120px;box-sizing:border-box} /* one row of dice and the totals, kept from the start */
 .roll-result:empty::before{content:"Roll to see the result";display:block;color:var(--mute);font-size:14px;padding-top:6px}
+/* Game notes */
+/* Nearly full screen: notes are for reading back through, not a quick prompt */
+.notes-dialog{width:min(760px,calc(100vw - 32px));height:calc(100dvh - 32px);max-width:none;max-height:none;box-sizing:border-box;padding-top:0}
+@media(max-width:600px){
+  .notes-dialog{width:100vw;height:100dvh;margin:0;border:0;border-radius:0;padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .notes-head{padding-top:max(16px,env(safe-area-inset-top))}
+}
+.notes-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:20px 0 12px;background:var(--panel)}
+.notes-head h2{margin:0;margin-right:auto}
+.notes-head .btn.icon{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
+.note-add{display:flex;gap:8px;align-items:stretch}
+/* Grow with the text (field-sizing, or fitHeight in app.js), from two lines up to 40% of the
+   screen, then scroll inside */
+.note-add textarea,.note-edit{flex:1;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);padding:8px 10px;font:16px/1.4 Inter,system-ui,sans-serif;resize:none;field-sizing:content;min-height:calc(2.8em + 18px);max-height:40vh;overflow-y:auto}
+.note-add .btn{align-self:flex-start;min-height:62px;font-size:14px;padding:0 16px} /* the empty box's height; stays at the top as the box grows */
+.note-hint{font-size:12px;margin:6px 0 4px}
+.notes-dialog h3{font:600 14px "Chakra Petch",Inter,sans-serif;color:var(--mute);margin:16px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.notes-list{list-style:none;margin:0;padding:0}
+.note-item{padding:8px 0;border-bottom:1px solid var(--line)}
+.note-item.pinned{border-left:3px solid var(--lead);padding-left:10px}
+.note-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.note-meta{display:flex;align-items:center;gap:8px;margin-top:4px}
+.note-meta time{font-size:12px;color:var(--mute);margin-right:auto}
+.note-actions{display:flex;gap:4px}
+.note-actions .btn.icon{display:grid;place-items:center;min-width:34px;min-height:34px;padding:0;border-color:transparent;background:transparent}
+.note-actions .btn.icon:hover{border-color:var(--line)}
+.note-actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.note-actions [aria-pressed=true]{color:var(--lead)}
+.note-actions [aria-pressed=true] svg{fill:currentColor}
+.note-edit-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.note-edit-actions .btn{font-size:14px;padding:0 14px;min-height:36px}
 .rolled-dice.concealed b,.roll-sum.concealed{visibility:hidden} /* laid out, not shown, while the dice roll */
 /* Big test throws pop over the roller, on a bigger table, with a close button to skip */
 .dice-show{width:min(960px,calc(100vw - 24px));padding:14px 16px 16px}
