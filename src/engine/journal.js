@@ -82,3 +82,48 @@ export function describeJournal(before = [], after = []) {
   for (const o of before) if (!now.has(o.id)) parts.push(`Game note deleted: ${quote(o)}`);
   return parts.join("; ") || "Game notes changed";
 }
+
+// ---------- search ----------
+
+/** Text folded for matching: lower case, accents dropped ("Flüstert" → "flustert"). */
+export const fold = (s) => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** The words of a search, folded. */
+export const terms = (query) => fold(query).split(/\s+/).filter(Boolean);
+
+/** Does a note contain every word of the search, in any order? An empty search matches all. */
+export function matches(note, query) {
+  const t = terms(query);
+  if (!t.length) return true;
+  const text = fold(note.text);
+  return t.every((w) => text.includes(w));
+}
+
+/**
+ * Where a search's words occur in `text`, as [start, end) ranges in the original string,
+ * merged and in order, so they can be highlighted. Matching ignores case and accents.
+ */
+export function matchRanges(text, query) {
+  const words = terms(query);
+  if (!words.length) return [];
+  // Fold character by character, remembering where each folded character came from.
+  const map = [];
+  let folded = "";
+  [...text].reduce((pos, ch) => {
+    const f = fold(ch);
+    for (let k = 0; k < f.length; k++) map.push([pos, pos + ch.length]);
+    folded += f;
+    return pos + ch.length;
+  }, 0);
+  const ranges = [];
+  for (const w of words) {
+    for (let i = folded.indexOf(w); i >= 0; i = folded.indexOf(w, i + 1)) ranges.push([map[i][0], map[i + w.length - 1][1]]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of ranges) {
+    if (merged.length && r[0] <= merged.at(-1)[1]) merged.at(-1)[1] = Math.max(merged.at(-1)[1], r[1]);
+    else merged.push([...r]);
+  }
+  return merged;
+}
