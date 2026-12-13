@@ -41,7 +41,9 @@ const DEFAULT_COLOR = () => THEMES[sheetTheme()].lead[isDark() ? "dark" : "light
 // (character.theme) and force light or dark (character.mode). Both are set in ⋯ → Style….
 // Only known values are used, so an imported file can't put anything else on the page.
 const MODES = ["light", "dark"];
+// With no character open (welcome, system picker), the app is black and white: the Plain theme.
 const sheetTheme = () => {
+  if (!state.ctx) return "plain";
   const t = state.ctx?.character.theme;
   return typeof t === "string" && Object.hasOwn(THEMES, t) ? t : themeId(state.ctx?.spec);
 };
@@ -1228,6 +1230,18 @@ function announceUpdate() {
   if (updated) toast("Updated to the latest version.");
 }
 
+// The stylesheet loads without blocking the first paint (index.html), so the loading screen can
+// show meanwhile. Take it away only once the styles are in and the first screen is drawn, so the
+// page is never seen unstyled (giving up after 15 s, so a failed stylesheet can't trap anyone).
+const stylesReady = new Promise((resolve) => {
+  const css = document.getElementById("app-css");
+  if (!css || css.media === "all" || css.sheet?.cssRules?.length) return resolve();
+  css.addEventListener("load", resolve, { once: true });
+  css.addEventListener("error", resolve, { once: true });
+  setTimeout(resolve, 15000);
+});
+const doneLoading = () => stylesReady.then(() => document.getElementById("loading")?.remove());
+
 async function main() {
   wire();
   announceUpdate();
@@ -1245,6 +1259,7 @@ async function main() {
     await loadSystems();
   } catch (err) {
     $("#message").textContent = err.message;
+    doneLoading();
     return;
   }
   const current = store.getCurrent();
@@ -1255,6 +1270,7 @@ async function main() {
     render();
     showPicker({ cancellable: false });
   }
+  doneLoading();
   if (!store.available) $("#message").textContent = "This browser isn't saving data (private mode?). Export your character before closing the page.";
 }
 
