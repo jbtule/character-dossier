@@ -170,7 +170,7 @@ display = "cards"
 fields = [
   { id = "name",   label = "Weapon", type = "text",     role = "title" },
   { id = "skill",  label = "Skill",  type = "skillRef", showRoll = true },
-  { id = "damage", label = "Damage", type = "text",     role = "stat", options = ["Str+d4", "Str+d6", "Str+d8", "2d4", "2d6", "2d8", "2d10"] },
+  { id = "damage", label = "Damage", type = "text",     role = "stat", roll = true, options = ["Str+d4", "Str+d6", "Str+d8", "2d4", "2d6", "2d8", "2d10"] },
   { id = "range",  label = "Range",  type = "text",     options = ["Melee", "5/10/20", "10/20/40", "12/24/48", "15/30/60", "24/48/96"] },
   { id = "ap",     label = "AP",     type = "number",   role = "badge" },
   { id = "rof",    label = "RoF",    type = "number",   role = "badge" },
@@ -207,7 +207,7 @@ fields = [
   { id = "pp",       label = "PP",       type = "number" },
   { id = "range",    label = "Range",    type = "text" },
   { id = "duration", label = "Duration", type = "text" },
-  { id = "effect",   label = "Effect",   type = "longtext", optional = true },
+  { id = "effect",   label = "Effect",   type = "longtext", optional = true, roll = true },
 ]
 
 [lists.gear]

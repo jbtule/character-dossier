@@ -36,6 +36,19 @@ export function record(log, spec, characterId, result, time = Date.now()) {
   return log;
 }
 
+/**
+ * Change a logged roll's modifier (edited after the roll; the faces never change). The roll is
+ * found by its time; 0 removes the modifier. Mutates and returns the log.
+ */
+export function setModifier(log, characterId, time, modifier) {
+  const entry = log.characters[characterId]?.find((e) => e.t === time);
+  if (entry) {
+    if (modifier) entry.m = modifier;
+    else delete entry.m;
+  }
+  return log;
+}
+
 /** Drop a character's history (the device's face counts keep its rolls). */
 export function forgetCharacter(log, characterId) {
   delete log.characters[characterId];

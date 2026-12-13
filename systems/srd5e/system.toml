@@ -157,7 +157,7 @@ display = "cards"
 fields = [
   { id = "name",   label = "Attack",     type = "text", role = "title" },
   { id = "bonus",  label = "Attack bonus", type = "text", role = "stat" },
-  { id = "damage", label = "Damage",     type = "text", role = "stat", options = ["1d4", "1d6", "1d8", "1d10", "1d12", "2d6"] },
+  { id = "damage", label = "Damage",     type = "text", role = "stat", roll = true, options = ["1d4", "1d6", "1d8", "1d10", "1d12", "2d6"] },
   { id = "type",   label = "Type",       type = "text", role = "stat", options = ["Bludgeoning", "Piercing", "Slashing", "Fire", "Cold", "Lightning", "Thunder", "Acid", "Poison", "Necrotic", "Radiant", "Force", "Psychic"] },
   { id = "range",  label = "Range",      type = "text" },
   { id = "props",  label = "Properties", type = "text", options = ["Finesse", "Light", "Heavy", "Two-Handed", "Versatile", "Thrown", "Reach", "Ammunition", "Loading"] },
@@ -175,7 +175,7 @@ fields = [
   { id = "source", label = "From",    type = "text", options = ["Class", "Subclass", "Species", "Background", "Feat"] },
   { id = "uses",   label = "Uses",    type = "text", role = "stat" },
   { id = "left",   label = "Left",    type = "counter", max = "uses", refillLabel = "Rest" },
-  { id = "effect", label = "Effect",  type = "longtext" },
+  { id = "effect", label = "Effect",  type = "longtext", roll = true },
 ]
 
 [lists.slots]
@@ -198,7 +198,7 @@ fields = [
   { id = "prepared", label = "Prep.",  type = "bool" },
   { id = "time",     label = "Time",   type = "text", options = ["Action", "Bonus Action", "Reaction", "1 minute", "10 minutes", "1 hour"] },
   { id = "range",    label = "Range",  type = "text" },
-  { id = "effect",   label = "Effect", type = "longtext", optional = true },
+  { id = "effect",   label = "Effect", type = "longtext", optional = true, roll = true },
 ]
 
 [lists.equipment]

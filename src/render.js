@@ -5,6 +5,7 @@ import {
   computeSheet, evaluateInSheet, trackerMax, skillPool, isCareerSkill, interpolate, counterMax, counterValue,
   validPortrait, characteristicModifier, skillModifier, signed,
 } from "./engine/sheet.js";
+import { findDice } from "./engine/dice.js";
 import { dieEdges } from "./color.js";
 import { themeFor } from "./themes.js";
 
@@ -309,7 +310,30 @@ function counter(ctx, listId, i, f, item) {
   return `<span class="ctr"><span class="pips-row">${pips}</span><b>${cur}/${max}</b><button ${attrs({ ...ids, "data-reload": true, class: "btn reload", "aria-label": `Refill ${name}`, ...priv })}>${esc(f.refillLabel ?? "Reload")}</button></span>`;
 }
 
-function itemInput(ctx, listId, i, f, item, { wrap = false, ...extra } = {}) {
+// Dice written in a field marked `roll = true` ("2d6+1 damage"): a chip for each, beside the field,
+// that opens the roller with them loaded (app.js). Updated as the text is typed (data-out).
+const DIE_GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="15" r="1.3"/><circle cx="15" cy="9" r="1.3"/><circle cx="9" cy="15" r="1.3"/></svg>';
+function diceChips(ctx, listId, i, fieldId) {
+  const def = ctx.spec.lists?.[listId];
+  const f = def?.fields?.find((x) => x.id === fieldId);
+  const item = ctx.character.lists?.[listId]?.[i];
+  if (!f || !item) return "";
+  const found = findDice(ctx.spec, item[f.id]);
+  if (!found.length) return "";
+  const title = def.fields.find((x) => x.role === "title") ?? def.fields[0];
+  const name = String(item[title?.id] ?? "").trim();
+  const label = name ? `${name}: ${f.label}` : f.label;
+  return found.map((d) => `<button type="button" class="dice-chip" ${attrs({ "data-roll-dice": d.pool.join(" "), "data-roll-mod": d.modifier || null, "data-roll-label": label, "aria-label": `Roll ${d.text}${name ? ` for ${name}` : ""}`, title: `Roll ${d.text}` })}>${DIE_GLYPH}${esc(d.text)}</button>`).join("");
+}
+
+function itemInput(ctx, listId, i, f, item, opts = {}) {
+  const html = itemControl(ctx, listId, i, f, item, opts);
+  if (!f.roll) return html;
+  const priv = privacy(ctx, (f.private || ctx.spec.lists[listId].private) && listKey(listId));
+  return `${html}<span ${attrs({ class: "dice-chips", "data-out": `diceChips:${listId}:${i}:${f.id}`, ...priv })}>${diceChips(ctx, listId, i, f.id)}</span>`;
+}
+
+function itemControl(ctx, listId, i, f, item, { wrap = false, ...extra } = {}) {
   if (f.type === "counter") return counter(ctx, listId, i, f, item);
   const v = item[f.id];
   const base = { "data-list": listId, "data-i": i, "data-f": f.id, "aria-label": `${f.label} ${i + 1}`, ...extra, ...privacy(ctx, (f.private || ctx.spec.lists[listId].private) && listKey(listId)) };
@@ -379,6 +403,7 @@ function table(ctx, listId, def, items) {
 const OUTPUTS = {
   derived: (ctx, id) => show(ctx.sheet.derived[id]),
   pool: (ctx, skillId) => dice(ctx, skillPool(ctx.spec, ctx.character, skillId)) + bonus(ctx, skillId),
+  diceChips,
   charMod: (ctx, id) => esc(signed(characteristicModifier(ctx.spec, ctx.character.characteristics?.[id])) || "—"),
   itemPool(ctx, listId, i, fieldId) {
     const skillId = ctx.character.lists?.[listId]?.[i]?.[fieldId];

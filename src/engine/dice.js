@@ -237,3 +237,44 @@ export function chiSquare(observed, probs) {
   if (df < 1) return { statistic, df: 0, p: 1 };
   return { statistic, df, p: gammaQ(df / 2, statistic / 2) };
 }
+
+// ---------- dice in text ----------
+// "2d6+1", "d8", "1d20 + 5", "2d6+1d8": dice written in a field's text, so it can offer to roll them.
+// Only dice the spec has count: a "dN" maps to the spec's plain numbered die with N sides (no
+// modifier of its own). Nothing else is read: "Str+d6" offers just the d6, since what "Str" means
+// is the game's business.
+
+const TERM = String.raw`(\d{0,2})d(\d{1,3})`;
+const DICE_TEXT = new RegExp(String.raw`(?<![\p{L}\p{N}])${TERM}(?:\s*\+\s*${TERM})*(?:\s*([+\-−])\s*(\d{1,3})(?![\p{L}\p{N}]|\s*d\d))?(?![\p{L}\p{N}])`, "giu");
+const TERM_ONE = new RegExp(TERM, "giu");
+const MAX_DICE = 50;
+
+/** The spec's die for "dN": a plain numbered die with N sides, preferring one whose id is "dN". */
+function dieForSides(spec, sides) {
+  const plain = Object.keys(spec.dice ?? {}).filter((id) => spec.dice[id].sides === sides && !spec.dice[id].modifier);
+  return plain.includes(`d${sides}`) ? `d${sides}` : plain[0] ?? null;
+}
+
+/**
+ * Dice written in text: [{ index, text, pool: [dieId, …], modifier }], in order. A match with a die
+ * the spec doesn't have, no dice, or more than 50 dice is left out.
+ */
+export function findDice(spec, text) {
+  const found = [];
+  for (const m of String(text ?? "").matchAll(DICE_TEXT)) {
+    const whole = m[0].trimEnd();
+    const sign = m.at(-2);
+    const mod = sign ? (sign === "+" ? 1 : -1) * Number(m.at(-1)) : 0;
+    const diceText = sign ? whole.slice(0, whole.lastIndexOf(sign)) : whole;
+    const pool = [];
+    let ok = true;
+    for (const t of diceText.matchAll(TERM_ONE)) {
+      const id = dieForSides(spec, Number(t[2]));
+      const n = t[1] === "" ? 1 : Number(t[1]);
+      if (!id || n < 1) { ok = false; break; }
+      pool.push(...Array(n).fill(id));
+    }
+    if (ok && pool.length && pool.length <= MAX_DICE) found.push({ index: m.index, text: whole, pool, modifier: mod });
+  }
+  return found;
+}
