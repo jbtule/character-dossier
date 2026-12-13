@@ -698,6 +698,8 @@ function renderNotes() {
 function openNotes() {
   if (!state.ctx) return;
   editingNote = null;
+  // The compact bar's status, so trackers and conditions stay in view while writing.
+  $("#notes-status").innerHTML = miniPortrait(state.ctx) + miniSummary(state.ctx);
   renderNotes();
   $("#notes-dialog").showModal();
   $("#note-new").focus();

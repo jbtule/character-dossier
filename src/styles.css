@@ -402,13 +402,17 @@ dialog .field .note{font-weight:400}
 .roll-result:empty::before{content:"Roll to see the result";display:block;color:var(--mute);font-size:14px;padding-top:6px}
 /* Game notes */
 /* Nearly full screen: notes are for reading back through, not a quick prompt */
-.notes-dialog{width:min(760px,calc(100vw - 32px));height:calc(100dvh - 32px);max-width:none;max-height:none;box-sizing:border-box;padding-top:0}
+.notes-dialog{--pad:20px;width:min(760px,calc(100vw - 32px));height:calc(100dvh - 32px);max-width:none;max-height:none;box-sizing:border-box;padding:0 var(--pad) var(--pad)}
 @media(max-width:600px){
-  .notes-dialog{width:100vw;height:100dvh;margin:0;border:0;border-radius:0;padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-  .notes-head{padding-top:max(16px,env(safe-area-inset-top))}
+  .notes-dialog{--pad:16px;width:100vw;height:100dvh;margin:0;border:0;border-radius:0;padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .notes-status{padding-top:max(8px,env(safe-area-inset-top))}
 }
-.notes-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:20px 0 12px;background:var(--panel)}
-.notes-head h2{margin:0;margin-right:auto}
+.notes-head{position:sticky;top:0;z-index:1;padding:0 0 12px;background:var(--panel)}
+/* The compact bar's status (name, trackers, stats, conditions), kept in view while writing notes */
+.notes-status{display:flex;align-items:center;gap:10px;margin:0 calc(-1 * var(--pad));padding:8px var(--pad);background:var(--lead-fill);color:var(--on-lead)}
+.notes-status:empty{display:none}
+.notes-title-row{display:flex;align-items:center;gap:12px;padding-top:14px}
+.notes-title-row h2{margin:0;margin-right:auto}
 .notes-head .btn.icon{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
 .note-add{display:flex;gap:8px;align-items:stretch}
 /* Grow with the text (field-sizing, or fitHeight in app.js), from two lines up to 40% of the
