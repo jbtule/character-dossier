@@ -124,11 +124,19 @@ test("tracker reminders show their count only while the tracker is above 0", () 
   assert.match(body({ fatigue: 1 }), /-1 to all Trait rolls\. A 3rd level/);
 });
 
-test("every sheet section carries its name and short label for the phone index", () => {
+test("every jump point carries its name and short label: sections, and each field of a notes section with several", () => {
   const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
   const body = renderSheet({ spec: dl, character: normalizeCharacter(dl, { system: "deadlands" }), shown: new Set() }).body;
-  const navs = [...body.matchAll(/<section [^>]*id="([^"]+)"[^>]*data-nav="([^"]+)"[^>]*data-nav-short="([^"]+)"/g)].map((m) => `${m[1]}:${m[3]}`);
-  assert.deepEqual(navs, ["sec-characteristics:Attrib", "sec-trackers:Cond.", "sec-skills:Skills", "sec-weapons:Weapons", "sec-edges:Edges", "sec-hindrances:Hindr.", "sec-gear:Gear", "sec-powers:Powers", "sec-advances:Adv.", "sec-notes:Notes"]);
+  const navs = [...body.matchAll(/<(?:section|div) [^>]*id="([^"]+)"[^>]*data-nav="([^"]+)"[^>]*data-nav-short="([^"]+)"/g)].map((m) => `${m[1]}:${m[3]}`);
+  assert.deepEqual(navs, ["sec-characteristics:Attrib", "sec-trackers:Cond.", "sec-skills:Skills", "sec-weapons:Weapons", "sec-edges:Edges", "sec-hindrances:Hindr.", "sec-gear:Gear", "sec-powers:Powers", "sec-advances:Adv.", "sec-note-background:Backgr.", "sec-note-notes:Notes"]);
+  // The notes section itself isn't a jump point when its fields are.
+  assert.doesNotMatch(body, /<section [^>]*id="sec-notes"[^>]*data-nav=/);
+  // EotE's notes split the same way: Motivation and Notes.
+  const eoteBody = renderSheet({ spec, character, shown: new Set() }).body;
+  assert.match(eoteBody, /id="sec-note-motivation" data-nav="Motivation"/);
+  // A notes section with one field stays a single jump point.
+  const one = { ...spec, layout: spec.layout.map((s) => (s.type === "notes" ? { ...s, fields: ["notes"] } : s)) };
+  assert.match(renderSheet({ spec: one, character, shown: new Set() }).body, /<section [^>]*id="sec-notes"[^>]*data-nav="Notes"/);
 });
 
 test("the compact bar lists trackers, summary stats and active conditions", async () => {

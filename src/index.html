@@ -79,7 +79,10 @@
   <button class="menu-trigger notes-trigger" data-notes-trigger aria-label="Game notes" title="Game notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></button>
   <button class="menu-trigger roll-trigger" data-roll-trigger aria-label="Roll dice" title="Roll dice" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></button>
   <button class="menu-trigger" data-menu-trigger popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
-  <button class="sec-strip" id="sec-strip" aria-haspopup="true" aria-expanded="false" aria-controls="jump"><span class="sec-strip-name" id="sec-strip-name"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="sec-strip">
+    <button class="sec-strip-btn" id="sec-strip" aria-haspopup="true" aria-expanded="false" aria-controls="jump"><span class="sec-strip-name" id="sec-strip-name"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="lock strip-lock" id="strip-lock" hidden></button>
+  </div>
 </div>
 <nav class="jump" id="jump" aria-label="Jump to section"></nav>
 <main class="band"><div class="wrap">
