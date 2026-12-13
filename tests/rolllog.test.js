@@ -196,3 +196,20 @@ test("stats offer to roll what a fairness check still needs", () => {
   assert.match(enough, /data-check="ability" data-more="150">Roll 150 more</);
   assert.match(enough, /data-check="all" data-more="150">Roll 150 of each die</);
 });
+
+test("a roll from a skill keeps its name and modifier: logged, totalled and shown", () => {
+  const r = roll(deadlands, ["d8"], script(4)); // rolls a 5
+  r.label = "Shooting";
+  r.modifier = 2;
+  r.total += 2;
+  const log = record(emptyLog(), deadlands, "a", r, 1000);
+  assert.deepEqual(log.characters.a[0], { t: 1000, d: [["d8", 4]], s: "Shooting", m: 2 });
+  const back = replay(deadlands, log.characters.a[0]);
+  assert.equal(back.total, 7);
+  assert.equal(back.label, "Shooting");
+  assert.match(resultHtml(deadlands, r), /Total<\/small> <b>7<\/b> <small>\(5 \+ 2\)<\/small>/);
+  assert.match(historyHtml(deadlands, [back]), /<b class="for">Shooting<\/b>/);
+  // Plain rolls are unchanged.
+  const plain = record(emptyLog(), deadlands, "a", roll(deadlands, ["d8"], script(4)), 1);
+  assert.deepEqual(plain.characters.a[0], { t: 1, d: [["d8", 4]] });
+});

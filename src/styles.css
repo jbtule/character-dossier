@@ -139,6 +139,13 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .pips button{width:20px;height:24px;border:0;background:color-mix(in srgb,var(--lead) 16%,transparent);clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%,30% 50%);cursor:pointer;padding:0}
 .pips button.on{background:var(--lead)}
 .pool{display:flex;gap:3px;min-width:5.6em;justify-content:flex-end;align-items:center}
+/* A skill's dice pool is a button: tap to roll it */
+button.pool{appearance:none;border:1px solid transparent;border-radius:8px;background:none;padding:2px 4px;margin:-2px -4px;font:inherit;color:inherit;cursor:pointer}
+button.pool:hover{border-color:var(--line);background:color-mix(in srgb,var(--lead) 8%,transparent)}
+button.pool>span{display:flex;gap:3px;justify-content:flex-end;align-items:center}
+.roll-for{margin:12px 0 0;font:600 15px "Chakra Petch",Inter,sans-serif}
+.roll-for small{font-weight:400;color:var(--mute)}
+.history time .for{display:block;color:var(--ink);font-weight:600}
 .grp{font:600 14px var(--font-ui);color:var(--lead);margin:14px 0 2px}
 .grp:first-child{margin-top:0}
 .head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}

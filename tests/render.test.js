@@ -158,3 +158,11 @@ test("die icons that would vanish into the panel get an outline in that mode", (
   const setback = renderSheet({ spec: { ...spec, skillRoll: { setback: "1" } }, character, shown: new Set() }).body;
   assert.match(tag(setback, /<i class="die[^"]*" style="[^"]*" title="Setback">/), /--die-edge:light-dark\(var\(--die\),var\(--mute\)\)/);
 });
+
+test("skill dice pools are buttons that roll the skill", () => {
+  const all = html();
+  const skill = spec.skills[0];
+  assert.match(all, new RegExp(`<button type="button" class="pool" data-roll-skill="${skill.id}" aria-label="Roll ${skill.label}"`));
+  // The pool's dice still refresh through data-out, now inside the button.
+  assert.match(all, new RegExp(`data-roll-skill="${skill.id}"[^>]*><span data-out="pool:${skill.id}">`));
+});

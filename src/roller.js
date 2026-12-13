@@ -68,7 +68,9 @@ export function poolText(spec, ids) {
 /** Totals line: number total and/or symbol tally. */
 function summaryHtml(spec, r) {
   const parts = [];
-  if (r.total != null) parts.push(`<span class="total"><small>Total</small> <b>${esc(signed(r.total))}</b></span>`);
+  // With a skill's flat modifier, show how the total is made up: "17 (12 + 5)".
+  const parts_of = r.modifier ? ` <small>(${esc(signed(r.total - r.modifier))} ${r.modifier < 0 ? MINUS : "+"} ${Math.abs(r.modifier)})</small>` : "";
+  if (r.total != null) parts.push(`<span class="total"><small>Total</small> <b>${esc(signed(r.total))}</b>${parts_of}</span>`);
   const syms = Object.entries(r.symbols).filter(([, n]) => n);
   if (syms.length) parts.push(`<span class="tally">${syms.map(([s, n]) => `<span><b>${n}</b> ${esc(symLabel(spec, s))}</span>`).join("")}</span>`);
   if (!parts.length) parts.push('<span class="tally"><span>All blanks</span></span>');
@@ -95,7 +97,7 @@ const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day:
 export function historyHtml(spec, rolls) {
   if (!rolls.length) return '<p class="note">No rolls yet for this character.</p>';
   return `<ol class="history">${rolls.map((r) =>
-    `<li><time datetime="${new Date(r.time).toISOString()}">${esc(when(r.time))}</time><span class="faces">${r.dice.map((d) =>
+    `<li><time datetime="${new Date(r.time).toISOString()}">${esc(when(r.time))}${r.label ? `<b class="for">${esc(r.label)}</b>` : ""}</time><span class="faces">${r.dice.map((d) =>
       `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die, spec)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span></li>`).join("")}</ol>`;
 }
 

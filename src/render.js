@@ -237,7 +237,7 @@ const WIDGETS = {
       return `<div class="sk">${car}
         <span class="nm">${esc(s.label)}<em>${esc(abbr[s.characteristic] ?? "")}</em></span>
         <span class="pips">${Array.from({ length: max }, (_, i) => `<button ${attrs({ "data-rank": s.id, "data-r": i + 1, class: i < r ? "on" : null, "aria-label": `${s.label} ${rankLabel(i + 1)}`, title: spec.skillRankLabels ? rankLabel(i + 1) : null, "aria-pressed": String(i < r) })}></button>`).join("")}</span>
-        <span class="pool" data-out="pool:${esc(s.id)}">${OUTPUTS.pool(ctx, s.id)}</span></div>`;
+        <button type="button" class="pool" data-roll-skill="${esc(s.id)}" aria-label="Roll ${esc(s.label)}" title="Roll ${esc(s.label)}"><span data-out="pool:${esc(s.id)}">${OUTPUTS.pool(ctx, s.id)}</span></button></div>`;
     };
     const groupHtml = (g) => `<div class="grp">${esc(g)}</div>` + (spec.skills ?? []).filter((s) => s.group === g).map(row).join("");
     const columns = sec.columns ?? [spec.skillGroups ?? []];
@@ -314,7 +314,14 @@ function cards(ctx, listId, def, items) {
     const restHtml = rest.map((f) => {
       if (f.type === "longtext") return itemInput(ctx, listId, i, f, item);
       if (f.type === "counter") return counterMax(f, item) ? `<div class="row">${esc(f.label)} ${counter(ctx, listId, i, f, item)}</div>` : "";
-      const roll = f.type === "skillRef" && f.showRoll ? `<span class="pool" data-out="itemPool:${esc(listId)}:${i}:${esc(f.id)}">${OUTPUTS.itemPool(ctx, listId, i, f.id)}</span>` : "";
+      // A pool from a skill opens the dice roller with it loaded (app.js).
+      const rollSkill = item[f.id];
+      const skillName = ctx.spec.skills?.find((x) => x.id === rollSkill)?.label;
+      const roll = f.type === "skillRef" && f.showRoll
+        ? (skillName
+          ? `<button type="button" class="pool" data-roll-skill="${esc(rollSkill)}" aria-label="Roll ${esc(skillName)}" title="Roll ${esc(skillName)}"><span data-out="itemPool:${esc(listId)}:${i}:${esc(f.id)}">${OUTPUTS.itemPool(ctx, listId, i, f.id)}</span></button>`
+          : `<span class="pool" data-out="itemPool:${esc(listId)}:${i}:${esc(f.id)}">${OUTPUTS.itemPool(ctx, listId, i, f.id)}</span>`)
+        : "";
       return `<div class="row">${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { wrap: true })}${roll}</div>`;
     });
     // Keep the skill/roll row right under the title, like the reference sheet.
