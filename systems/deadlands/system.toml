@@ -303,3 +303,195 @@ span = "half"
 type = "notes"
 fields = ["background", "notes"]
 span = "full"
+
+# ---------- Import from a filled-in PDF ----------
+# Import… also takes a PDF of the official fillable Savage Worlds character sheet (as filled in by
+# character generators). Each rule picks form fields by name (`field`: exact, or /regex/ with $1…
+# captures), can filter or reshape the value (`match` regex, `value` template, `map` table) and says
+# where it goes (`to`). Templates: {} this field's value, {#1} a `match` capture, {Other Field $1}
+# another field's value. See docs/DESIGN.md.
+[pdfImport]
+label = "Savage Worlds character sheet"
+detect = ["Agility CHECK", '/^Skills \d+ CHECK$/', '/^Edges & Advancements \d+$/']
+leftovers = "notes"            # filled fields no rule took are listed in Notes, so nothing is lost
+ignore = ["Parry", "Toughness", "Bennies", "Conviction", '/^Skills \d+ Mod$/', '/^Weapons WT \d+$/']
+
+# Name, with the nickname in quotes after the first name: Otto "Pins" Kessel
+[[pdfImport.rules]]
+field = "Name"
+to = "name"
+[[pdfImport.rules]]
+field = "Nickname"
+source = "{Name}"
+match = '^(\S+)\s+(.+)$'
+value = '{#1} "{}" {#2}'
+to = "name"
+
+[[pdfImport.rules]]
+field = "Info"
+to = "concept"
+
+[[pdfImport.rules]]
+field = "Pace"
+to = "pace"
+
+# Attributes are die checkboxes whose value is the die (4…12); "Mod" +1/+2 on a d12 means d12+1/+2.
+[[pdfImport.rules]]
+field = '/^(Agility|Smarts|Spirit|Strength|Vigor) CHECK$/'
+to = "characteristics"
+key = "$1"
+[[pdfImport.rules]]
+field = '/^(Agility|Smarts|Spirit|Strength|Vigor) Mod$/'
+value = "{$1 CHECK}{}"
+map = { "12+1" = 13, "12+2" = 14 }
+to = "characteristics"
+key = "$1"
+
+# Skills: "Skills 7" names the skill, "Skills 7 CHECK" is its die. (A field a rule reads, like
+# {Skills $1}, counts as used.)
+[[pdfImport.rules]]
+field = '/^Skills (\d+) CHECK$/'
+to = "skills"
+key = "{Skills $1}"
+map = { "4" = 1, "6" = 2, "8" = 3, "10" = 4, "12" = 5 }
+# Hindrances: "Curious (Major)"
+[[pdfImport.rules]]
+field = '/^Hindrances (\d+)$/'
+match = '^(.*?)\s*(?:\((Major|Minor)\))?$'
+value = "{#1}"
+to = "lists.hindrances.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Hindrances (\d+)$/'
+match = '\((Major|Minor)\)\s*$'
+value = "{#1}"
+to = "lists.hindrances.severity"
+row = "$1"
+
+# "Edges & Advancements" holds edges, the rank ("Novice with 2 Advances") and advances.
+[[pdfImport.rules]]
+field = '/^Edges & Advancements \d+$/'
+match = '^(Novice|Seasoned|Veteran|Heroic|Legendary) with \d+ Advances?$'
+value = "{#1}"
+to = "rank"
+[[pdfImport.rules]]
+field = '/^Edges & Advancements (\d+)$/'
+match = '^Raise (Agility|Smarts|Spirit|Strength|Vigor)\b'
+value = "Raise an attribute"
+to = "lists.advances.kind"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Edges & Advancements (\d+)$/'
+match = '^Raise .*\b(two|2) skills\b'
+flags = "i"
+value = "Raise two skills"
+to = "lists.advances.kind"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Edges & Advancements (\d+)$/'
+match = '^Raise .*\b(one|a|1) skill\b'
+flags = "i"
+value = "Raise one skill"
+to = "lists.advances.kind"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Edges & Advancements (\d+)$/'
+match = '^Remove\b'
+value = "Remove a Hindrance"
+to = "lists.advances.kind"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Edges & Advancements (\d+)$/'
+match = '^(Raise|Remove)\b'
+to = "lists.advances.detail"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Edges & Advancements (\d+)$/'
+match = '^(?!(Raise|Remove)\b)(?!(Novice|Seasoned|Veteran|Heroic|Legendary) with \d+ Advances?$)'
+to = "lists.edges.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Edges & Advancements \d+$/'
+match = '^Arcane Background \((.+)\)$'
+value = "{#1}"
+to = "arcane"
+
+# Powers
+[[pdfImport.rules]]
+field = '/^Power (\d+)$/'
+to = "lists.powers.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^PP (\d+)$/'
+to = "lists.powers.pp"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Power Range (\d+)$/'
+to = "lists.powers.range"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Duration (\d+)$/'
+to = "lists.powers.duration"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Effect (\d+)$/'
+to = "lists.powers.effect"
+row = "$1"
+
+# Weapons; "2 shots" in the notes fills Shots
+[[pdfImport.rules]]
+field = '/^Weapons (\d+)$/'
+to = "lists.weapons.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Weapons Range (\d+)$/'
+to = "lists.weapons.range"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Weapons Damage (\d+)$/'
+to = "lists.weapons.damage"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Weapons AP (\d+)$/'
+to = "lists.weapons.ap"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Weapons ROF (\d+)$/'
+to = "lists.weapons.rof"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Weapons (\d+)$/'          # melee: a blank range or "Melee" means Fighting
+source = "{Weapons Range $1}"
+match = '^\s*(Melee)?\s*$'
+flags = "i"
+value = "fighting"
+to = "lists.weapons.skill"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Weapons Range (\d+)$/'
+match = '\d+/\d+/\d+'
+value = "shooting"
+to = "lists.weapons.skill"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Weapons Notes (\d+)$/'
+to = "lists.weapons.notes"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Weapons Notes (\d+)$/'
+match = '(\d+) shots'
+value = "{#1}"
+to = "lists.weapons.shots"
+row = "$1"
+
+# Gear; the generator puts cash in the gear list as "Cash: $241.5"
+[[pdfImport.rules]]
+field = '/^Gear \d+$/'
+match = '^Cash:\s*\$?([\d.,]+)'
+value = "{#1}"
+to = "money"
+[[pdfImport.rules]]
+field = '/^Gear (\d+)$/'
+match = '^(?!Cash:)'
+to = "lists.gear.name"
+row = "$1"

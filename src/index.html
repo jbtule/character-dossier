@@ -47,7 +47,7 @@
 </head>
 <body>
 <div class="loading" id="loading" role="status"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 88 28v44L50 94 12 72V28z"/><path d="M50 26 74 66H26z"/><path d="M50 6v20M88 28 74 66M12 28l14 38M50 94 26 66M50 94l24-28M12 72l14-6M88 72l-14-6M12 28l38-2 38 2"/></svg><p>Character Dossier</p><p class="slow">Still loading… check your connection.</p></div>
-<input type="file" id="file" accept="application/json,.json" hidden>
+<input type="file" id="file" accept="application/json,.json,application/pdf,.pdf" hidden>
 <input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
 
 <div id="menu" class="menu" popover role="menu" aria-label="Character actions">
@@ -138,6 +138,13 @@
     </div>
   </fieldset>
   <div class="dlg-actions"><button class="btn primary" id="style-close">Done</button></div>
+</dialog>
+
+<dialog id="pdf-game-dialog" aria-labelledby="pdf-game-title">
+  <h2 id="pdf-game-title">Which game is this PDF for?</h2>
+  <p class="note" id="pdf-game-note"></p>
+  <div class="pdf-games" id="pdf-game-list"></div>
+  <div class="dlg-actions"><button class="btn" id="pdf-game-cancel">Cancel</button></div>
 </dialog>
 
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">

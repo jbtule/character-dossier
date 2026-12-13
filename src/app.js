@@ -1164,9 +1164,68 @@ function exportCharacter() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// A filled-in PDF character sheet: read its form fields and let each game's spec ([pdfImport]) say
+// whether it knows the sheet. The PDF reader loads only when someone imports a PDF.
+async function characterFromPdf(file) {
+  const { readPdfFields } = await import("./engine/pdfform.js");
+  const { importFromPdf, pdfImportScore } = await import("./engine/pdfimport.js");
+  const fields = await readPdfFields(await file.arrayBuffer());
+  if (!Object.keys(fields).length) throw new Error("this PDF has no form fields to read. Only fillable sheets (not printed or flattened ones) can be imported.");
+  const matches = [];
+  for (const s of state.systems) {
+    const spec = await loadSpec(s.id);
+    if (pdfImportScore(spec, fields)) matches.push(spec);
+  }
+  if (!matches.length) throw new Error("none of the games here recognise this PDF's form fields.");
+  // More than one game knows this sheet (two games built on the same rules): ask which one.
+  const spec = matches.length === 1 ? matches[0] : await pickGame(matches, file.name);
+  if (!spec) return null;
+  const { character, leftover } = importFromPdf(spec, fields);
+  return { spec, character, leftover, label: spec.pdfImport.label ?? spec.name };
+}
+
+/** "Which game is this PDF for?" with just the games that recognise it. Resolves to a spec, or null. */
+function pickGame(specs, fileName) {
+  const dlg = $("#pdf-game-dialog");
+  $("#pdf-game-note").textContent = `More than one game here can read ${fileName}. Pick the one your character is for.`;
+  $("#pdf-game-list").innerHTML = specs.map((s, i) => `<button class="sys" data-pick="${i}"><b>${esc(s.name)}</b>${s.pdfImport?.label ? `<small>Reads it as a ${esc(s.pdfImport.label)}</small>` : ""}</button>`).join("");
+  dlg.showModal();
+  return new Promise((resolve) => {
+    const done = (spec) => { dlg.removeEventListener("click", onClick); dlg.removeEventListener("close", onClose); if (dlg.open) dlg.close(); resolve(spec); };
+    const onClick = (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (b) done(specs[+b.dataset.pick]);
+      else if (e.target.id === "pdf-game-cancel" || e.target === dlg) done(null);
+    };
+    const onClose = () => done(null);
+    dlg.addEventListener("click", onClick);
+    dlg.addEventListener("close", onClose);
+  });
+}
+
 async function importFile(file) {
   const msg = $("#message");
   try {
+    const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+    if (isPdf) {
+      const picked = await characterFromPdf(file);
+      if (!picked) return; // they cancelled the "which game" question
+      const { spec, character: raw, leftover, label } = picked;
+      const character = normalizeCharacter(spec, raw);
+      state.currentId = store.add(character);
+      state.ctx = { spec, character };
+      state.snapshot = changes.snapshot(character);
+      store.setCurrent(state.currentId);
+      $("#picker-error").textContent = "";
+      if ($("#picker").open) $("#picker").close();
+      render();
+      const n = leftover.length;
+      msg.dataset.kind = "info";
+      const them = n === 1 ? "it's" : "they're";
+      const rest = n ? ` ${n} filled field${n === 1 ? "" : "s"} didn't fit the sheet; ${spec.pdfImport.leftovers ? `${them} listed in Notes` : "check against the PDF"}.` : "";
+      msg.textContent = `Imported ${file.name} (${label}) as a ${spec.name} character.${rest} Check it over: PDF forms can cut long text short.`;
+      return;
+    }
     const data = JSON.parse(await file.text());
     if (!data || typeof data !== "object" || !data.system) throw new Error("This file isn't a character: it has no “system”.");
     if (!state.systems.some((s) => s.id === data.system)) throw new Error(`This character uses the “${data.system}” system, which isn't available here.`);
@@ -1182,6 +1241,7 @@ async function importFile(file) {
     render();
   } catch (err) {
     // Show the problem where the person is looking: in the picker if it's open, else on the page.
+    delete msg.dataset.kind;
     const text = `Couldn't import ${file.name}: ${err.message}`;
     if ($("#picker").open) $("#picker-error").textContent = text;
     else msg.textContent = text;

@@ -1,0 +1,93 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { deflateSync } from "node:zlib";
+import { fileURLToPath } from "node:url";
+import { readPdfFields, pdfText } from "../src/engine/pdfform.js";
+import { importFromPdf, pdfImportScore } from "../src/engine/pdfimport.js";
+import { loadSpecFile } from "../tools/spec-file.mjs";
+
+const spec = (id) => loadSpecFile(fileURLToPath(new URL(`../systems/${id}/system.toml`, import.meta.url)));
+const deadlands = spec("deadlands");
+
+/** A tiny fillable PDF: plain objects, one field inside a compressed object stream, and an update. */
+function samplePdf() {
+  const enc = new TextEncoder();
+  const parts = [];
+  const add = (s) => parts.push(typeof s === "string" ? enc.encode(s) : s);
+  add("%PDF-1.7\n");
+  add("1 0 obj\n<< /Type /Catalog /AcroForm << /Fields [2 0 R 3 0 R 4 0 R] >> >>\nendobj\n");
+  add("2 0 obj\n<< /FT /Tx /T (Name) /V (Otto \\(Pins\\) Kessel) >>\nendobj\n");
+  add("3 0 obj\n<< /FT /Btn /T (Smarts CHECK) /V /10 >>\nendobj\n");
+  add("4 0 obj\n<< /T (Gear) /Kids [5 0 R] >>\nendobj\n");
+  add("5 0 obj\n<< /FT /Tx /Parent 4 0 R /T (1) /V <FEFF004C0061006E007400650072006E> >>\nendobj\n");
+  // Object 6 lives in an object stream.
+  const inner = "6 0 << /FT /Tx /T (Pace) /V (6) >>";
+  const header = "6 0 ";
+  const body = deflateSync(enc.encode(header + inner.slice(4)));
+  add(`7 0 obj\n<< /Type /ObjStm /N 1 /First ${header.length} /Filter /FlateDecode /Length ${body.length} >>\nstream\n`);
+  add(body);
+  add("\nendstream\nendobj\n");
+  // An incremental update changes the name.
+  add("2 0 obj\n<< /FT /Tx /T (Name) /V (Otto Kessel) >>\nendobj\n");
+  add("trailer\n<< /Root 1 0 R >>\n%%EOF\n");
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+test("reads form fields: escapes, UTF-16, checkboxes, parents, object streams, updates", async () => {
+  const f = await readPdfFields(samplePdf());
+  assert.equal(f.Name, "Otto Kessel"); // the later definition wins
+  assert.equal(f["Smarts CHECK"], "10");
+  assert.equal(f["Gear.1"], "Lantern");
+  assert.equal(f.Pace, "6");
+  assert.equal(pdfText({ str: new TextEncoder().encode("a (b)") }), "a (b)");
+});
+
+test("rejects files that aren't PDFs, and encrypted ones", async () => {
+  await assert.rejects(readPdfFields(new TextEncoder().encode("{}")), /isn't a PDF/);
+  await assert.rejects(readPdfFields(new TextEncoder().encode("%PDF-1.4\ntrailer << /Encrypt 9 0 R >>")), /encrypted/);
+});
+
+// Fields as the official fillable Savage Worlds sheet names them.
+const swSheet = {
+  Name: "Otto Kessel", Nickname: "Pins", Info: "Mad scientist", Pace: "6", Parry: "4", Toughness: "5",
+  "Agility CHECK": "6", "Smarts CHECK": "12", "Smarts Mod": "+1", "Spirit CHECK": "6", "Strength CHECK": "6", "Vigor CHECK": "6",
+  "Skills 1": "Weird Science", "Skills 1 CHECK": "10", "Skills 2": "Common Knowledge", "Skills 2 CHECK": "4",
+  "Skills 3": "Language (Spanish)", "Skills 3 CHECK": "6",
+  "Hindrances 1": "Curious (Major)", "Hindrances 2": "Loyal",
+  "Edges & Advancements 1": "Arcane Background (Mad Scientist)", "Edges & Advancements 2": "Novice with 2 Advances",
+  "Edges & Advancements 3": "Raise Spirit one die type", "Edges & Advancements 4": "Raise two skills",
+  "Power 1": "Bolt", "PP 1": "1", "Power 2": "Beast Friend", "PP 2": "Special",
+  "Weapons 1": "Derringer (.41)", "Weapons Range 1": "3/6/12", "Weapons AP 1": "0", "Weapons Notes 1": "Hidden; 2 shots",
+  "Weapons 2": "Knife", "Weapons Range 2": "Melee", "Weapons 3": "Club",
+  "Gear 1": "Cash: $241.5", "Gear 2": "Canteen", "Gear 3": "Off", "Gear 4": "",
+};
+
+test("the Deadlands spec recognises the Savage Worlds sheet; other games don't", () => {
+  assert.ok(pdfImportScore(deadlands, swSheet) > 0);
+  assert.equal(pdfImportScore(spec("eote"), swSheet), 0);
+  assert.equal(pdfImportScore(spec("srd5e"), swSheet), 0);
+});
+
+test("the Deadlands mapping fills the sheet", () => {
+  const { character: c, leftover } = importFromPdf(deadlands, swSheet);
+  assert.equal(c.name, 'Otto "Pins" Kessel');
+  assert.equal(c.concept, "Mad scientist");
+  assert.equal(c.rank, "Novice");
+  assert.equal(c.arcane, "Mad Scientist");
+  assert.equal(c.money, 241.5);
+  assert.equal(c.pace, 6);
+  assert.deepEqual(c.characteristics, { agility: 6, smarts: 13, spirit: 6, strength: 6, vigor: 6 }); // d12+1
+  assert.deepEqual(c.skills, { weirdScience: 4, commonKnowledge: 1, language: 2 }); // "Language (Spanish)"
+  assert.deepEqual(c.lists.hindrances.map((h) => [h.name, h.severity]), [["Curious", "Major"], ["Loyal", ""]]);
+  assert.deepEqual(c.lists.edges.map((e) => e.name), ["Arcane Background (Mad Scientist)"]);
+  assert.deepEqual(c.lists.advances.map((a) => a.kind), ["Raise an attribute", "Raise two skills"]);
+  assert.deepEqual(c.lists.powers.map((p) => [p.name, p.pp]), [["Bolt", 1], ["Beast Friend", null]]);
+  assert.deepEqual(c.lists.weapons.map((w) => [w.name, w.skill, w.shots, w.ap]), [["Derringer (.41)", "shooting", "2", 0], ["Knife", "fighting", "", null], ["Club", "fighting", "", null]]);
+  assert.deepEqual(c.lists.gear.map((g) => g.name), ["Canteen"]);
+  // Not matched: a non-number PP. Parry and Toughness are ignored.
+  assert.deepEqual(leftover.map((l) => l.field), ["PP 2"]);
+  assert.match(c.notes, /From the PDF, not matched:\nPP 2: Special/);
+});
