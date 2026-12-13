@@ -27,6 +27,8 @@ Conventions that keep specs readable:
 |---|---|
 | `src/engine/formula.js` | Filtrex wrapper: compile cache, error values to `{ value, error }`, identifier scan for dependency order |
 | `src/engine/sheet.js` | Game-agnostic logic: blank characters, item formulas, derived values, tracker maximums, dice pools. No DOM; tested in Node |
+| `src/engine/pdfform.js` | Reads a PDF's filled-in form fields (name → value): objects, compressed object streams, strings, incremental updates. No rendering, no encryption. Loaded only when a PDF is imported; tested in Node |
+| `src/engine/pdfimport.js` | Turns those fields into a character with a spec's `[pdfImport]` rules. Game-agnostic; tested in Node |
 | `src/engine/dice.js` | Die faces, fair random rolls, exact outcome odds, chi-square goodness of fit. No DOM; tested in Node |
 | `src/engine/rolllog.js` | The device's roll log: face counts per die, each character's recent rolls, per-die stats and verdicts. No DOM; tested in Node |
 | `src/roller.js` | Markup for the dice roller dialog: tray, pool, results, history, stats |
@@ -182,6 +184,35 @@ Stored on the character as `careerSkills: ["computers", …]`, ticked by the pla
 A running log of short notes made at the table ("Owes Marcus 20 credits"), per character, one tap from anywhere: a notes button sits beside the dice button in the header band and the compact bar. The panel is full screen on phones and nearly the window's height elsewhere, since notes are for reading back through. Its top shows the compact bar's status (portrait, name, trackers, key stats, active conditions) in the header's color, so wounds and conditions stay in view while writing. Type in the box at the top and press Enter (Shift+Enter for a new line) to add a note, stamped with the time. The box grows with the text, from two lines up to 40% of the screen, then scrolls; the edit box does the same. Pinned notes stay at the top; the rest are grouped by day ("Today", "Yesterday", "Sat, Dec 12"), newest first. A search box beside the title filters the notes as you type: a note must contain every word, in any order, ignoring case and accents ("flustert" finds "flüstert"); matches are highlighted, a line says "3 of 12 notes", and Escape clears the search before it closes the panel. Each note can be pinned, edited (in place; Enter saves, Escape cancels, emptying it deletes it) or deleted (after a confirmation).
 
 Notes are stored on the character as `journal: [{ id, t, text, pinned }]`, an engine-level field like `color` and `portrait`, so they go with Export and Import. Every change is saved like any other edit, so it appears in the change history ("Game note pinned: …") and can be undone. `src/engine/journal.js` holds the logic (no DOM, tested in Node) and `src/notes.js` the panel markup. The spec's own Notes field stays for long-form writing; the log is for quick jotting during play, so it isn't blurred like private fields: it only opens when tapped.
+
+## Importing a filled-in PDF
+
+Import… takes a fillable PDF character sheet as well as a character file. The app reads the PDF's form fields (`pdfform.js`) and asks each game's spec whether it knows the sheet: a spec's `[pdfImport]` lists `detect` field names (exact or `/regex/`), all of which must be present. The best match builds the character with its rules (`pdfimport.js`). A PDF with no form fields (printed, flattened or drawn sheets) can't be imported, and the app says so.
+
+```toml
+[pdfImport]
+label = "Savage Worlds character sheet"     # named in the "Imported …" message
+detect = ["Agility CHECK", '/^Skills \d+ CHECK$/']
+leftovers = "notes"                          # filled fields no rule took are listed in this text field
+ignore = ["Parry", "Toughness"]              # fields left out of the leftovers on purpose
+
+[[pdfImport.rules]]
+field = '/^Skills (\d+) CHECK$/'             # an exact field name, or /regex/ whose captures are $1…$9
+to = "skills"                                # where it goes (below)
+key = "{Skills $1}"                          # which skill: matched by id or label
+map = { "4" = 1, "6" = 2, "8" = 3, "10" = 4, "12" = 5 }
+```
+
+A rule picks fields by name, then:
+
+- `match` (a regex, with optional `flags`) must match the value, or the rule skips that field. `source` (a template) matches something else instead, such as another field.
+- `value` (a template, default `{}`) builds what's written. In templates, `{}` is the field's value, `{#1}` a `match` capture, `{Other Field $1}` another field's value (that field then counts as used) and `$1` a capture from the field's name.
+- `map` translates the result (die sizes to ranks); a value missing from the map skips the field.
+- `to` says where it goes: a top-level field id (`name`, `money`); `characteristics`, `skills`, `trackers` or `conditions` with `key` (or `skills.shooting`); or `lists.<list>.<field>` with `row` (a template, usually `$1`) so a sheet's numbered rows become list items, in row order. `append = "\n"` adds to text that's already there instead of replacing it.
+
+Numbers are read from text ("$241.50" → 241.5). Blank fields and unticked checkboxes ("Off") are skipped. Rules run in order, so a later rule can overwrite an earlier one. Imported characters start with no skills, so only what the sheet lists comes in.
+
+Deadlands maps the official fillable Savage Worlds sheet, as filled in by character generators: attributes and skills from the die checkboxes, d12+1/+2 from the Mod fields, the nickname in quotes in the name, hindrances with Major/Minor, the "Edges & Advancements" column split into edges, rank and advances, powers, weapons (Shooting or Fighting from the range, Shots from "2 shots" in the notes), gear, and cash into Money. PDF forms often cut long text short (the generator stops near 100 characters), so the "Imported" message says to check the result.
 
 ## Saving
 
