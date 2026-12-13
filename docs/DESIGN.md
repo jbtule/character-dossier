@@ -143,6 +143,8 @@ While a die has too few rolls to judge, Stats offers to roll what's missing: "Ro
 
 Rolls aren't part of character files and aren't exported: they describe this device's dice, not the character.
 
+Pressing Roll first scrolls the dice panel so the dice table and the result spot are in view (on a phone they can sit below the Roll button), keeping the top of the table in view if both don't fit, and throws the dice once the scroll ends.
+
 ### Die-type traits
 
 For games whose traits are die types rather than numbers:
