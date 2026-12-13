@@ -663,6 +663,7 @@ function renderNotes() {
   $("#notes-list").innerHTML = notesHtml(state.ctx.character, { editing: editingNote });
   if (editingNote) {
     const box = $("#notes-list [data-note-edit]");
+    if (box) fitHeight(box); // sized to the note being edited
     box?.focus();
     box?.setSelectionRange(box.value.length, box.value.length);
   }
@@ -682,6 +683,7 @@ function wireNotes() {
   const add = () => {
     if (!state.ctx || !addNote(state.ctx.character, $("#note-new").value)) return;
     $("#note-new").value = "";
+    fitHeight($("#note-new")); // back to its starting size
     save();
     renderNotes();
   };

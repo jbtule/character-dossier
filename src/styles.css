@@ -404,8 +404,10 @@ dialog .field .note{font-weight:400}
 .notes-head h2{margin:0;margin-right:auto}
 .notes-head .btn.icon{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
 .note-add{display:flex;gap:8px;align-items:stretch}
-.note-add textarea,.note-edit{flex:1;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);padding:8px 10px;font:16px/1.4 Inter,system-ui,sans-serif;resize:vertical}
-.note-add .btn{font-size:14px;padding:0 16px}
+/* Grow with the text (field-sizing, or fitHeight in app.js), from two lines up to 40% of the
+   screen, then scroll inside */
+.note-add textarea,.note-edit{flex:1;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);padding:8px 10px;font:16px/1.4 Inter,system-ui,sans-serif;resize:none;field-sizing:content;min-height:calc(2.8em + 18px);max-height:40vh;overflow-y:auto}
+.note-add .btn{align-self:flex-start;min-height:62px;font-size:14px;padding:0 16px} /* the empty box's height; stays at the top as the box grows */
 .note-hint{font-size:12px;margin:6px 0 4px}
 .notes-dialog h3{font:600 14px "Chakra Petch",Inter,sans-serif;color:var(--mute);margin:16px 0 4px;text-transform:uppercase;letter-spacing:.04em}
 .notes-list{list-style:none;margin:0;padding:0}
