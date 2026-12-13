@@ -644,30 +644,15 @@ function rollWritten(b) {
 }
 
 /**
- * The label box: what it says is the next roll's label, and the label of the roll on show (and its
- * History entry), like the modifier. Typing in History renames that roll.
+ * The label box, above the pool, names the next roll (filled in by a skill, attribute or written
+ * dice). Rolls already made are renamed in History, where each has its own box.
  */
 function wireRollLabel() {
-  $("#roll-for").addEventListener("input", (e) => {
-    roller.label = e.target.value.trim() || null;
-    const last = roller.last;
-    if (!last || roller.rolling) return;
-    if (roller.label) last.result.label = roller.label;
-    else delete last.result.label;
-    if (last.character != null) store.putRollLog(setLabel(rollLog(), last.character, last.time, roller.label));
-  });
+  $("#roll-for").addEventListener("input", (e) => { roller.label = e.target.value.trim() || null; });
   $("#panel-history").addEventListener("input", (e) => {
     const t = e.target.closest("[data-roll-time]");
     if (!t || !state.currentId) return;
-    const time = Number(t.dataset.rollTime);
-    store.putRollLog(setLabel(rollLog(), state.currentId, time, t.value));
-    // The roll on show is the same roll: keep its label box in step.
-    if (roller.last?.time === time) {
-      roller.label = t.value.trim() || null;
-      if (roller.label) roller.last.result.label = roller.label;
-      else delete roller.last.result.label;
-      $("#roll-for").value = roller.label ?? "";
-    }
+    store.putRollLog(setLabel(rollLog(), state.currentId, Number(t.dataset.rollTime), t.value));
   });
   // Enter finishes the label (closes the keyboard on a phone).
   for (const el of [$("#roll-for"), $("#panel-history")]) {
