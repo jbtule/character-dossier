@@ -206,3 +206,15 @@ test("dice written in a roll field get chips that load the roller", () => {
   // The chips follow the text as it's typed.
   assert.match(body, /<span class="dice-chips" data-out="diceChips:powers:0:effect">/);
 });
+
+test("text boxes are never under 16px on screen (iOS zooms the page into smaller ones)", () => {
+  const css = fs.readFileSync(new URL("../src/styles.css", import.meta.url), "utf8").replace(/@media print\{[\s\S]*$/, "");
+  const small = [];
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const [, selector, body] = m;
+    if (!/(^|[\s,>(])(input|textarea|select)\b|\.roll-for|\.for\b|\.te\b/.test(selector) || /print-text|checkbox|radio/.test(selector)) continue;
+    const size = body.match(/font(?:-size)?:[^;]*?\b(\d+(?:\.\d+)?)px/);
+    if (size && +size[1] < 16) small.push(`${selector.trim()} (${size[1]}px)`);
+  }
+  assert.deepEqual(small, []);
+});

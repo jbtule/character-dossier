@@ -276,6 +276,10 @@ The print stylesheet (last in `styles.css`) forces light mode on white, keeps th
 
 The default theme matches the hand-built reference sheet kept in `local/`: sand background, teal header, Chakra Petch for headings and numbers, Inter for text, card-style talents and weapons. Every theme has light and dark modes.
 
+### Zoom on phones
+
+The page doesn't zoom by accident: double-tapping (quick taps on + or a die) doesn't zoom (`touch-action: manipulation`), and every text box is at least 16px, since iOS zooms the page into any smaller one when it's tapped (a test checks the stylesheet). Pinch zoom still works.
+
 ### Themes
 
 A spec picks the default sheet theme by name: `theme = "frontier"`. Missing or unknown names use `default` (labelled Sci-fi).
