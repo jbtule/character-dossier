@@ -76,6 +76,13 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .roll-trigger svg,.notes-trigger svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .who-name{padding-right:52px}
 .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Panel close buttons (roller, notes, big throws): round, filled with a tint of the theme's ink,
+   a heavy X, so they're easy to find and tap in any theme and in light or dark */
+.btn.icon.close-x{display:grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 13%,transparent);color:var(--ink)}
+.btn.icon.close-x:hover,.btn.icon.close-x:focus-visible{background:color-mix(in srgb,var(--ink) 24%,transparent)}
+.btn.icon.close-x:active{background:color-mix(in srgb,var(--ink) 32%,transparent)}
+.btn.icon.close-x svg{width:20px;height:20px;stroke-width:3}
+@media(forced-colors:active){.btn.icon.close-x{border:1px solid ButtonText}}
 
 /* Header */
 .top{background:var(--lead-fill);color:var(--on-lead)}
