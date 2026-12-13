@@ -107,7 +107,7 @@ function render() {
   fitAll();
   buildJump();
   buildMini();
-  markNotesButtons(); // the header's notes button was just redrawn
+  markPanelButtons(); // the header's buttons were just redrawn
 }
 
 // ---------- compact header ----------
@@ -304,7 +304,7 @@ async function openCharacter(id) {
   const saved = store.get(id);
   if (!saved) return;
   const spec = await loadSpec(saved.system);
-  closeNotes(); // they were another character's
+  hidePanel(); // notes or dice: they were another character's
   state.unlocked = new Set();
   state.ctx = { spec, character: normalizeCharacter(spec, saved) };
   state.currentId = id;
@@ -569,7 +569,7 @@ function openRoller() {
   $("#tray").innerHTML = trayHtml(spec);
   renderPool();
   showTab("roll");
-  $("#roller").showModal();
+  showPanel("dice");
   // Load the 3D tray and build its sounds now, so the first roll starts at once.
   if (!reducedMotion()) getTray().then((t) => soundOn() && t.warmUp()).catch(() => { tray = null; });
 }
@@ -763,16 +763,63 @@ function renderNotes() {
   }
 }
 
-// The notes buttons (header band and compact bar) toggle the notes: open, the compact bar stays
-// in view above them and its notes button shows pressed; pressing it again closes them.
-const notesOpen = () => $("#notes-dialog").open;
-function markNotesButtons() {
-  const open = notesOpen();
-  for (const b of document.querySelectorAll("[data-notes-trigger]")) {
-    b.setAttribute("aria-pressed", String(open));
-    b.setAttribute("aria-label", open ? "Close game notes" : "Game notes");
-    b.title = open ? "Close game notes" : "Game notes";
+// ---------- panels under the compact bar ----------
+// Game notes and the dice roller open as panels under the compact bar, which stays in view (the
+// character's status, and the buttons). Each panel's button toggles it, shown pressed while open;
+// one panel at a time, so pressing the other's button switches straight across. Escape (unless a
+// dialog on top, like a confirmation, is open), tapping the dimmed sheet, or switching character
+// close it; focus goes back to its button. The page behind doesn't scroll.
+
+const PANELS = {
+  notes: { el: () => $("#notes-dialog"), trigger: "[data-notes-trigger]", label: "Game notes", close: "Close game notes" },
+  dice: { el: () => $("#roller"), trigger: "[data-roll-trigger]", label: "Roll dice", close: "Close dice" },
+};
+const openPanel = () => Object.keys(PANELS).find((k) => PANELS[k].el().open) ?? null;
+const notesOpen = () => openPanel() === "notes";
+
+function markPanelButtons() {
+  const open = openPanel();
+  for (const [name, p] of Object.entries(PANELS)) {
+    for (const b of document.querySelectorAll(p.trigger)) {
+      b.setAttribute("aria-pressed", String(open === name));
+      b.setAttribute("aria-label", open === name ? p.close : p.label);
+      b.title = open === name ? p.close : p.label;
+    }
   }
+}
+
+function showPanel(name) {
+  const was = openPanel();
+  if (was === name) return;
+  if (was) PANELS[was].el().close(); // its close handler sees this one open and leaves the bar pinned
+  document.documentElement.classList.add("panel-open");
+  $("#notes-scrim").hidden = false;
+  const el = PANELS[name].el();
+  el.show();
+  el.scrollTop = 0;
+  // Focus the panel, not a text box: often it's just to look, and on a phone a focused box brings
+  // up the keyboard.
+  el.focus({ preventScroll: true });
+  markPanelButtons();
+}
+
+function hidePanel() {
+  const name = openPanel();
+  if (name) PANELS[name].el().close();
+}
+const closeNotes = hidePanel;
+
+// Runs on a panel's "close" event, which arrives a moment after it closes: if another panel has
+// opened meanwhile (a switch), keep the bar pinned and the sheet dimmed.
+function panelClosed(name) {
+  markPanelButtons();
+  if (openPanel()) return;
+  document.documentElement.classList.remove("panel-open");
+  $("#notes-scrim").hidden = true;
+  markPanelButtons();
+  // Back to that panel's button that's in view (the compact bar's, or the header's at the top).
+  const bar = $("#mini-head").classList.contains("show");
+  (bar ? $(`#mini-head ${PANELS[name].trigger}`) : $(`#header ${PANELS[name].trigger}`))?.focus({ preventScroll: true });
 }
 
 function openNotes() {
@@ -780,32 +827,17 @@ function openNotes() {
   editingNote = null;
   $("#notes-search").value = ""; // each visit starts with every note
   renderNotes();
-  document.documentElement.classList.add("notes-open");
-  $("#notes-scrim").hidden = false;
-  const dlg = $("#notes-dialog");
-  dlg.show();
-  dlg.scrollTop = 0;
-  // Focus the panel, not the entry box: often it's just to read, and on a phone a focused box
-  // brings up the keyboard.
-  dlg.focus({ preventScroll: true });
-  markNotesButtons();
+  showPanel("notes");
 }
-
-const closeNotes = () => { if (notesOpen()) $("#notes-dialog").close(); };
 
 function wireNotes() {
   document.addEventListener("click", (e) => {
-    if (e.target.closest?.("[data-notes-trigger]")) (notesOpen() ? closeNotes() : openNotes());
+    if (e.target.closest?.("[data-notes-trigger]")) (notesOpen() ? hidePanel() : openNotes());
   });
-  $("#notes-scrim").addEventListener("click", closeNotes);
+  $("#notes-scrim").addEventListener("click", hidePanel);
   $("#notes-dialog").addEventListener("close", () => {
-    document.documentElement.classList.remove("notes-open");
-    $("#notes-scrim").hidden = true;
     editingNote = null;
-    markNotesButtons();
-    // Back to the notes button that's in view (the compact bar's, or the header's at the top).
-    const bar = $("#mini-head").classList.contains("show");
-    (bar ? $("#mini-head [data-notes-trigger]") : $("#header [data-notes-trigger]"))?.focus({ preventScroll: true });
+    panelClosed("notes");
   });
   $("#notes-search").addEventListener("input", () => { editingNote = null; renderNotes(); });
   const add = () => {
@@ -872,14 +904,16 @@ function setSound(on) {
 
 function wireRoller() {
   // Dice buttons beside each ⋯ (header band and compact bar).
-  document.addEventListener("click", (e) => { if (e.target.closest?.("[data-roll-trigger]")) openRoller(); });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest?.("[data-roll-trigger]")) (openPanel() === "dice" ? hidePanel() : openRoller());
+  });
   // A skill's dice pool on the sheet: open the roller with that pool loaded.
   document.addEventListener("click", (e) => {
     const b = e.target.closest?.("[data-roll-skill]");
     if (b) rollSkill(b.dataset.rollSkill);
   });
   wireNotes();
-  $("#roller-close").addEventListener("click", () => $("#roller").close());
+  $("#roller").addEventListener("close", () => panelClosed("dice"));
   $("#tray").addEventListener("click", (e) => {
     const b = e.target.closest("[data-add-die]");
     if (!b) return;
@@ -1194,7 +1228,7 @@ function wire() {
     setJump(false);
     // Escape closes the notes from anywhere (the panel handles it itself first), unless a dialog
     // on top of them, like the roller, is the one to close.
-    if (!e.defaultPrevented && notesOpen() && !document.querySelector("dialog:modal")) closeNotes();
+    if (!e.defaultPrevented && openPanel() && !document.querySelector("dialog:modal")) hidePanel();
   });
   addEventListener("beforeprint", makePrintCopies);
   addEventListener("afterprint", removePrintCopies);
