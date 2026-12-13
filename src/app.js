@@ -1252,9 +1252,33 @@ async function latestVersion() {
 
 const busy = () => !!document.querySelector("dialog[open]") || !!document.activeElement?.matches?.("input, textarea, select");
 
+// A Home Screen app on iOS that reloads while it's still coming back to the foreground can stay
+// blank until it's touched: the new page loads, but iOS doesn't draw it. So reload only once the
+// page is visible and has drawn a couple of frames, plus a moment to settle.
+let updateScheduled = false;
 function applyUpdate() {
   try { sessionStorage.setItem("character-dossier:updated", "1"); } catch { /* private mode */ }
-  location.reload();
+  if (updateScheduled) return;
+  updateScheduled = true;
+  const go = () => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => location.reload(), 150)));
+  if (document.visibilityState === "visible") return go();
+  addEventListener("visibilitychange", function whenVisible() {
+    if (document.visibilityState !== "visible") return;
+    removeEventListener("visibilitychange", whenVisible);
+    go();
+  });
+}
+
+// Make iOS draw the page: a style change too small to see, undone a frame later. Used after
+// loading and whenever the app comes back to the foreground (the blank-until-touched case above).
+function nudgePaint() {
+  const root = document.documentElement;
+  root.style.setProperty("--nudge", "1");
+  root.style.outline = "1px solid transparent";
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    root.style.removeProperty("--nudge");
+    root.style.outline = "";
+  }));
 }
 
 /**
@@ -1294,14 +1318,22 @@ function announceUpdate() {
 // The stylesheet loads without blocking the first paint (index.html), so the loading screen can
 // show meanwhile. Take it away only once the styles are in and the first screen is drawn, so the
 // page is never seen unstyled (giving up after 15 s, so a failed stylesheet can't trap anyone).
+// If the browser is slow to fetch a stylesheet that's still media="print" (low priority), switching
+// it to "all" here fetches it at once.
+for (const link of document.querySelectorAll('link[rel="stylesheet"][media="print"][onload]')) link.media = "all";
 const stylesReady = new Promise((resolve) => {
   const css = document.getElementById("app-css");
-  if (!css || css.media === "all" || css.sheet?.cssRules?.length) return resolve();
+  // Loaded means its rules are there (switching media to "all" alone isn't loaded).
+  const loaded = () => { try { return !!css.sheet?.cssRules?.length; } catch { return false; } };
+  if (!css || loaded()) return resolve();
   css.addEventListener("load", resolve, { once: true });
   css.addEventListener("error", resolve, { once: true });
   setTimeout(resolve, 15000);
 });
-const doneLoading = () => stylesReady.then(() => document.getElementById("loading")?.remove());
+const doneLoading = () => stylesReady.then(() => {
+  document.getElementById("loading")?.remove();
+  nudgePaint();
+});
 
 async function main() {
   wire();
@@ -1313,8 +1345,8 @@ async function main() {
     else if (result === "offline") toast("Couldn't check for updates. Are you offline?");
     else if (result === "skipped") toast("This copy can't check for updates.");
   });
-  addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
-  addEventListener("pageshow", (e) => { if (e.persisted) checkForUpdate({ force: true }); });
+  addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { nudgePaint(); checkForUpdate(); } });
+  addEventListener("pageshow", (e) => { nudgePaint(); if (e.persisted) checkForUpdate({ force: true }); });
   setTimeout(() => checkForUpdate({ force: true }), 1500);
   try {
     await loadSystems();
