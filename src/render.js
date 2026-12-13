@@ -181,7 +181,9 @@ const label = (ctx, id) => ctx.spec.fields?.[id]?.label ?? ctx.spec.derived?.[id
 /** A small stat box: derived values are read-only outputs, fields are inputs. */
 function statBox(ctx, id) {
   if (ctx.spec.derived?.[id]) return `<div><output data-out="derived:${esc(id)}">${show(ctx.sheet.derived[id])}</output><small>${esc(label(ctx, id))}</small></div>`;
-  return `<div>${fieldInput(ctx, id, { "aria-label": label(ctx, id) })}<small>${esc(label(ctx, id))}</small></div>`;
+  // Typed in, not worked out: drawn as a field (styles.css), with a faint 0 when it's empty.
+  const zero = ctx.spec.fields?.[id]?.type === "number" ? { placeholder: "0" } : {};
+  return `<div class="typed">${fieldInput(ctx, id, { "aria-label": label(ctx, id), ...zero })}<small>${esc(label(ctx, id))}</small></div>`;
 }
 
 // ---------- dice ----------
