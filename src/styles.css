@@ -50,6 +50,12 @@ h2:has(.eye){display:flex;align-items:center;gap:8px}
 .panel[data-locked] .add,.panel[data-locked] .del{display:none}
 .panel[data-locked] button:disabled{opacity:1;cursor:default}
 .panel[data-locked] :is(select,input[type=checkbox],input[type=radio]){pointer-events:none}
+/* Locked checkboxes read as marks, not controls: ticked is a bold check in the accent color,
+   unticked a faint dot that keeps the row aligned. Locked pickers show as plain values. */
+.panel[data-locked] input[type=checkbox]{appearance:none;-webkit-appearance:none;min-width:18px;min-height:18px;margin:0;border:0;border-radius:0;background:radial-gradient(circle,var(--line) 0 2.5px,transparent 3px)}
+.panel[data-locked] input[type=checkbox]:checked{background:var(--lead);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/85% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/85% no-repeat}
+.panel[data-locked] select{appearance:none;-webkit-appearance:none;background-image:none}
+@media(forced-colors:active){.panel[data-locked] input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;background:none;-webkit-mask:none;mask:none}}
 .panel[data-locked] :is(input,textarea):read-only{cursor:default}
 .eye .shut,.eye[aria-pressed=true] .open{display:none}
 .eye[aria-pressed=true] .shut{display:block}
