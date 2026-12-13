@@ -8,6 +8,8 @@ import { THEMES, themeFor, themeId } from "./themes.js";
 import { roll, rollableDice, dieFaces } from "./engine/dice.js";
 import { normalizeLog, record, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
 import { trayHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
+import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
+import { notesHtml } from "./notes.js";
 import { solid } from "./dice3d/solids.js";
 
 const $ = (s) => document.querySelector(s);
@@ -478,7 +480,9 @@ const roller = { pool: [], system: null, tab: "roll", rolling: false };
 const canRoll = () => !!state.ctx && rollableDice(state.ctx.spec).length > 0;
 const ROLL_BUTTON = `<button class="menu-trigger roll-trigger" data-roll-trigger aria-label="Roll dice" title="Roll dice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></button>`;
 // The header band's top-right buttons: dice (when the game has rollable dice) and ⋯.
-const headerActions = () => `<div class="header-menu">${canRoll() ? ROLL_BUTTON : ""}${MENU_BUTTON}</div>`;
+const NOTES_BUTTON = `<button class="menu-trigger notes-trigger" data-notes-trigger aria-label="Game notes" title="Game notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></button>`;
+// The header band's top-right buttons: game notes and dice (with a character open), and ⋯.
+const headerActions = () => `<div class="header-menu">${state.ctx ? NOTES_BUTTON : ""}${canRoll() ? ROLL_BUTTON : ""}${MENU_BUTTON}</div>`;
 const rollLog = () => normalizeLog(store.getRollLog());
 
 function openRoller() {
@@ -648,6 +652,77 @@ async function fairnessRoll(which, more = 0) {
   }
 }
 
+// ---------- game notes ----------
+// A running log of short notes per character (engine/journal.js), one tap away from anywhere:
+// the notes button beside the dice in the header and the compact bar. Saving records each change
+// in the character's history, so notes can be undone like any other edit.
+
+let editingNote = null;
+
+function renderNotes() {
+  $("#notes-list").innerHTML = notesHtml(state.ctx.character, { editing: editingNote });
+  if (editingNote) {
+    const box = $("#notes-list [data-note-edit]");
+    box?.focus();
+    box?.setSelectionRange(box.value.length, box.value.length);
+  }
+}
+
+function openNotes() {
+  if (!state.ctx) return;
+  editingNote = null;
+  renderNotes();
+  $("#notes-dialog").showModal();
+  $("#note-new").focus();
+}
+
+function wireNotes() {
+  document.addEventListener("click", (e) => { if (e.target.closest?.("[data-notes-trigger]")) openNotes(); });
+  $("#notes-close").addEventListener("click", () => $("#notes-dialog").close());
+  const add = () => {
+    if (!state.ctx || !addNote(state.ctx.character, $("#note-new").value)) return;
+    $("#note-new").value = "";
+    save();
+    renderNotes();
+  };
+  $("#note-add").addEventListener("submit", (e) => { e.preventDefault(); add(); $("#note-new").focus(); });
+  // Enter adds the note (Shift+Enter for a new line); the same keys save an edit.
+  $("#notes-dialog").addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && editingNote) {
+      e.preventDefault();
+      editingNote = null;
+      renderNotes();
+      return;
+    }
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    if (e.target.id === "note-new") { e.preventDefault(); add(); }
+    else if (e.target.matches("[data-note-edit]")) { e.preventDefault(); $("#notes-list [data-note-save]")?.click(); }
+  });
+  $("#notes-list").addEventListener("click", async (e) => {
+    const b = e.target.closest("button");
+    if (!b || !state.ctx) return;
+    const ch = state.ctx.character;
+    const d = b.dataset;
+    if ("notePin" in d) togglePin(ch, d.notePin);
+    else if ("noteEditbtn" in d) { editingNote = d.noteEditbtn; renderNotes(); return; }
+    else if ("noteCancel" in d) { editingNote = null; renderNotes(); return; }
+    else if ("noteSave" in d) { editNote(ch, d.noteSave, $("#notes-list [data-note-edit]").value); editingNote = null; }
+    else if ("noteDel" in d) {
+      const n = ch.journal?.find((x) => x.id === d.noteDel);
+      const sure = await ask({
+        title: "Delete this note?",
+        text: n ? `“${n.text.length > 80 ? `${n.text.slice(0, 79)}…` : n.text}” Change history can undo this.` : "",
+        ok: "Delete note",
+        danger: true,
+      });
+      if (!sure) return;
+      deleteNote(ch, d.noteDel);
+    } else return;
+    save();
+    renderNotes();
+  });
+}
+
 function setSound(on) {
   store.setPref("diceSound", on);
   $("#roll-sound").setAttribute("aria-pressed", String(on));
@@ -656,6 +731,7 @@ function setSound(on) {
 function wireRoller() {
   // Dice buttons beside each ⋯ (header band and compact bar).
   document.addEventListener("click", (e) => { if (e.target.closest?.("[data-roll-trigger]")) openRoller(); });
+  wireNotes();
   $("#roller-close").addEventListener("click", () => $("#roller").close());
   $("#tray").addEventListener("click", (e) => {
     const b = e.target.closest("[data-add-die]");
