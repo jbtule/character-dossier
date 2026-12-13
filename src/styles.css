@@ -56,7 +56,10 @@ h2:has(.eye){display:flex;align-items:center;gap:8px}
 .panel[data-locked] input[type=checkbox]:checked{background:var(--lead);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/85% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/85% no-repeat}
 .panel[data-locked] select{appearance:none;-webkit-appearance:none;background-image:none}
 @media(forced-colors:active){.panel[data-locked] input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;background:none;-webkit-mask:none;mask:none}}
-.panel[data-locked] :is(input,textarea):read-only{cursor:default}
+/* Locked text reads as text, not as fields: no underline, border, field tint, placeholder or caret
+   (it can still be selected and copied) */
+.panel[data-locked] :is(input:not([type=checkbox]):not([type=radio]),textarea):read-only{border-color:transparent!important;background:transparent!important;box-shadow:none!important;outline:none;caret-color:transparent;cursor:default;resize:none}
+.panel[data-locked] :is(input,textarea):read-only::placeholder{color:transparent}
 .eye .shut,.eye[aria-pressed=true] .open{display:none}
 .eye[aria-pressed=true] .shut{display:block}
 [data-private][inert]{filter:blur(6px);user-select:none;opacity:.8}

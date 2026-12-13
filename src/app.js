@@ -261,7 +261,10 @@ function applyLocks() {
         // (styles.css), Tab skips them, and they're announced as read-only.
         el.tabIndex = -1;
         el.setAttribute("aria-readonly", "true");
-      } else el.readOnly = true;
+      } else {
+        el.readOnly = true;
+        el.tabIndex = -1; // reads as text, so Tab doesn't stop on it
+      }
     }
     // Rolling a skill, the privacy eye and the lock itself still work.
     for (const b of sec.querySelectorAll("button")) if (!b.matches(".lock, .eye, [data-roll-skill], [data-portrait-view]")) b.disabled = true;
