@@ -183,7 +183,7 @@
   <div class="dlg-actions"><button class="btn" id="portrait-close">Close</button></div>
 </dialog>
 
-<dialog id="roller" class="roller" aria-labelledby="roller-title">
+<dialog id="roller" class="roller bar-panel" aria-labelledby="roller-title" tabindex="-1">
   <div class="roller-head">
     <h2 id="roller-title">Roll dice</h2>
     <div class="tabs" role="tablist" aria-label="Dice">
@@ -192,7 +192,6 @@
       <button type="button" role="tab" id="tab-stats" aria-controls="panel-stats" aria-selected="false" tabindex="-1" data-tab="stats">Stats</button>
     </div>
     <button type="button" class="btn icon" id="roll-sound" aria-pressed="true" aria-label="Dice sounds" title="Dice sounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button>
-    <button type="button" class="btn icon close-x" id="roller-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <div role="tabpanel" id="panel-roll" aria-labelledby="tab-roll">
     <div class="tray" id="tray" role="group" aria-label="Add dice"></div>
@@ -217,13 +216,12 @@
   </div>
 </dialog>
 
-<dialog id="notes-dialog" class="notes-dialog" aria-labelledby="notes-title">
+<div class="notes-scrim" id="notes-scrim" hidden></div>
+<dialog id="notes-dialog" class="notes-dialog bar-panel" aria-labelledby="notes-title" tabindex="-1">
   <div class="notes-head">
-    <div class="notes-status" id="notes-status"></div>
     <div class="notes-title-row">
       <h2 id="notes-title">Game notes</h2>
       <input type="search" id="notes-search" class="notes-search" placeholder="Search" aria-label="Search notes" autocomplete="off" enterkeyhint="search">
-      <button type="button" class="btn icon close-x" id="notes-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
   </div>
   <form id="note-add" class="note-add">
