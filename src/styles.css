@@ -439,9 +439,10 @@ dialog .field .note{font-weight:400}
 .pool-dice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:60px;margin:12px 0;padding:8px;border:1px dashed var(--line);border-radius:10px}
 .pool-dice .note{margin:0 auto}
 /* The modifier stepper, under the pool; it changes the total of the roll on show too */
-.roll-mod{display:flex;align-items:center;gap:8px;margin:12px 0 0}
+/* Left, under a line, away from Clear and Roll (right), so a tap meant for one doesn't hit the other */
+.roll-mod{display:flex;align-items:center;gap:8px;margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 .roll-mod[hidden]{display:none}
-.roll-mod>span{margin-right:auto;color:var(--mute);font:500 14px Inter,system-ui,sans-serif}
+.roll-mod>span{margin-right:8px;color:var(--mute);font:500 14px Inter,system-ui,sans-serif}
 .roll-mod .btn.icon{min-width:44px;min-height:40px;padding:0;font:600 20px var(--font-ui)}
 .roll-mod output{min-width:3ch;text-align:center;font:700 20px var(--font-ui);color:var(--lead)}
 .roll-mod output.zero{color:var(--mute);font-weight:500}
