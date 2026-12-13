@@ -352,14 +352,16 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .mini-pic-btn{display:block;flex:none;padding:0;border:0;background:none;cursor:zoom-in;border-radius:6px}
 .mini-pic{display:block;flex:none;width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid color-mix(in srgb,var(--on-lead) 45%,transparent)}
 .mini-main{display:flex;flex-direction:column;min-width:0;flex:1}
-.mini-top{display:flex;align-items:center;gap:6px;min-width:0}
-.mini-name{font:700 14px var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Name, then active conditions, wrapping onto more lines (the bar grows) rather than running
+   under the buttons beside them */
+.mini-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+.mini-name{max-width:100%;font:700 16px var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .mini-stats{display:flex;align-items:center;gap:6px 12px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);padding-right:16px} /* stats that don't fit fade out at the edge (swipe for more) instead of being cut off */
 .mini-stats::-webkit-scrollbar{display:none}
 .mini-stat{display:flex;flex-direction:column;align-items:center;flex:none;line-height:1.1}
-.mini-stat b{font:700 15px var(--font-ui)}
-.mini-stat small{font-size:10px;opacity:.85}
-.mini-cond{flex:none;padding:2px 8px;border-radius:999px;background:var(--on-lead);color:var(--lead-fill);font:700 11px var(--font-ui)}
+.mini-stat b{font:700 17px var(--font-ui)}
+.mini-stat small{font-size:11px;opacity:.85}
+.mini-cond{flex:none;padding:2px 8px;border-radius:999px;background:var(--on-lead);color:var(--lead-fill);font:700 12px var(--font-ui)}
 .panel[data-nav]{scroll-margin-top:64px}
 
 /* Phone section index: a round Sections button in the bottom-right corner, away from the scroll

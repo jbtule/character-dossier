@@ -248,7 +248,7 @@ Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a 
 
 ## Compact header
 
-Once the header band scrolls under the compact bar's space, a compact bar slides in at the top: portrait, name, active conditions, every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change; tapping its portrait opens the full-size picture, tapping the stats jumps to the trackers panel, and its ⋯ opens the actions menu. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
+Once the header band scrolls under the compact bar's space, a compact bar slides in at the top: portrait, name, active conditions (wrapping onto more lines under the name when there are several, so the bar grows rather than running them under its buttons), every tracker as current/max, and the spec's `summary` stats (`summary = ["parry", "toughness"]` in Deadlands, `["soak"]` in EotE; derived values or number fields). It updates as values change; tapping its portrait opens the full-size picture, tapping the stats jumps to the trackers panel, and its ⋯ opens the actions menu. Labels use a tracker's `short` (`short = "Power"`) or the name when it's 10 characters or fewer. Print doesn't show it.
 
 ## Section strip
 
