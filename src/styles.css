@@ -345,24 +345,39 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .style-color .btn{font-size:14px;padding:0 14px}
 
 /* Compact header: slides in at the top once the header band is scrolled past */
-.mini-head{position:fixed;left:0;right:0;top:0;z-index:25;display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:6px max(4vw,12px);border:0;background:var(--lead-fill);color:var(--on-lead);text-align:left;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-110%);transition:transform .2s;visibility:hidden}
+.mini-head{position:fixed;left:0;right:0;top:0;z-index:25;display:grid;grid-template-columns:auto minmax(0,1fr) repeat(3,auto);align-items:start;gap:4px 10px;width:100%;margin:0;padding:6px max(4vw,12px);border:0;background:var(--lead-fill);color:var(--on-lead);text-align:left;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-110%);transition:transform .2s;visibility:hidden}
 .mini-jump{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .mini-head.show{transform:none;visibility:visible}
+/* Name and conditions share the top line with the buttons; the stats run the full width under
+   them (the summary button spans under the buttons, which sit on top of it). --mini-btns is the
+   buttons' width (app.js). */
+.mini-pic-slot{grid-column:1;grid-row:1}
+.mini-jump{grid-column:2/-1;grid-row:1}
+.mini-head:has(.mini-pic-slot:empty) .mini-jump{grid-column:1/-1} /* no portrait: no gap for one */
+.mini-head .notes-trigger{grid-column:3;grid-row:1;position:relative}
+.mini-head .roll-trigger{grid-column:4;grid-row:1;position:relative}
+.mini-head [data-menu-trigger]{grid-column:5;grid-row:1;position:relative}
+.mini-top{min-height:40px;padding-right:calc(var(--mini-btns,140px) + 10px);box-sizing:border-box}
 .mini-pic-slot:empty{display:none}
 .mini-pic-btn{display:block;flex:none;padding:0;border:0;background:none;cursor:zoom-in;border-radius:6px}
 .mini-pic{display:block;flex:none;width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid color-mix(in srgb,var(--on-lead) 45%,transparent)}
 .mini-main{display:flex;flex-direction:column;min-width:0;flex:1}
-/* Name, then active conditions, wrapping onto more lines (the bar grows) rather than running
-   under the buttons beside them */
-.mini-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+/* The name beside the buttons; active conditions wrap onto more lines under them (the bar grows) */
+.mini-top{display:flex;align-items:center;min-width:0}
+.mini-conds{display:flex;flex-wrap:wrap;gap:4px 6px;margin:2px 0 4px}
+@media(min-width:901px){ /* room enough: conditions beside the name, one line less */
+  .mini-main{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px}
+  .mini-top{min-height:0;padding-right:0}
+  .mini-conds{margin:0}
+  .mini-stats{flex-basis:100%}
+}
 .mini-name{max-width:100%;font:700 16px var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.mini-stats{display:flex;align-items:center;gap:6px 12px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);padding-right:16px} /* stats that don't fit fade out at the edge (swipe for more) instead of being cut off */
-.mini-stats::-webkit-scrollbar{display:none}
+.mini-stats{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px} /* every stat shows: those that don't fit wrap to another line (the bar grows) */
 .mini-stat{display:flex;flex-direction:column;align-items:center;flex:none;line-height:1.1}
 .mini-stat b{font:700 17px var(--font-ui)}
 .mini-stat small{font-size:11px;opacity:.85}
 .mini-cond{flex:none;padding:2px 8px;border-radius:999px;background:var(--on-lead);color:var(--lead-fill);font:700 12px var(--font-ui)}
-.panel[data-nav]{scroll-margin-top:64px}
+.panel[data-nav]{scroll-margin-top:calc(var(--mini-h,64px) + 8px)} /* the compact bar's height (app.js) */
 
 /* Phone section index: a round Sections button in the bottom-right corner, away from the scroll
    bar, opens a list of sections above it */
@@ -373,9 +388,8 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .sec-strip{display:none}
 @media(max-width:900px){
   #body [data-nav],#sheet-footer{scroll-margin-top:calc(var(--mini-h,96px) + 8px)}
-  .mini-head{flex-wrap:wrap;row-gap:4px}
   /* Styled like the content it names: the page's colors and heading font, a line beneath */
-  .sec-strip{display:flex;align-items:center;gap:8px;flex:1 0 100%;order:10;min-height:36px;margin:0 calc(-1 * max(4vw,12px)) -6px;padding:0 max(4vw,12px);background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.12)}
+  .sec-strip{display:flex;align-items:center;gap:8px;grid-column:1/-1;min-height:36px;margin:0 calc(-1 * max(4vw,12px)) -6px;padding:0 max(4vw,12px);background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.12)}
   .sec-strip-btn{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:36px;padding:0;border:0;background:none;color:inherit;font:700 16px var(--font-display);text-align:left;cursor:pointer}
   .sec-strip-btn svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
   .sec-strip-btn[aria-expanded=true] svg{transform:rotate(180deg)}
