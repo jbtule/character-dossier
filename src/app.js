@@ -746,7 +746,8 @@ async function show3d(spec, result) {
 }
 
 /**
- * Before the dice fly, scroll the dice panel so the table and the (still hidden) result are in view:
+ * Before the dice fly, scroll the dice panel so the table, the (still hidden) result and the
+ * modifier below it are in view:
  * on a phone they can sit below the Roll button, off screen. Keeps the top of the table in view if
  * both don't fit. Resolves once the scroll is done.
  */
@@ -754,9 +755,10 @@ function revealRoll() {
   const panel = $("#roller");
   const stage = $("#dice-stage");
   const result = $("#roll-result");
+  const mod = $("#roll-mod");
   const view = panel.getBoundingClientRect();
   const top = (stage.hidden ? result : stage).getBoundingClientRect().top;
-  const bottom = result.getBoundingClientRect().bottom;
+  const bottom = (mod.hidden ? result : mod).getBoundingClientRect().bottom;
   let delta = bottom > view.bottom ? bottom - view.bottom + 12 : 0;
   delta = Math.min(delta, top - view.top - 8);
   if (delta <= 1) return Promise.resolve();
