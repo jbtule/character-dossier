@@ -1,5 +1,5 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
-import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait, skillPool, skillModifier, computeSheet, signed } from "./engine/sheet.js";
+import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait, skillPool, skillModifier, characteristicPool, characteristicRollModifier, computeSheet, signed } from "./engine/sheet.js";
 import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait, lockKey } from "./render.js";
 import * as store from "./storage.js";
 import * as changes from "./history.js";
@@ -7,7 +7,7 @@ import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
 import { roll, rollableDice, dieFaces, poolDice, isNumeric } from "./engine/dice.js";
 import { normalizeLog, record, setModifier, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
-import { trayHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
+import { trayHtml, traitsHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
 import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
 import { notesHtml } from "./notes.js";
 import { solid } from "./dice3d/solids.js";
@@ -584,6 +584,7 @@ function openRoller() {
   // roll doesn't push everything down.
   $("#dice-stage").hidden = !(threeD && rollableDice(spec).some((id) => solid(dieFaces(spec.dice[id]).length)));
   $("#tray").innerHTML = trayHtml(spec);
+  renderTraits();
   renderPool();
   showTab("roll");
   showPanel("dice");
@@ -602,6 +603,29 @@ function loadRoller(pool, label, modifier) {
   $("#roll-result").innerHTML = ""; // the last result was for something else
   renderPool();
   $("#roll-go").focus();
+}
+
+// Rolling a characteristic on its own (Deadlands attributes, 5e ability checks): a button each,
+// above the tray, showing its dice. Drawn when the roller opens, so it follows the sheet.
+function traitRoll(id) {
+  const { spec, character } = state.ctx;
+  const pool = characteristicPool(spec, character, id);
+  if (!pool) return null;
+  const c = spec.characteristics.find((x) => x.id === id);
+  return { id, label: c?.label ?? id, short: c?.abbr, pool: poolDice(spec, pool).filter((d) => rollableDice(spec).includes(d)), modifier: characteristicRollModifier(spec, character, computeSheet(spec, character), id) };
+}
+function renderTraits() {
+  const { spec } = state.ctx;
+  const items = spec.characteristicRoll ? (spec.characteristics ?? []).map((c) => traitRoll(c.id)).filter((t) => t?.pool.length) : [];
+  const title = spec.layout?.find((s) => s.type === "characteristics")?.label ?? "Characteristics"; // as the sheet names that section
+  $("#roll-traits").innerHTML = traitsHtml(spec, title, items);
+  $("#roll-traits").hidden = !items.length;
+  $("#roll-traits").setAttribute("aria-label", `Roll ${title.toLowerCase()}`);
+}
+function rollTrait(id) {
+  if (!state.ctx || roller.rolling) return;
+  const t = traitRoll(id);
+  if (t) loadRoller(t.pool, t.label, t.modifier);
 }
 
 /** Open the roller with a skill's dice loaded (and its flat modifier, if the game has one). */
@@ -975,6 +999,10 @@ function wireRoller() {
   });
   wireNotes();
   $("#roller").addEventListener("close", () => panelClosed("dice"));
+  $("#roll-traits").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-roll-char]");
+    if (b) rollTrait(b.dataset.rollChar);
+  });
   $("#tray").addEventListener("click", (e) => {
     const b = e.target.closest("[data-add-die]");
     if (!b) return;

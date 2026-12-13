@@ -212,6 +212,34 @@ export function dicePool(spec, characteristic, rank) {
   return pool;
 }
 
+/**
+ * Dice pool for rolling a characteristic on its own (a Savage Worlds attribute roll, a 5e ability
+ * check), from the spec's `characteristicRoll`: { dieId: count }, or null if the game has none.
+ * Its formulas see the characteristic's value as `value`.
+ */
+export function characteristicPool(spec, character, id) {
+  if (!spec.characteristicRoll) return null;
+  const ctx = { value: num(character.characteristics?.[id]) };
+  const pool = {};
+  for (const [die, expr] of Object.entries(spec.characteristicRoll)) {
+    const r = evaluate(expr, ctx);
+    pool[die] = r.error ? 0 : Math.max(0, Math.floor(num(r.value)));
+  }
+  return pool;
+}
+
+/**
+ * The flat modifier for that roll, from `characteristicRollModifier` (Deadlands: d12+1 adds 1;
+ * 5e: the ability modifier). It sees the sheet, plus `value` and `modifier` (the characteristic's
+ * modifier, in games that have one). 0 when the game has none.
+ */
+export function characteristicRollModifier(spec, character, sheet, id) {
+  if (!spec.characteristicRollModifier) return 0;
+  const value = character.characteristics?.[id];
+  const r = evaluate(spec.characteristicRollModifier, { ...sheet.context, value: num(value), modifier: characteristicModifier(spec, value) ?? 0 });
+  return r.error ? 0 : Math.round(num(r.value));
+}
+
 /** Dice pool for a skill id on this character. */
 export function skillPool(spec, character, skillId) {
   const skill = (spec.skills ?? []).find((s) => s.id === skillId);

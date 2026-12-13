@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { blankCharacter, computeSheet, characteristicModifier, skillModifier, skillPool, signed } from "../src/engine/sheet.js";
+import { blankCharacter, computeSheet, characteristicModifier, skillModifier, skillPool, signed, characteristicPool, characteristicRollModifier } from "../src/engine/sheet.js";
 import { renderSheet, miniSummary } from "../src/render.js";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 
@@ -61,4 +61,14 @@ test("the sheet renders modifiers, bonuses and a short compact bar", () => {
   const mini = miniSummary(ctx);
   assert.doesNotMatch(mini, /Death/);
   assert.match(mini, /Armor Class/);
+});
+
+test("characteristic rolls: an ability check is a d20 plus the ability's modifier", () => {
+  const c = blankCharacter(spec);
+  c.characteristics.strength = 16;
+  c.characteristics.intelligence = 8;
+  const sheet = computeSheet(spec, c);
+  assert.deepEqual(characteristicPool(spec, c, "strength"), { d20: 1 });
+  assert.equal(characteristicRollModifier(spec, c, sheet, "strength"), 3);
+  assert.equal(characteristicRollModifier(spec, c, sheet, "intelligence"), -1);
 });

@@ -8,6 +8,7 @@ const symLabel = (spec, s) => spec.symbols?.[s]?.label ?? s;
 const symShort = (spec, s) => spec.symbols?.[s]?.short ?? symLabel(spec, s);
 const MINUS = "−";
 const signed = (n) => (n < 0 ? `${MINUS}${-n}` : String(n));
+const plus = (n) => (n < 0 ? `${MINUS}${-n}` : `+${n}`);
 
 /** Symbols as words: "Success ×2, Advantage". */
 function symbolsText(spec, symbols, sep = ", ") {
@@ -49,6 +50,17 @@ function faceText(spec, die, face) {
 export function trayHtml(spec) {
   return rollableDice(spec).map((id) =>
     `<button type="button" class="tray-die" data-add-die="${esc(id)}" aria-label="Add ${esc(dieLabel(spec, id))}">${dieIcon(spec.dice[id], id, spec)}<span>${esc(dieLabel(spec, id))}</span></button>`).join("");
+}
+
+/**
+ * Buttons to roll each characteristic on its own (games with `characteristicRoll`), above the tray:
+ * items are { id, label, short (shown on the button, e.g. "Agi"), pool: [dieId, …], modifier }. `title` names the group ("Attributes").
+ */
+export function traitsHtml(spec, title, items) {
+  if (!items.length) return "";
+  const mod = (m) => (m ? `<small>${esc(plus(m))}</small>` : "");
+  return `<span class="traits-title">${esc(title)}</span>${items.map((t) =>
+    `<button type="button" class="trait-roll" data-roll-char="${esc(t.id)}" aria-label="Roll ${esc(t.label)}: ${esc(poolText(spec, t.pool))}${t.modifier ? ` ${esc(plus(t.modifier))}` : ""}" title="${esc(t.label)}"><span>${esc(t.short ?? t.label)}</span><span class="trait-dice">${t.pool.map((id) => dieIcon(spec.dice[id], id, spec)).join("")}${mod(t.modifier)}</span></button>`).join("")}`;
 }
 
 /** The dice chosen so far; each removes itself when pressed. */

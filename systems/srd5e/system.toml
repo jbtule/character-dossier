@@ -36,6 +36,8 @@ skillRankLabels = ["Proficient", "Expertise"]
 # The bonus shown after the d20. Context: the sheet (proficiency…), plus the linked ability's
 # score (characteristic) and modifier, and the pips (rank).
 skillModifier = "modifier + rank * proficiency"
+# An ability check with no skill (the roller's ability buttons): d20 + the ability's modifier.
+characteristicRollModifier = "modifier"
 
 skills = [
   # Saving throws: proficient or not
@@ -133,6 +135,9 @@ d12  = { label = "d12",  text = "d12",  color = "#8a2b3a", sides = 12 }
 d20  = { label = "d20",  text = "d20",  color = "#1f5f4a", sides = 20 }
 
 [skillRoll]
+d20 = "1"
+
+[characteristicRoll]
 d20 = "1"
 
 # Filtrex formulas. Context: every ability score and <ability>Mod, every number field, every skill
