@@ -265,6 +265,7 @@ careerSkills = true
 [[layout]]
 type = "list"
 list = "weapons"
+locked = true # set when gear changes: unlock to edit
 span = "half"
 
 [[layout]]

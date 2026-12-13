@@ -183,8 +183,9 @@ test("locked sections: a lock in the heading, and unlocking marks them editable"
   assert.match(shut, /<section data-locked [^>]*id="sec-skills"/);
   assert.match(shut, /<button class="lock" data-lock="s:skills" aria-pressed="false" aria-label="Unlock Skills to edit"/);
   assert.match(shut, /data-roll-skill=/);
-  // Weapons aren't a build section.
-  assert.doesNotMatch(tag(shut, /<section[^>]*id="sec-weapons"[^>]*>/), /data-locked/);
+  // Weapons lock too; gear (carried and used up in play) doesn't.
+  assert.match(tag(shut, /<section[^>]*id="sec-weapons"[^>]*>/), /data-locked/);
+  assert.doesNotMatch(tag(shut, /<section[^>]*id="sec-gear"[^>]*>/), /data-locked/);
   // Unlocked: marked editable, the lock says Lock.
   const r = renderSheet({ spec, character, shown: new Set(), unlocked: new Set(["s:skills"]) });
   const open = r.header + r.body;

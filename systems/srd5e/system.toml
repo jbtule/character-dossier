@@ -245,6 +245,7 @@ span = "half"
 [[layout]]
 type = "list"
 list = "attacks"
+locked = true # set when gear changes: unlock to edit (ammo still counts down while locked)
 short = "Attacks"
 span = "half"
 

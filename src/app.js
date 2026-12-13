@@ -172,21 +172,29 @@ function updateStrip() {
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = list.at(-1);
   // Just after a jump from the menu, the strip names what was picked while it's on screen, even
   // near the end of the page, where it can't scroll up to the bar.
-  if (jumpedTo?.isConnected) {
+  // A re-render (the strip's own lock or eye) replaces the element: find it again by id.
+  if (jumpedTo && !jumpedTo.isConnected) jumpedTo = document.getElementById(jumpedTo.id);
+  if (jumpedTo) {
     const r = jumpedTo.getBoundingClientRect();
     if (r.bottom > line && r.top < innerHeight) current = jumpedTo;
   }
   for (const a of $("#jump").children) a.toggleAttribute("aria-current", a.getAttribute("href") === `#${current.id}`);
   $("#sec-strip-name").textContent = current.dataset.nav;
   $("#sec-strip").setAttribute("aria-label", `Section: ${current.dataset.nav}. Jump to another section`);
-  // The current section's lock, mirrored on the strip (pressing either toggles the section).
-  const lock = current.closest?.("section")?.querySelector(".lock[data-lock]"); // locks sit in headings
-  const mirror = $("#strip-lock");
-  mirror.hidden = !lock;
-  if (lock) {
-    mirror.innerHTML = lock.innerHTML;
-    for (const a of ["data-lock", "aria-pressed", "aria-label", "title"]) mirror.setAttribute(a, lock.getAttribute(a));
-  }
+  // The current section's eye and lock, mirrored on the strip (pressing either copy does the same).
+  // A list's eye sits in its heading; a field's, in its label: mirror it when the jump point is
+  // that one field (each of several notes) or a section with just one private field.
+  const sec = current.closest?.("section");
+  const lock = sec?.querySelector(".lock[data-lock]"); // locks sit in headings
+  const eyes = sec ? (current === sec ? [...sec.querySelectorAll(".eye[data-eye]")] : [...current.querySelectorAll(".eye[data-eye]")]) : [];
+  mirrorButton($("#strip-lock"), lock, ["data-lock", "aria-pressed", "aria-label", "title"]);
+  mirrorButton($("#strip-eye"), eyes.length === 1 ? eyes[0] : null, ["data-eye", "aria-pressed", "aria-label", "title"]);
+}
+function mirrorButton(mirror, from, names) {
+  mirror.hidden = !from;
+  if (!from) return;
+  mirror.innerHTML = from.innerHTML;
+  for (const a of names) mirror.setAttribute(a, from.getAttribute(a));
 }
 const queueStrip = () => { stripFrame ||= requestAnimationFrame(updateStrip); };
 
@@ -295,8 +303,9 @@ function applyLocks() {
         el.tabIndex = -1; // reads as text, so Tab doesn't stop on it
       }
     }
-    // Rolling a skill, the privacy eye and the lock itself still work.
-    for (const b of sec.querySelectorAll("button")) if (!b.matches(".lock, .eye, [data-roll-skill], [data-portrait-view]")) b.disabled = true;
+    // Rolling a skill, the privacy eye, the lock itself and counters (a weapon's shots, a
+    // feature's uses: spending them is play, not editing) still work.
+    for (const b of sec.querySelectorAll("button")) if (!b.matches(".lock, .eye, [data-roll-skill], [data-portrait-view], [data-ctr]")) b.disabled = true;
   }
 }
 
