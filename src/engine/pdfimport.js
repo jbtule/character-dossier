@@ -32,11 +32,14 @@ function expand(tpl, { value, caps, groups, fields, refs }) {
   });
 }
 
-/** Find a characteristic, skill, tracker or condition by id or label (case and spacing ignored). */
+/**
+ * Find a characteristic, skill, tracker or condition by id or label (case and spacing ignored).
+ * A specialty in parentheses is dropped if the whole name doesn't match: "Language (Spanish)" → Language.
+ */
 function lookup(list, key) {
   const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const k = norm(key);
-  return (list ?? []).find((x) => norm(x.id) === k || norm(x.label) === k);
+  const find = (k) => (list ?? []).find((x) => norm(x.id) === k || norm(x.label) === k);
+  return find(norm(key)) ?? find(norm(String(key ?? "").replace(/\s*\(.*\)\s*$/, "")));
 }
 
 const toNumber = (v) => {

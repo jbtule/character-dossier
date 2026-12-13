@@ -460,8 +460,9 @@ field = '/^Weapons ROF (\d+)$/'
 to = "lists.weapons.rof"
 row = "$1"
 [[pdfImport.rules]]
-field = '/^Weapons Range (\d+)$/'
-match = '^Melee$'
+field = '/^Weapons (\d+)$/'          # melee: a blank range or "Melee" means Fighting
+source = "{Weapons Range $1}"
+match = '^\s*(Melee)?\s*$'
 flags = "i"
 value = "fighting"
 to = "lists.weapons.skill"

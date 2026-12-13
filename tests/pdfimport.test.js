@@ -61,7 +61,7 @@ const swSheet = {
   "Edges & Advancements 3": "Raise Spirit one die type", "Edges & Advancements 4": "Raise two skills",
   "Power 1": "Bolt", "PP 1": "1", "Power 2": "Beast Friend", "PP 2": "Special",
   "Weapons 1": "Derringer (.41)", "Weapons Range 1": "3/6/12", "Weapons AP 1": "0", "Weapons Notes 1": "Hidden; 2 shots",
-  "Weapons 2": "Knife", "Weapons Range 2": "Melee",
+  "Weapons 2": "Knife", "Weapons Range 2": "Melee", "Weapons 3": "Club",
   "Gear 1": "Cash: $241.5", "Gear 2": "Canteen", "Gear 3": "Off", "Gear 4": "",
 };
 
@@ -80,14 +80,14 @@ test("the Deadlands mapping fills the sheet", () => {
   assert.equal(c.money, 241.5);
   assert.equal(c.pace, 6);
   assert.deepEqual(c.characteristics, { agility: 6, smarts: 13, spirit: 6, strength: 6, vigor: 6 }); // d12+1
-  assert.deepEqual(c.skills, { weirdScience: 4, commonKnowledge: 1 });
+  assert.deepEqual(c.skills, { weirdScience: 4, commonKnowledge: 1, language: 2 }); // "Language (Spanish)"
   assert.deepEqual(c.lists.hindrances.map((h) => [h.name, h.severity]), [["Curious", "Major"], ["Loyal", ""]]);
   assert.deepEqual(c.lists.edges.map((e) => e.name), ["Arcane Background (Mad Scientist)"]);
   assert.deepEqual(c.lists.advances.map((a) => a.kind), ["Raise an attribute", "Raise two skills"]);
   assert.deepEqual(c.lists.powers.map((p) => [p.name, p.pp]), [["Bolt", 1], ["Beast Friend", null]]);
-  assert.deepEqual(c.lists.weapons.map((w) => [w.name, w.skill, w.shots, w.ap]), [["Derringer (.41)", "shooting", "2", 0], ["Knife", "fighting", "", null]]);
+  assert.deepEqual(c.lists.weapons.map((w) => [w.name, w.skill, w.shots, w.ap]), [["Derringer (.41)", "shooting", "2", 0], ["Knife", "fighting", "", null], ["Club", "fighting", "", null]]);
   assert.deepEqual(c.lists.gear.map((g) => g.name), ["Canteen"]);
-  // Not matched: a skill the sheet doesn't have and a non-number PP. Parry and Toughness are ignored.
-  assert.deepEqual(leftover.map((l) => l.field).sort(), ["PP 2", "Skills 3", "Skills 3 CHECK"]);
-  assert.match(c.notes, /From the PDF, not matched:\nSkills 3: Language \(Spanish\)/);
+  // Not matched: a non-number PP. Parry and Toughness are ignored.
+  assert.deepEqual(leftover.map((l) => l.field), ["PP 2"]);
+  assert.match(c.notes, /From the PDF, not matched:\nPP 2: Special/);
 });
