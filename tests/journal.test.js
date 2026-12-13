@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
-import { notesOf, addNote, editNote, deleteNote, togglePin, arrange, dayLabel, describeJournal } from "../src/engine/journal.js";
+import { notesOf, addNote, editNote, deleteNote, togglePin, arrange, dayLabel, describeJournal, matches, matchRanges } from "../src/engine/journal.js";
 import { snapshot, diff, record, describe, undo } from "../src/history.js";
 import { notesHtml } from "../src/notes.js";
 
@@ -83,4 +83,37 @@ test("the notes panel escapes text and shows the edit box for the note being edi
   const editing = notesHtml(ch, { editing: "a", now: day(0, 15) });
   assert.match(editing, /<textarea class="note-edit" data-note-edit="a"/);
   assert.match(editing, /data-note-save="a"/);
+});
+
+test("search: every word, any order, ignoring case and accents", () => {
+  const n = { text: '„Sie flüstert wieder." – Maschine Neun' };
+  assert.ok(matches(n, ""));
+  assert.ok(matches(n, "neun"));
+  assert.ok(matches(n, "FLUSTERT"));
+  assert.ok(matches(n, "flüstert"));
+  assert.ok(matches(n, "neun wieder"));
+  assert.ok(matches(n, "  wieder   neun "));
+  assert.ok(!matches(n, "neun druck"));
+});
+
+test("search highlights: ranges in the original text, merged, accents included", () => {
+  const t = "Sie flüstert. Neun!";
+  assert.deepEqual(matchRanges(t, "flustert"), [[4, 12]]);
+  assert.equal(t.slice(4, 12), "flüstert");
+  assert.deepEqual(matchRanges(t, "neun sie"), [[0, 3], [14, 18]]);
+  assert.deepEqual(matchRanges("abcd", "abc bcd"), [[0, 4]]); // overlaps merge
+  assert.deepEqual(matchRanges(t, ""), []);
+});
+
+test("the notes panel filters and highlights a search", () => {
+  const ch = {};
+  addNote(ch, "Owes Marcus 20 credits", day(0, 9), "a");
+  addNote(ch, "<Maschine Neun> spricht wieder", day(0, 10), "b");
+  addNote(ch, "Neun wants more pressure", day(0, 11), "c");
+  const found = notesHtml(ch, { now: day(0, 15), query: "neun" });
+  assert.match(found, /2 of 3 notes/);
+  assert.doesNotMatch(found, /Marcus/);
+  assert.match(found, /&lt;Maschine <mark>Neun<\/mark>&gt; spricht/);
+  assert.match(notesHtml(ch, { now: day(0, 15), query: "dragon" }), /No notes match “dragon”/);
+  assert.doesNotMatch(notesHtml(ch, { now: day(0, 15) }), /notes-count|<mark>/);
 });

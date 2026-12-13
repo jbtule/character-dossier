@@ -686,7 +686,9 @@ async function fairnessRoll(which, more = 0) {
 let editingNote = null;
 
 function renderNotes() {
-  $("#notes-list").innerHTML = notesHtml(state.ctx.character, { editing: editingNote });
+  const search = $("#notes-search");
+  search.hidden = !(state.ctx.character.journal ?? []).length; // nothing to search yet
+  $("#notes-list").innerHTML = notesHtml(state.ctx.character, { editing: editingNote, query: search.hidden ? "" : search.value });
   if (editingNote) {
     const box = $("#notes-list [data-note-edit]");
     if (box) fitHeight(box); // sized to the note being edited
@@ -698,6 +700,9 @@ function renderNotes() {
 function openNotes() {
   if (!state.ctx) return;
   editingNote = null;
+  $("#notes-search").value = ""; // each visit starts with every note
+  // The compact bar's status, so trackers and conditions stay in view while writing.
+  $("#notes-status").innerHTML = miniPortrait(state.ctx) + miniSummary(state.ctx);
   renderNotes();
   $("#notes-dialog").showModal();
   $("#note-new").focus();
@@ -706,6 +711,7 @@ function openNotes() {
 function wireNotes() {
   document.addEventListener("click", (e) => { if (e.target.closest?.("[data-notes-trigger]")) openNotes(); });
   $("#notes-close").addEventListener("click", () => $("#notes-dialog").close());
+  $("#notes-search").addEventListener("input", () => { editingNote = null; renderNotes(); });
   const add = () => {
     if (!state.ctx || !addNote(state.ctx.character, $("#note-new").value)) return;
     $("#note-new").value = "";
@@ -719,6 +725,13 @@ function wireNotes() {
     if (e.key === "Escape" && editingNote) {
       e.preventDefault();
       editingNote = null;
+      renderNotes();
+      return;
+    }
+    // Escape clears a search before it closes the panel.
+    if (e.key === "Escape" && $("#notes-search").value) {
+      e.preventDefault();
+      $("#notes-search").value = "";
       renderNotes();
       return;
     }
