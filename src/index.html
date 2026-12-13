@@ -205,15 +205,15 @@
     <div class="tray" id="tray" role="group" aria-label="Add dice"></div>
     <p class="roll-for" id="roll-for" hidden></p>
     <div class="pool-dice" id="roll-pool" role="group" aria-label="Dice to roll"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="roll-clear">Clear</button>
+      <button type="button" class="btn primary" id="roll-go">Roll</button>
+    </div>
     <div class="roll-mod" id="roll-mod" role="group" aria-labelledby="roll-mod-label">
       <span id="roll-mod-label">Modifier</span>
       <button type="button" class="btn icon" id="roll-mod-down" aria-label="Modifier down one">−</button>
       <output id="roll-mod-value" aria-live="polite" aria-labelledby="roll-mod-label">+0</output>
       <button type="button" class="btn icon" id="roll-mod-up" aria-label="Modifier up one">+</button>
-    </div>
-    <div class="dlg-actions">
-      <button type="button" class="btn" id="roll-clear">Clear</button>
-      <button type="button" class="btn primary" id="roll-go">Roll</button>
     </div>
     <div class="dice-stage" id="dice-stage" hidden><canvas id="dice-canvas" aria-hidden="true"></canvas></div>
     <div id="roll-result" class="roll-result" role="status"></div>
