@@ -142,7 +142,8 @@ function buildMini() {
 // you're in. Tapping it opens the jump menu, which drops down from it: tapping a section jumps there
 // and closes the menu; tapping outside, the strip again, or Escape closes it too.
 
-const navSections = () => (state.ctx ? [$("#sheet-top"), ...document.querySelectorAll("#body section[data-nav]"), $("#sheet-footer")] : []);
+// Jump points: the top, each section (or, for notes with several fields, each field), the footer.
+const navSections = () => (state.ctx ? [$("#sheet-top"), ...document.querySelectorAll("#body [data-nav]"), $("#sheet-footer")] : []);
 
 function setJump(open) {
   const nav = $("#jump");
@@ -155,6 +156,7 @@ function setJump(open) {
 // The current section is the last one whose top has reached just under the compact bar; at the
 // very bottom, the short footer can't get there, so it counts once the page can't scroll further.
 let stripFrame = 0;
+let jumpedTo = null; // the menu's last pick, until the person scrolls by hand
 function updateStrip() {
   stripFrame = 0;
   const list = navSections();
@@ -167,9 +169,23 @@ function updateStrip() {
   let current = list[0];
   for (const s of list) if (s.getBoundingClientRect().top <= line) current = s;
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = list.at(-1);
+  // Just after a jump from the menu, the strip names what was picked while it's on screen, even
+  // near the end of the page, where it can't scroll up to the bar.
+  if (jumpedTo?.isConnected) {
+    const r = jumpedTo.getBoundingClientRect();
+    if (r.bottom > line && r.top < innerHeight) current = jumpedTo;
+  }
   for (const a of $("#jump").children) a.toggleAttribute("aria-current", a.getAttribute("href") === `#${current.id}`);
   $("#sec-strip-name").textContent = current.dataset.nav;
   $("#sec-strip").setAttribute("aria-label", `Section: ${current.dataset.nav}. Jump to another section`);
+  // The current section's lock, mirrored on the strip (pressing either toggles the section).
+  const lock = current.closest?.("section")?.querySelector(".lock[data-lock]"); // locks sit in headings
+  const mirror = $("#strip-lock");
+  mirror.hidden = !lock;
+  if (lock) {
+    mirror.innerHTML = lock.innerHTML;
+    for (const a of ["data-lock", "aria-pressed", "aria-label", "title"]) mirror.setAttribute(a, lock.getAttribute(a));
+  }
 }
 const queueStrip = () => { stripFrame ||= requestAnimationFrame(updateStrip); };
 
@@ -1107,6 +1123,9 @@ function wire() {
   addEventListener("resize", fitAll);
   $("#sec-strip").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
   addEventListener("scroll", queueStrip, { passive: true });
+  // Scrolling by hand ends "just jumped": the strip goes back to the section under the bar.
+  for (const ev of ["wheel", "touchmove"]) addEventListener(ev, () => { jumpedTo = null; }, { passive: true });
+  addEventListener("keydown", (e) => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) jumpedTo = null; });
   addEventListener("resize", queueStrip);
   $("#mini-jump").addEventListener("click", () => {
     const target = document.getElementById("sec-trackers") ?? document.querySelector(".band.top");
@@ -1120,8 +1139,10 @@ function wire() {
     a.blur();
     const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     const id = a.getAttribute("href").slice(1);
+    jumpedTo = document.getElementById(id);
     if (id === "sheet-top") scrollTo({ top: 0, behavior });
-    else document.getElementById(id)?.scrollIntoView({ behavior, block: "start" });
+    else jumpedTo?.scrollIntoView({ behavior, block: "start" });
+    queueStrip();
   });
   // Tapping anywhere else, or Escape, closes the list.
   // Only act when the list is open. iOS Safari turns a tap into a "hover" (needing a second tap)

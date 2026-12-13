@@ -76,10 +76,11 @@ export function refreshOutputs(ctx, root) {
 const NAV_DEFAULTS = { skills: "Skills", notes: "Notes", characteristics: "Characteristics", trackers: "Trackers" };
 const shortLabel = (name) => (name.length <= 8 ? name : name.split(" ")[0].length <= 8 ? name.split(" ")[0] : `${name.slice(0, 6)}.`);
 
-function panel(sec, inner, title, tools = "") {
+function panel(sec, inner, title, tools = "", { nav: navigable = true } = {}) {
   const span = sec.span ?? (sec.type === "skills" || sec.type === "header" ? "full" : "half");
   const name = sec.label ?? title ?? NAV_DEFAULTS[sec.type] ?? sec.type;
-  const nav = { id: `sec-${sec.list ?? sec.type}`, "data-nav": name, "data-nav-short": sec.short ?? shortLabel(name) };
+  // A section is a jump point (the section strip and its menu), unless its parts are (notes).
+  const nav = navigable ? { id: `sec-${sec.list ?? sec.type}`, "data-nav": name, "data-nav-short": sec.short ?? shortLabel(name) } : { id: `sec-${sec.list ?? sec.type}` };
   return `<section ${attrs({ class: `panel span-${span}`, ...nav })}>${title ? `<h2>${esc(title)}${tools}</h2>` : ""}${inner}</section>`;
 }
 
@@ -288,8 +289,11 @@ const WIDGETS = {
 
   notes(ctx, sec) {
     const ids = sec.fields ?? ["notes"];
-    const inner = `<div class="notes">${ids.map((id) => `<div>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { class: "big" })}</div>`).join("")}</div>`;
-    return panel(sec, inner);
+    // With several fields (Deadlands: Background and Notes), each is its own jump point.
+    const own = ids.length > 1;
+    const navOf = (id) => (own ? attrs({ id: `sec-note-${id}`, "data-nav": label(ctx, id), "data-nav-short": shortLabel(label(ctx, id)) }) : "");
+    const inner = `<div class="notes">${ids.map((id) => `<div ${navOf(id)}>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { class: "big" })}</div>`).join("")}</div>`;
+    return panel(sec, inner, undefined, "", { nav: !own });
   },
 };
 
