@@ -187,7 +187,7 @@ Notes are stored on the character as `journal: [{ id, t, text, pinned }]`, an en
 
 ## Importing a filled-in PDF
 
-Import… takes a fillable PDF character sheet as well as a character file. The app reads the PDF's form fields (`pdfform.js`) and asks each game's spec whether it knows the sheet: a spec's `[pdfImport]` lists `detect` field names (exact or `/regex/`), all of which must be present. The best match builds the character with its rules (`pdfimport.js`). A PDF with no form fields (printed, flattened or drawn sheets) can't be imported, and the app says so.
+Import… takes a fillable PDF character sheet as well as a character file. The app reads the PDF's form fields (`pdfform.js`) and asks each game's spec whether it knows the sheet: a spec's `[pdfImport]` lists `detect` field names (exact or `/regex/`), all of which must be present. If one game matches, it builds the character with its rules (`pdfimport.js`). If several do (two games built on the same rules can read the same official sheet), the app asks which game the character is for, listing only the games that matched; Cancel imports nothing. A PDF with no form fields (printed, flattened or drawn sheets) can't be imported, and the app says so.
 
 ```toml
 [pdfImport]

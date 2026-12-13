@@ -386,6 +386,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .sys b{display:block;font:600 18px "Chakra Petch",var(--font-body)}
 .sys small{color:var(--mute)}
 .sys small.disclaimer{display:block;margin-top:6px;font-size:11px}
+#pdf-game-dialog{width:min(440px,calc(100vw - 32px))}
+.pdf-games{display:grid;gap:8px;margin:12px 0}
 footer .disclaimer,footer .license{flex-basis:100%;font-size:12px}
 footer .license a{color:inherit}
 footer>.note{flex-basis:100%}

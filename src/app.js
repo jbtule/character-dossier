@@ -1099,15 +1099,36 @@ async function characterFromPdf(file) {
   const { importFromPdf, pdfImportScore } = await import("./engine/pdfimport.js");
   const fields = await readPdfFields(await file.arrayBuffer());
   if (!Object.keys(fields).length) throw new Error("this PDF has no form fields to read. Only fillable sheets (not printed or flattened ones) can be imported.");
-  let best = null;
+  const matches = [];
   for (const s of state.systems) {
     const spec = await loadSpec(s.id);
-    const score = pdfImportScore(spec, fields);
-    if (score && (!best || score > best.score)) best = { spec, score };
+    if (pdfImportScore(spec, fields)) matches.push(spec);
   }
-  if (!best) throw new Error("none of the games here recognise this PDF's form fields.");
-  const { character, leftover } = importFromPdf(best.spec, fields);
-  return { spec: best.spec, character, leftover, label: best.spec.pdfImport.label ?? best.spec.name };
+  if (!matches.length) throw new Error("none of the games here recognise this PDF's form fields.");
+  // More than one game knows this sheet (two games built on the same rules): ask which one.
+  const spec = matches.length === 1 ? matches[0] : await pickGame(matches, file.name);
+  if (!spec) return null;
+  const { character, leftover } = importFromPdf(spec, fields);
+  return { spec, character, leftover, label: spec.pdfImport.label ?? spec.name };
+}
+
+/** "Which game is this PDF for?" with just the games that recognise it. Resolves to a spec, or null. */
+function pickGame(specs, fileName) {
+  const dlg = $("#pdf-game-dialog");
+  $("#pdf-game-note").textContent = `More than one game here can read ${fileName}. Pick the one your character is for.`;
+  $("#pdf-game-list").innerHTML = specs.map((s, i) => `<button class="sys" data-pick="${i}"><b>${esc(s.name)}</b>${s.pdfImport?.label ? `<small>Reads it as a ${esc(s.pdfImport.label)}</small>` : ""}</button>`).join("");
+  dlg.showModal();
+  return new Promise((resolve) => {
+    const done = (spec) => { dlg.removeEventListener("click", onClick); dlg.removeEventListener("close", onClose); if (dlg.open) dlg.close(); resolve(spec); };
+    const onClick = (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (b) done(specs[+b.dataset.pick]);
+      else if (e.target.id === "pdf-game-cancel" || e.target === dlg) done(null);
+    };
+    const onClose = () => done(null);
+    dlg.addEventListener("click", onClick);
+    dlg.addEventListener("close", onClose);
+  });
 }
 
 async function importFile(file) {
@@ -1115,7 +1136,9 @@ async function importFile(file) {
   try {
     const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
     if (isPdf) {
-      const { spec, character: raw, leftover, label } = await characterFromPdf(file);
+      const picked = await characterFromPdf(file);
+      if (!picked) return; // they cancelled the "which game" question
+      const { spec, character: raw, leftover, label } = picked;
       const character = normalizeCharacter(spec, raw);
       state.currentId = store.add(character);
       state.ctx = { spec, character };
