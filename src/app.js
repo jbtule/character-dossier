@@ -125,6 +125,9 @@ function buildMini() {
   $("#mini-jump").innerHTML = miniSummary(state.ctx);
   trackMiniHeight();
   $("#mini-head [data-roll-trigger]").hidden = !canRoll();
+  // The buttons' width, so the name and conditions stop short of them (styles.css --mini-btns).
+  const btns = [...bar.querySelectorAll(":scope > .menu-trigger")].filter((b) => !b.hidden);
+  bar.style.setProperty("--mini-btns", `${btns.length * 40 + (btns.length - 1) * 10}px`);
   if (miniObserver) return;
   miniObserver = new IntersectionObserver(([e]) => {
     const past = !e.isIntersecting && !!state.ctx;

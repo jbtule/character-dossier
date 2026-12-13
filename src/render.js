@@ -50,7 +50,8 @@ export function miniSummary(ctx) {
     return chip(v, short(name), name);
   });
   const conds = (spec.conditions ?? []).filter((c) => character.conditions?.[c.id]).map((c) => `<span class="mini-cond">${esc(c.label)}</span>`);
-  return `<span class="mini-main"><span class="mini-top"><span class="mini-name">${esc(nameId ? character[nameId] || "Unnamed" : "")}</span>${conds.join("")}</span><span class="mini-stats">${[...trackers, ...stats].join("")}</span></span>`;
+  // Name beside the buttons; active conditions and stats under them, the bar's full width.
+  return `<span class="mini-main"><span class="mini-top"><span class="mini-name">${esc(nameId ? character[nameId] || "Unnamed" : "")}</span></span>${conds.length ? `<span class="mini-conds">${conds.join("")}</span>` : ""}<span class="mini-stats">${[...trackers, ...stats].join("")}</span></span>`;
 }
 
 /** The compact bar's portrait: a button that opens the full-size picture (app.js), or "". */
