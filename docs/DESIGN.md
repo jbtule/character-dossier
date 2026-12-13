@@ -195,6 +195,12 @@ There is no toolbar, just the app's name in a slim strip above the header band t
 
 Switching characters is rare at the table, so it has its own panel: Switch character… (shown with the count, disabled with only one character) opens a scrollable list of saved characters with portrait (or initial), name and game; the open one is ticked, and tapping another switches to it.
 
+## Loading and the app's own look
+
+Before a game is chosen (the welcome screen and system picker, with no character open) the app uses the Plain theme: black and white, in light and dark. `index.html` starts in Plain, so the first paint matches; opening a character switches to its game's theme.
+
+A first visit, or a slow connection, shows a loading screen: a turning d20 outline and the app's name, in black and white. It's inline in `index.html` (markup and styles) so it paints before anything else arrives. Both stylesheets load without blocking the first paint (`media="print"` until loaded), since a render-blocking stylesheet would keep the whole page, loading screen included, blank until it arrived. The screen covers the page from the first paint as a plain background, its die and title fade in only after 0.4 s (so a fast load never shows them), and "Still loading… check your connection" appears after 8 s. app.js removes it once `styles.css` has loaded and the first screen is drawn, so the page is never seen unstyled (it gives up waiting after 15 s). With reduced motion the die pulses instead of turning.
+
 ## Updates
 
 Every deploy puts the app in a folder named after its commit (`v-<sha>/`), so a new deploy never mixes old and new files. A Home Screen web app can still keep running an old copy (iOS resumes it from memory), so on open and whenever the app returns to the foreground (at most once a minute) it fetches the page with `cache: "no-store"` and compares the version folder it names with its own. If they differ it reloads; every edit is already in browser storage, so nothing is lost. If a text field is focused or a dialog is open, it shows an "A new version is ready · Update" bar at the bottom instead. Check for updates in the ⋯ menu always updates at once when a newer version is there (found then, or already waiting behind that bar): the person asked, and isn't mid-edit. After an update a toast says so. Offline, the check fails quietly and the current copy keeps working.
