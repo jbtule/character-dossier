@@ -745,6 +745,31 @@ async function show3d(spec, result) {
   await t.roll(dice, { motion: !reducedMotion(), sound: soundOn() });
 }
 
+/**
+ * Before the dice fly, scroll the dice panel so the table and the (still hidden) result are in view:
+ * on a phone they can sit below the Roll button, off screen. Keeps the top of the table in view if
+ * both don't fit. Resolves once the scroll is done.
+ */
+function revealRoll() {
+  const panel = $("#roller");
+  const stage = $("#dice-stage");
+  const result = $("#roll-result");
+  const view = panel.getBoundingClientRect();
+  const top = (stage.hidden ? result : stage).getBoundingClientRect().top;
+  const bottom = result.getBoundingClientRect().bottom;
+  let delta = bottom > view.bottom ? bottom - view.bottom + 12 : 0;
+  delta = Math.min(delta, top - view.top - 8);
+  if (delta <= 1) return Promise.resolve();
+  const smooth = !reducedMotion();
+  panel.scrollBy({ top: delta, behavior: smooth ? "smooth" : "auto" });
+  if (!smooth) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => { clearTimeout(t); panel.removeEventListener("scrollend", done); resolve(); };
+    const t = setTimeout(done, 450); // browsers without scrollend
+    panel.addEventListener("scrollend", done);
+  });
+}
+
 async function rollPool() {
   if (!roller.pool.length || roller.rolling) return;
   const { spec } = state.ctx;
@@ -763,6 +788,7 @@ async function rollPool() {
   renderPool();
   // Lay the result out now, hidden, so revealing it when the dice stop moves nothing.
   $("#roll-result").innerHTML = resultHtml(spec, result, { concealed: true });
+  await revealRoll();
   try {
     await show3d(spec, result);
   } catch (err) {
