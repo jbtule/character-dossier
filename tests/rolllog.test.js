@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 import { roll } from "../src/engine/dice.js";
 import {
-  emptyLog, normalizeLog, record, setModifier, forgetCharacter, resetFaces, replay, history, dieStats, characterSummary,
+  emptyLog, normalizeLog, record, setModifier, setLabel, forgetCharacter, resetFaces, replay, history, dieStats, characterSummary,
   verdict, HISTORY_LIMIT, MIN_PER_FACE,
 } from "../src/engine/rolllog.js";
 import { trayHtml, traitsHtml, poolHtml, resultHtml, historyHtml, statsHtml, faceShort, dieFaceLabels } from "../src/roller.js";
@@ -208,7 +208,7 @@ test("a roll from a skill keeps its name and modifier: logged, totalled and show
   assert.equal(back.total, 7);
   assert.equal(back.label, "Shooting");
   assert.match(resultHtml(deadlands, r), /Total<\/small> <b>7<\/b> <small>\(5 \+ 2\)<\/small>/);
-  assert.match(historyHtml(deadlands, [back]), /<b class="for">Shooting<\/b>/);
+  assert.match(historyHtml(deadlands, [back]), /<input class="for" type="text" maxlength="60" data-roll-time="1000" value="Shooting" placeholder="Add label"/);
   // Plain rolls are unchanged.
   const plain = record(emptyLog(), deadlands, "a", roll(deadlands, ["d8"], script(4)), 1);
   assert.deepEqual(plain.characters.a[0], { t: 1, d: [["d8", 4]] });
@@ -241,4 +241,18 @@ test("characteristic roll buttons show their dice and modifier, and carry the fu
   assert.match(html, /data-roll-char="vigor" aria-label="Roll Vigor: 1 d12, 1 Wild die \+1" title="Vigor"><span>Vig<\/span>/);
   assert.match(html, /<small>\+1<\/small>/);
   assert.equal(traitsHtml(deadlands, "Attributes", []), "");
+});
+
+test("a logged roll's label can be added, changed or cleared later", () => {
+  const r = roll(deadlands, ["d6"], script(3));
+  const log = record(emptyLog(), deadlands, "c1", r, 1000);
+  assert.equal(history(deadlands, log, "c1")[0].label, undefined);
+  setLabel(log, "c1", 1000, "  vs. the bandit  ");
+  assert.equal(history(deadlands, log, "c1")[0].label, "vs. the bandit");
+  setLabel(log, "c1", 1000, "x".repeat(80));
+  assert.equal(history(deadlands, log, "c1")[0].label.length, 60);
+  setLabel(log, "c1", 1000, "");
+  assert.equal(history(deadlands, log, "c1")[0].label, undefined);
+  // Every roll in History has a label box, empty or not.
+  assert.match(historyHtml(deadlands, history(deadlands, log, "c1")), /<input class="for"[^>]*value=""[^>]*placeholder="Add label"/);
 });

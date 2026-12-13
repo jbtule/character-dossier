@@ -6,7 +6,7 @@ import * as changes from "./history.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
 import { roll, rollableDice, dieFaces, poolDice, isNumeric } from "./engine/dice.js";
-import { normalizeLog, record, setModifier, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
+import { normalizeLog, record, setModifier, setLabel, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
 import { trayHtml, traitsHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
 import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
 import { notesHtml } from "./notes.js";
@@ -644,6 +644,38 @@ function rollWritten(b) {
 }
 
 /**
+ * The label box: what it says is the next roll's label, and the label of the roll on show (and its
+ * History entry), like the modifier. Typing in History renames that roll.
+ */
+function wireRollLabel() {
+  $("#roll-for").addEventListener("input", (e) => {
+    roller.label = e.target.value.trim() || null;
+    const last = roller.last;
+    if (!last || roller.rolling) return;
+    if (roller.label) last.result.label = roller.label;
+    else delete last.result.label;
+    if (last.character != null) store.putRollLog(setLabel(rollLog(), last.character, last.time, roller.label));
+  });
+  $("#panel-history").addEventListener("input", (e) => {
+    const t = e.target.closest("[data-roll-time]");
+    if (!t || !state.currentId) return;
+    const time = Number(t.dataset.rollTime);
+    store.putRollLog(setLabel(rollLog(), state.currentId, time, t.value));
+    // The roll on show is the same roll: keep its label box in step.
+    if (roller.last?.time === time) {
+      roller.label = t.value.trim() || null;
+      if (roller.label) roller.last.result.label = roller.label;
+      else delete roller.last.result.label;
+      $("#roll-for").value = roller.label ?? "";
+    }
+  });
+  // Enter finishes the label (closes the keyboard on a phone).
+  for (const el of [$("#roll-for"), $("#panel-history")]) {
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) e.target.blur(); });
+  }
+}
+
+/**
  * Set the modifier. With a roll on show, its total follows, and so does its History entry: the
  * faces stay as rolled. During a roll, the result takes it when the dice stop.
  */
@@ -669,9 +701,9 @@ function renderPool() {
   $("#roll-pool").innerHTML = poolHtml(spec, roller.pool);
   $("#roll-go").disabled = !roller.pool.length || roller.rolling;
   $("#roll-clear").disabled = !roller.pool.length || roller.rolling;
+  // The label box: filled in by a skill, attribute or written dice, and editable (wireRollLabel).
   const caption = $("#roll-for");
-  caption.hidden = !roller.label;
-  caption.textContent = roller.label ?? "";
+  if (caption.value !== (roller.label ?? "") && document.activeElement !== caption) caption.value = roller.label ?? "";
   const m = roller.modifier;
   $("#roll-mod-value").textContent = signed(m);
   $("#roll-mod-value").classList.toggle("zero", !m);
@@ -1033,6 +1065,7 @@ function wireRoller() {
     $("#tray [data-add-die]")?.focus();
   });
   $("#roll-go").addEventListener("click", rollPool);
+  wireRollLabel();
   $("#roll-mod-down").addEventListener("click", () => changeModifier(Math.max(-99, roller.modifier - 1)));
   $("#roll-mod-up").addEventListener("click", () => changeModifier(Math.min(99, roller.modifier + 1)));
   $("#roll-sound").setAttribute("aria-pressed", String(soundOn()));
