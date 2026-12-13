@@ -394,7 +394,12 @@ dialog .field .note{font-weight:400}
 .roll-result{min-height:120px;box-sizing:border-box} /* one row of dice and the totals, kept from the start */
 .roll-result:empty::before{content:"Roll to see the result";display:block;color:var(--mute);font-size:14px;padding-top:6px}
 /* Game notes */
-.notes-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding-top:0}
+/* Nearly full screen: notes are for reading back through, not a quick prompt */
+.notes-dialog{width:min(760px,calc(100vw - 32px));height:calc(100dvh - 32px);max-width:none;max-height:none;box-sizing:border-box;padding-top:0}
+@media(max-width:600px){
+  .notes-dialog{width:100vw;height:100dvh;margin:0;border:0;border-radius:0;padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .notes-head{padding-top:max(16px,env(safe-area-inset-top))}
+}
 .notes-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:20px 0 12px;background:var(--panel)}
 .notes-head h2{margin:0;margin-right:auto}
 .notes-head .btn.icon{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
