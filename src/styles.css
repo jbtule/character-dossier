@@ -341,18 +341,22 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 
 /* Phone section index: a round Sections button in the bottom-right corner, away from the scroll
    bar, opens a list of sections above it */
-.jump,.jump-tab{display:none}
+.jump{display:none}
+/* The section you're in docks under the compact bar's stats, on narrow screens where sections
+   stack; tapping it opens the jump menu, which drops down from it. --mini-h (app.js) is the bar's
+   height, so jumps land each section just below it. */
+.sec-strip{display:none}
 @media(max-width:900px){
-  .panel[data-nav],#sheet-footer{scroll-margin-top:72px}
-  .jump{display:flex;flex-direction:column;gap:2px;position:fixed;right:16px;bottom:72px;z-index:20;max-height:calc(100vh - 100px);overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .15s,transform .15s}
+  .panel[data-nav],#sheet-footer{scroll-margin-top:calc(var(--mini-h,96px) + 8px)}
+  .mini-head{flex-wrap:wrap;row-gap:4px}
+  .sec-strip{display:flex;align-items:center;gap:6px;flex:1 0 100%;order:10;min-height:32px;margin:0 calc(-1 * max(4vw,12px)) -6px;padding:0 max(4vw,12px);border:0;border-top:1px solid color-mix(in srgb,var(--on-lead) 25%,transparent);background:color-mix(in srgb,#000 14%,var(--lead-fill));color:var(--on-lead);font:700 13px var(--font-ui);letter-spacing:.04em;text-transform:uppercase;text-align:left;cursor:pointer}
+  .sec-strip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+  .sec-strip[aria-expanded=true] svg{transform:rotate(180deg)}
+  .sec-strip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jump{display:flex;flex-direction:column;gap:2px;position:fixed;left:max(4vw,12px);top:calc(var(--mini-h,96px) + 4px);z-index:26;max-height:calc(100dvh - var(--mini-h,96px) - 24px);overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .15s,transform .15s}
   .jump.show{opacity:1;transform:none;pointer-events:auto}
-  .jump a{display:flex;align-items:center;min-width:112px;min-height:36px;padding:0 12px;border-radius:8px;color:var(--ink);font:600 14px var(--font-ui);text-decoration:none;white-space:nowrap}
+  .jump a{display:flex;align-items:center;min-width:160px;min-height:40px;padding:0 12px;border-radius:8px;color:var(--ink);font:600 15px var(--font-ui);text-decoration:none;white-space:nowrap}
   .jump a[aria-current]{background:var(--lead-fill);color:var(--on-lead)}
-  .jump-tab:not([hidden]){display:grid;place-items:center;position:fixed;right:16px;bottom:16px;z-index:21;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--lead-fill);color:var(--on-lead);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
-  .jump-tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-  .jump-tab{opacity:0;pointer-events:none;transition:opacity .25s}
-  .jump-tab.awake,.jump-tab[aria-expanded=true]{opacity:1;pointer-events:auto}
-  .jump-tab[aria-expanded=true]{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--lead-fill)}
 }
 
 /* Updates: a bar offering the new version, and a toast after updating */
@@ -530,7 +534,7 @@ dialog .field .note{font-weight:400}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
   .panel[data-unlocked]{box-shadow:none}
-  .app-name,.menu-trigger,#message,.add,.del,.eye,.lock,.lock-row,.reload,.jump,.jump-tab,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  .app-name,.menu-trigger,#message,.add,.del,.eye,.lock,.lock-row,.reload,.jump,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
   /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
      all) split grid items across pages, but never split an inline block, so each half-width panel
      moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue
