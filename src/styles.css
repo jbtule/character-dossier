@@ -158,7 +158,9 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .mini small{display:block;font-size:13px;color:var(--mute)}
 /* A box you type in (Pace, Parry bonus, Money) vs one the sheet works out (Parry, Advances): an underline
    under the value, like other fields, and a faint 0 when empty */
-.mini .typed input,.xp .typed input{width:min(100%,5.5em);margin:0 auto 2px;border-bottom:1.5px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:0}
+.mini .typed input,.xp .typed input{width:min(100%,5.5em);margin:0 auto;border-bottom-color:color-mix(in srgb,currentColor 40%,transparent);border-radius:0}
+/* Typed and worked-out values line up: same height, and the same (invisible) underline */
+.mini :is(input,output),.xp :is(input,output){box-sizing:content-box;height:1.2em;padding:0 0 2px;line-height:1.2;border:0;border-bottom:1.5px solid transparent}
 .mini .typed input:focus,.xp .typed input:focus{border-bottom-color:currentColor}
 .mini .typed input::placeholder,.xp .typed input::placeholder{color:currentColor;opacity:.3}
 
