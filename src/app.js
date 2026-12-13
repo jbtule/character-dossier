@@ -122,11 +122,14 @@ function buildMini() {
   // The portrait sits outside the jump button so tapping it opens the full-size picture instead.
   $("#mini-pic").innerHTML = miniPortrait(state.ctx);
   $("#mini-jump").innerHTML = miniSummary(state.ctx);
+  trackMiniHeight();
   $("#mini-head [data-roll-trigger]").hidden = !canRoll();
   if (miniObserver) return;
   miniObserver = new IntersectionObserver(([e]) => {
     const past = !e.isIntersecting && !!state.ctx;
     bar.classList.toggle("show", past);
+    if (!past) setJump(false); // the strip that opened it is gone
+    queueStrip();
     if (!past && $("#menu").matches?.(":popover-open") && menuTrigger?.closest("#mini-head")) closeMenu();
     // The header counts as scrolled past once it's under the compact bar's space (about 64 px),
     // not only once it has left the screen, so a jump to the first section still shows the bar.
@@ -134,50 +137,59 @@ function buildMini() {
   miniObserver.observe(document.querySelector(".band.top"));
 }
 
-// ---------- phone section index ----------
-// On narrow screens, a round Sections button in the bottom-right corner (clear of the scroll bar)
-// opens a list of the sheet's sections. Tapping one jumps there and closes the list; tapping
-// outside or the button again closes it. The section in view is highlighted.
+// ---------- section strip ----------
+// On narrow screens (where sections stack), the compact bar has a second row naming the section
+// you're in. Tapping it opens the jump menu, which drops down from it: tapping a section jumps there
+// and closes the menu; tapping outside, the strip again, or Escape closes it too.
 
-let jumpObserver = null;
-let jumpTabTimer = 0;
+const navSections = () => (state.ctx ? [$("#sheet-top"), ...document.querySelectorAll("#body section[data-nav]"), $("#sheet-footer")] : []);
+
 function setJump(open) {
   const nav = $("#jump");
-  const was = nav.classList.contains("show");
   const show = open && nav.children.length > 0;
-  if (show === was) return; // nothing to change: don't touch the page (see the pointerdown note below)
+  if (show === nav.classList.contains("show")) return; // nothing to change: don't touch the page
   nav.classList.toggle("show", show);
-  $("#jump-tab").setAttribute("aria-expanded", String(show));
-  if (!show) wakeJumpTab();
+  $("#sec-strip").setAttribute("aria-expanded", String(show));
 }
-// The Sections button only shows while scrolling (and while its list is open): it fades out
-// about 1.5 seconds after the page stops moving.
-function wakeJumpTab() {
-  // At the very bottom, the short footer never reaches mid-screen: mark the last entry current.
-  const nav = $("#jump");
-  if (nav.lastElementChild && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
-    for (const a of nav.children) a.toggleAttribute("aria-current", a === nav.lastElementChild);
-  }
-  const tab = $("#jump-tab");
-  tab.classList.add("awake");
-  clearTimeout(jumpTabTimer);
-  jumpTabTimer = setTimeout(() => { if (tab.getAttribute("aria-expanded") !== "true") tab.classList.remove("awake"); }, 1500);
+
+// The current section is the last one whose top has reached just under the compact bar; at the
+// very bottom, the short footer can't get there, so it counts once the page can't scroll further.
+let stripFrame = 0;
+function updateStrip() {
+  stripFrame = 0;
+  const list = navSections();
+  if (!list.length) return;
+  const bar = $("#mini-head");
+  // A little below the bar: jumps land a section 8 px under it (styles.css), so it counts at once.
+  // The bar is fixed at the top; use its height, not its position, which is mid-slide just after
+  // it's shown.
+  const line = (bar.classList.contains("show") ? bar.offsetHeight : 0) + 32;
+  let current = list[0];
+  for (const s of list) if (s.getBoundingClientRect().top <= line) current = s;
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = list.at(-1);
+  for (const a of $("#jump").children) a.toggleAttribute("aria-current", a.getAttribute("href") === `#${current.id}`);
+  $("#sec-strip-name").textContent = current.dataset.nav;
+  $("#sec-strip").setAttribute("aria-label", `Section: ${current.dataset.nav}. Jump to another section`);
 }
+const queueStrip = () => { stripFrame ||= requestAnimationFrame(updateStrip); };
+
 function buildJump() {
   const nav = $("#jump");
   // Top (the header band), each sheet section, then Copyright (the footer).
-  const sections = state.ctx ? [$("#sheet-top"), ...document.querySelectorAll("#body section[data-nav]"), $("#sheet-footer")] : [];
-  nav.innerHTML = sections.map((s) => `<a href="#${esc(s.id)}" title="${esc(s.dataset.nav)}" aria-label="${esc(s.dataset.nav)}">${esc(s.dataset.nav.length <= 14 ? s.dataset.nav : s.dataset.navShort)}</a>`).join("");
-  $("#jump-tab").hidden = !sections.length;
-  jumpObserver?.disconnect();
-  if (!sections.length || !("IntersectionObserver" in window)) return;
-  // The section crossing the middle of the screen is "current".
-  jumpObserver = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) {
-      for (const a of nav.children) a.toggleAttribute("aria-current", a.getAttribute("href") === `#${e.target.id}`);
-    }
-  }, { rootMargin: "-45% 0px -50% 0px" });
-  sections.forEach((s) => jumpObserver.observe(s));
+  nav.innerHTML = navSections().map((s) => `<a href="#${esc(s.id)}" title="${esc(s.dataset.nav)}" aria-label="${esc(s.dataset.nav)}">${esc(s.dataset.nav)}</a>`).join("");
+  updateStrip();
+}
+
+// The compact bar's height (it grows with the section strip), for where jumps land and where the
+// jump menu drops down (styles.css --mini-h).
+let miniSize = null;
+function trackMiniHeight() {
+  if (miniSize || !("ResizeObserver" in window)) return;
+  const bar = $("#mini-head");
+  miniSize = new ResizeObserver(() => {
+    if (bar.offsetHeight) document.documentElement.style.setProperty("--mini-h", `${bar.offsetHeight}px`);
+  });
+  miniSize.observe(bar);
 }
 
 function renderToolbar() {
@@ -1093,8 +1105,9 @@ function wire() {
   document.addEventListener("click", onClick);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });
   addEventListener("resize", fitAll);
-  $("#jump-tab").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
-  addEventListener("scroll", wakeJumpTab, { passive: true });
+  $("#sec-strip").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
+  addEventListener("scroll", queueStrip, { passive: true });
+  addEventListener("resize", queueStrip);
   $("#mini-jump").addEventListener("click", () => {
     const target = document.getElementById("sec-trackers") ?? document.querySelector(".band.top");
     target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -1115,7 +1128,7 @@ function wire() {
   // when the touch makes something appear; waking the Sections button on every touch did that to
   // buttons all over the page, the ⋯ menu's included.
   document.addEventListener("pointerdown", (e) => {
-    if ($("#jump").classList.contains("show") && !e.target.closest("#jump, #jump-tab")) setJump(false);
+    if ($("#jump").classList.contains("show") && !e.target.closest("#jump, #sec-strip")) setJump(false);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setJump(false); });
   addEventListener("beforeprint", makePrintCopies);
