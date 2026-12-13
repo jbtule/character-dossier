@@ -1359,7 +1359,14 @@ function applyUpdate() {
   try { sessionStorage.setItem("character-dossier:updated", "1"); } catch { /* private mode */ }
   if (updateScheduled) return;
   updateScheduled = true;
-  const go = () => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => location.reload(), 150)));
+  const go = () => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+    // Put the reader back where they were ourselves, once the sheet is drawn (restoreScroll):
+    // Safari's own restore happens while the page is still empty, and on a Home Screen app that
+    // can leave the sheet unpainted (a blank background) until it's scrolled by hand.
+    try { sessionStorage.setItem("character-dossier:scroll", String(Math.round(scrollY))); } catch { /* private mode */ }
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    location.reload();
+  }, 150)));
   if (document.visibilityState === "visible") return go();
   addEventListener("visibilitychange", function whenVisible() {
     if (document.visibilityState !== "visible") return;
@@ -1370,14 +1377,32 @@ function applyUpdate() {
 
 // Make iOS draw the page: a style change too small to see, undone a frame later. Used after
 // loading and whenever the app comes back to the foreground (the blank-until-touched case above).
+// A style change wasn't enough for iOS; a scroll is (scrolling by hand is what fixes it), so this
+// scrolls a pixel and back, too small to see.
 function nudgePaint() {
   const root = document.documentElement;
-  root.style.setProperty("--nudge", "1");
   root.style.outline = "1px solid transparent";
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    root.style.removeProperty("--nudge");
-    root.style.outline = "";
-  }));
+  requestAnimationFrame(() => {
+    const y = scrollY;
+    const room = document.documentElement.scrollHeight - innerHeight;
+    if (room > 1) {
+      scrollTo(0, y > 0 ? y - 1 : y + 1);
+      scrollTo(0, y);
+    }
+    requestAnimationFrame(() => { root.style.outline = ""; });
+  });
+}
+
+// After an update, scroll back to where the reader was (saved by applyUpdate), now that the sheet
+// is drawn, and let the browser restore scrolling itself again next time.
+function restoreScroll() {
+  let y = null;
+  try {
+    y = sessionStorage.getItem("character-dossier:scroll");
+    sessionStorage.removeItem("character-dossier:scroll");
+  } catch { /* private mode */ }
+  if ("scrollRestoration" in history) history.scrollRestoration = "auto";
+  if (y != null) scrollTo(0, Number(y) || 0);
 }
 
 /**
@@ -1431,6 +1456,7 @@ const stylesReady = new Promise((resolve) => {
 });
 const doneLoading = () => stylesReady.then(() => {
   document.getElementById("loading")?.remove();
+  restoreScroll();
   nudgePaint();
 });
 
