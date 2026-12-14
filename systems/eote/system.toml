@@ -4,6 +4,7 @@
 
 id = "eote"                     # must match the folder name
 name = "Edge of the Empire"
+forUseWith = "Star Wars: Edge of the Empire" # the picker shows "For use with …": the game named descriptively, not as our title
 specVersion = 1
 version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)
 

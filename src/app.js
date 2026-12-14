@@ -79,6 +79,9 @@ function applyColor() {
 }
 
 const systemName = (id) => state.systems.find((s) => s.id === id)?.name ?? id;
+// How the game picker names a game: "For use with Deadlands: The Weird West". The game is named
+// descriptively, never as the title of our own sheet (publishers' fan-content policies ask for this).
+const gameTitle = (s) => (s.forUseWith ? `For use with ${s.forUseWith}` : s.name);
 
 // ---------- rendering ----------
 
@@ -1344,7 +1347,7 @@ function wireMenu() {
 
 function showPicker({ cancellable }) {
   const dlg = $("#picker");
-  $("#systems").innerHTML = state.systems.map((s) => `<button class="sys" data-system="${esc(s.id)}"><b>${esc(s.name)}</b><small>Start a blank character sheet</small>${s.disclaimer ? `<small class="disclaimer">${esc(s.disclaimer)}</small>` : ""}</button>`).join("");
+  $("#systems").innerHTML = state.systems.map((s) => `<button class="sys" data-system="${esc(s.id)}"><b>${esc(gameTitle(s))}</b><small>Start a blank character sheet</small>${s.disclaimer ? `<small class="disclaimer">${esc(s.disclaimer)}</small>` : ""}</button>`).join("");
   $("#picker-cancel").hidden = !cancellable;
   $("#picker-error").textContent = "";
   dlg.dataset.cancellable = cancellable ? "1" : "";
@@ -1389,7 +1392,7 @@ async function characterFromPdf(file) {
 function pickGame(specs, fileName) {
   const dlg = $("#pdf-game-dialog");
   $("#pdf-game-note").textContent = `More than one game here can read ${fileName}. Pick the one your character is for.`;
-  $("#pdf-game-list").innerHTML = specs.map((s, i) => `<button class="sys" data-pick="${i}"><b>${esc(s.name)}</b>${s.pdfImport?.label ? `<small>Reads it as a ${esc(s.pdfImport.label)}</small>` : ""}</button>`).join("");
+  $("#pdf-game-list").innerHTML = specs.map((s, i) => `<button class="sys" data-pick="${i}"><b>${esc(gameTitle(s))}</b>${s.pdfImport?.label ? `<small>Reads it as a ${esc(s.pdfImport.label)}</small>` : ""}</button>`).join("");
   dlg.showModal();
   return new Promise((resolve) => {
     const done = (spec) => { dlg.removeEventListener("click", onClick); dlg.removeEventListener("close", onClose); if (dlg.open) dlg.close(); resolve(spec); };

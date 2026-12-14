@@ -9,6 +9,7 @@
 
 id = "srd5e"                     # must match the folder name
 name = "Fifth Edition Fantasy (SRD 5.2)"
+forUseWith = "fifth edition (SRD 5.2)"  # the picker shows "For use with …": the game named descriptively, not as our title
 specVersion = 1
 version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)
 theme = "fantasy"                # sheet look: see src/themes.js
