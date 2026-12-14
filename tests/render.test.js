@@ -144,7 +144,7 @@ test("the compact bar lists trackers, summary stats and active conditions", asyn
   const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
   const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
   ch.conditions = { shaken: true };
-  ch.powerPoints = 20; ch.trackers.power = 18;
+  ch.fields.powerPoints = 20; ch.trackers.power = 18;
   const html = miniSummary({ spec: dl, character: ch });
   const stats = [...html.matchAll(/<b>([^<]*)<\/b><small>([^<]*)<\/small>/g)].map((m) => `${m[2]} ${m[1]}`);
   assert.deepEqual(stats, ["Wounds 1/3", "Fatigue 0/2", "Bennies 3/3", "Power 18/20", "Parry 6", "Toughness 9"]);

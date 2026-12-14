@@ -55,6 +55,50 @@ A new character is blank: every field empty, characteristics unset, no ranks, no
 
 A character can also carry an optional `color` (`"#rrggbb"`), set in ⋯ → Style…. It is an engine-level field, not part of any spec: `src/color.js` turns it into the highlight tokens using WCAG contrast. The header band (`--lead-fill`) is the picked color exactly, and its text (`--on-lead`) is white or ink, whichever contrasts more. Accent text (`--lead`) is darkened (light mode) or lightened (dark mode) only as far as needed to reach 4.5:1 against the page and panel backgrounds; `--lead2` is a tint of it. Missing or invalid values fall back to the theme's own highlight, and a test checks that the stylesheet's default `--on-lead` follows the same rule.
 
+### The character file
+
+Export writes the character as JSON, and Import (and every browser save) reads it back. The layout, format 2:
+
+```json
+{
+  "format": 2,
+  "system": "deadlands",
+  "systemVersion": 1,
+  "fields": { "name": "Otto \"Pins\" Kessel", "pace": 6, "notes": "…" },
+  "characteristics": { "agility": 6, "smarts": 10 },
+  "skills": { "weirdScience": 4, "repair": 3 },
+  "careerSkills": [],
+  "trackers": { "wounds": 1, "bennies": 3 },
+  "conditions": { "shaken": true },
+  "lists": { "weapons": [{ "name": "Derringer (.41)", "damage": "2d4", "shots": "2" }] },
+  "journal": [{ "id": "…", "text": "Met the sheriff", "t": 1765900000000 }],
+  "portrait": "data:image/jpeg;base64,…",
+  "color": "#8a2b1d", "theme": "fantasy", "mode": "dark"
+}
+```
+
+- `format` is the app's layout. It changes only when the app changes how every character is arranged. A file without it is format 1, the old layout with the game's fields loose at the top level, and is upgraded on read.
+- `system` names the game; `systemVersion` is the version of that game's spec the character was saved with (below).
+- `fields` holds the spec's own fields, so a game can name a field anything, even `color` or `lists`, without clashing with the app's keys. Everything else at the top level belongs to the app.
+- `characteristics`, `skills` (ranks above 0), `trackers` (counts from 0) and `conditions` (only the ones that are on) are keyed by the spec's ids. `lists` holds arrays of items keyed by list id, each item an object of the list's field ids.
+- `journal` (game notes), `portrait`, `color`, `theme` and `mode` are optional.
+
+Reading a file (`normalizeCharacter`, with `src/engine/character.js`) upgrades its layout, applies the spec's updates it hasn't had, fills in anything missing from a blank character, and makes every part the right shape before anything draws it: numbers stay numbers (or unset), text stays text, list entries that aren't items are dropped, values that aren't plain text, numbers or true/false go, and an invalid portrait, color, theme or mode is left out. Game fields and list fields the spec doesn't know are kept if they're plain values, so nothing typed is lost to a rename. A file that isn't an object at all is refused before anything is saved. A character opened from the browser in an older layout or spec version is saved back upgraded.
+
+**Spec updates.** A spec's `version` is its own content version (separate from `specVersion`, the spec file's layout). When a field, skill, list or list field is renamed, bump `version` and add what changed:
+
+```toml
+version = 2
+
+[[updates]]
+version = 2
+rename = { "fields.toughBonus" = "fields.toughnessBonus", "lists.gear.weight" = "lists.gear.wt" }
+```
+
+Names are `fields.x`, `characteristics.x`, `skills.x` (career skills follow), `trackers.x`, `conditions.x`, `lists.x` (a whole list) or `lists.x.y` (a field in every item of list x). A character saved at an older `systemVersion` gets each later update in order, once. A test checks every shipped spec's updates are well-formed.
+
+Change history recorded before format 2 has paths like `["name"]`; it's read as `["fields", "name"]`, so its descriptions and Undo still work.
+
 ## Formulas: Filtrex 3
 
 All game logic in a spec is written as [Filtrex](https://github.com/m93a/filtrex) expressions. Filtrex is safe: a spec can't run arbitrary code, so specs can be shared.

@@ -1,5 +1,6 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
 import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait, skillPool, skillModifier, characteristicPool, characteristicRollModifier, computeSheet, signed } from "./engine/sheet.js";
+import { characterName as nameOf } from "./engine/character.js";
 import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait, lockKey } from "./render.js";
 import * as store from "./storage.js";
 import * as changes from "./history.js";
@@ -102,7 +103,7 @@ function render() {
   header.innerHTML = h + headerActions();
   body.innerHTML = b;
   applyLocks();
-  document.title = `${state.ctx.character.name || "New character"} · Character Dossier`;
+  document.title = `${nameOf(state.ctx.character) || "New character"} · Character Dossier`;
   restoreFocus(focus);
   fitAll();
   buildJump();
@@ -320,6 +321,8 @@ async function openCharacter(id) {
   state.unlocked = new Set();
   state.ctx = { spec, character: normalizeCharacter(spec, saved) };
   state.currentId = id;
+  // Saved in an older layout, or before a spec update: keep the upgraded copy.
+  if (saved.format !== state.ctx.character.format || saved.systemVersion !== state.ctx.character.systemVersion) store.put(id, state.ctx.character);
   state.snapshot = changes.snapshot(state.ctx.character);
   store.setCurrent(id);
   render();
@@ -368,7 +371,7 @@ function ask({ title, text, ok, danger = false }) {
 }
 
 /** What to call the open character in a question: its name, or "this unnamed character". */
-const characterName = () => state.ctx.character.name?.trim() || "this unnamed character";
+const characterName = () => nameOf(state.ctx.character).trim() || "this unnamed character";
 const clip = (s, n = 28) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 // ---------- share the app ----------
@@ -470,7 +473,7 @@ function onInput(e) {
   if (t.matches("textarea")) fitHeight(t);
   if ("field" in d) {
     const f = ctx.spec.fields?.[d.field];
-    ch[d.field] = f?.type === "number" ? parseNum(t.value) : t.value;
+    ch.fields[d.field] = f?.type === "number" ? parseNum(t.value) : t.value;
     if (d.field === "name") renderToolbar();
   } else if ("char" in d) {
     ch.characteristics[d.char] = parseNum(t.value);
@@ -714,7 +717,7 @@ function showTab(tab) {
   const { spec, character } = state.ctx;
   const log = rollLog();
   if (tab === "history") $("#panel-history").innerHTML = historyHtml(spec, history(spec, log, state.currentId));
-  if (tab === "stats") $("#panel-stats").innerHTML = statsHtml(spec, dieStats(spec, log), characterSummary(log, state.currentId), character.name || "This character", { helpOpen: roller.fairHelp });
+  if (tab === "stats") $("#panel-stats").innerHTML = statsHtml(spec, dieStats(spec, log), characterSummary(log, state.currentId), nameOf(character) || "This character", { helpOpen: roller.fairHelp });
 }
 
 // The 3D tray loads on the first roll (the build bundles it with three.js). If WebGL or the module
@@ -1262,7 +1265,7 @@ async function setPortrait(file) {
 function showPortrait() {
   const ch = state.ctx?.character;
   if (!ch || !validPortrait(ch.portrait)) return;
-  const name = ch.name || "Unnamed";
+  const name = nameOf(ch) || "Unnamed";
   $("#portrait-full").src = ch.portrait;
   $("#portrait-full").alt = `Portrait of ${name}`;
   $("#portrait-caption").textContent = name;
@@ -1276,8 +1279,8 @@ function showCharacters() {
   const all = store.list();
   $("#chars-list").innerHTML = all.map((c) => {
     const ch = c.character;
-    const pic = validPortrait(ch.portrait) ? `<img src="${esc(ch.portrait)}" alt="">` : `<span class="initial" aria-hidden="true">${esc((ch.name || "?").trim().charAt(0).toUpperCase())}</span>`;
-    return `<button class="char-item" data-switch="${esc(c.id)}" ${c.id === state.currentId ? 'aria-current="true"' : ""}>${pic}<span><b>${esc(ch.name || "Unnamed")}</b><small>${esc(systemName(ch.system))}</small></span>${c.id === state.currentId ? '<span class="tick" aria-label="open now">✓</span>' : ""}</button>`;
+    const pic = validPortrait(ch.portrait) ? `<img src="${esc(ch.portrait)}" alt="">` : `<span class="initial" aria-hidden="true">${esc((nameOf(ch) || "?").trim().charAt(0).toUpperCase())}</span>`;
+    return `<button class="char-item" data-switch="${esc(c.id)}" ${c.id === state.currentId ? 'aria-current="true"' : ""}>${pic}<span><b>${esc(nameOf(ch) || "Unnamed")}</b><small>${esc(systemName(ch.system))}</small></span>${c.id === state.currentId ? '<span class="tick" aria-label="open now">✓</span>' : ""}</button>`;
   }).join("");
   $("#chars-dialog").showModal();
 }
@@ -1357,7 +1360,7 @@ function exportCharacter() {
   const blob = new Blob([JSON.stringify(ch, null, 2) + "\n"], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `${slug(ch.name)}.json`;
+  a.download = `${slug(nameOf(ch))}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -1531,7 +1534,7 @@ function wire() {
   $("#delete").addEventListener("click", async () => {
     if (!state.ctx) return;
     const name = characterName();
-    const named = !!state.ctx.character.name?.trim();
+    const named = !!nameOf(state.ctx.character).trim();
     const sure = await ask({
       title: `Delete ${name}?`,
       text: `This removes ${named ? `${name} (${state.ctx.spec.name})` : `this unnamed ${state.ctx.spec.name} character`}, with its change history and rolls, from this browser. It can't be undone. Export it first if you want to keep a copy.`,

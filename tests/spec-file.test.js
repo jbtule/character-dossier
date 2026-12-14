@@ -40,3 +40,17 @@ test("every system folder has exactly one loadable spec whose id matches", () =>
     assert.equal(loadSpecFile(file).id, id);
   }
 });
+
+test("every shipped spec has a content version, and its updates are well-formed", () => {
+  for (const id of ["deadlands", "eote", "srd5e"]) {
+    const s = loadSpecFile(fileURLToPath(new URL(`../systems/${id}/system.toml`, import.meta.url)));
+    assert.ok(Number.isInteger(s.version) && s.version >= 1, `${id} version`);
+    const areas = ["fields", "characteristics", "skills", "trackers", "conditions", "lists"];
+    for (const u of s.updates ?? []) {
+      assert.ok(Number.isInteger(u.version) && u.version > 1 && u.version <= s.version, `${id} update version ${u.version}`);
+      for (const [from, to] of Object.entries(u.rename ?? {})) {
+        for (const name of [from, to]) assert.ok(areas.includes(name.split(".")[0]) && name.split(".").length >= 2, `${id}: ${name}`);
+      }
+    }
+  }
+});

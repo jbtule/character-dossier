@@ -125,7 +125,7 @@ function placeText([selectors, dx]) {
 function character() {
   const spec = loadSpecFile(path.join(root, "systems/srd5e/system.toml"));
   const c = blankCharacter(spec);
-  Object.assign(c, {
+  Object.assign(c.fields, {
     name: "Wren Thistledown", classLevel: "Wizard (Evoker)", species: "Halfling", background: "Sage",
     alignment: "Neutral Good", level: 5, xp: 6500, gp: 112, ac: 15, speed: 30, hp: 22, hpMax: 27, spellMod: 4,
   });

@@ -50,7 +50,7 @@ test("career skills are stored on the character", () => {
 test("blank character: every field empty, nothing errors", () => {
   const blank = blankCharacter(eote);
   assert.equal(blank.system, "eote");
-  for (const [id, f] of Object.entries(eote.fields)) assert.equal(blank[id], f.type === "number" ? null : "", id);
+  for (const [id, f] of Object.entries(eote.fields)) assert.equal(blank.fields[id], f.type === "number" ? null : "", id);
   assert.deepEqual(blank.careerSkills, []);
   assert.deepEqual(blank.lists.weapons, []);
   const sheet = computeSheet(eote, blank);
@@ -74,8 +74,8 @@ test("every spec formula compiles and evaluates without errors", () => {
 
 test("number fields are available to formulas", () => {
   const spec = { lists: {}, characteristics: [{ id: "brawn" }], fields: { bonus: { type: "number" } }, derived: { total: { formula: "brawn + bonus" } } };
-  assert.equal(computeSheet(spec, { characteristics: { brawn: 2 }, bonus: 3, lists: {} }).derived.total.value, 5);
-  assert.equal(computeSheet(spec, { characteristics: { brawn: 2 }, bonus: null, lists: {} }).derived.total.value, 2);
+  assert.equal(computeSheet(spec, { characteristics: { brawn: 2 }, fields: { bonus: 3 }, lists: {} }).derived.total.value, 5);
+  assert.equal(computeSheet(spec, { characteristics: { brawn: 2 }, fields: { bonus: null }, lists: {} }).derived.total.value, 2);
 });
 
 test("derived cycles are reported", () => {

@@ -1,5 +1,7 @@
 // Game-agnostic sheet logic: everything game-specific comes from the system spec.
 import { evaluate, identifiers } from "./formula.js";
+import { FORMAT, upgradeLayout, applySpecUpdates, cleanCharacter } from "./character.js";
+import { isHex } from "../color.js";
 
 function defaultFor(type) {
   if (type === "number" || type === "counter") return null;
@@ -9,8 +11,8 @@ function defaultFor(type) {
 
 /** A new, empty character for a spec. */
 export function blankCharacter(spec) {
-  const ch = { system: spec.id };
-  for (const [id, f] of Object.entries(spec.fields ?? {})) ch[id] = defaultFor(f.type);
+  const ch = { format: FORMAT, system: spec.id, systemVersion: Number(spec.version) || 1, fields: {} };
+  for (const [id, f] of Object.entries(spec.fields ?? {})) ch.fields[id] = defaultFor(f.type);
   ch.characteristics = Object.fromEntries((spec.characteristics ?? []).map((c) => [c.id, c.start ?? null]));
   // A skill's `startRank` is the rank a new character starts with (e.g. Savage Worlds core skills at d4).
   ch.skills = Object.fromEntries((spec.skills ?? []).filter((s) => s.startRank > 0).map((s) => [s.id, s.startRank]));
@@ -19,6 +21,7 @@ export function blankCharacter(spec) {
   // On/off states from the spec's `conditions` (Shaken, Distracted…): all off for a new character.
   ch.conditions = {};
   ch.lists = Object.fromEntries(Object.keys(spec.lists ?? {}).map((id) => [id, []]));
+  ch.journal = [];
   return ch;
 }
 
@@ -27,17 +30,23 @@ export function blankItem(spec, listId) {
   return Object.fromEntries((spec.lists[listId].fields ?? []).map((f) => [f.id, defaultFor(f.type)]));
 }
 
-/** Fill in anything a character file is missing (older files, hand-written files). */
+/**
+ * Read a character file (any format, saved or imported) into the current layout: move format-1
+ * fields into `fields`, apply the spec's updates it hasn't had, fill in anything missing, and make
+ * every part the right shape (character.js). Throws if it isn't a character at all.
+ */
 export function normalizeCharacter(spec, character) {
+  if (character == null || typeof character !== "object" || Array.isArray(character)) throw new Error("This file isn't a character.");
   const blank = blankCharacter(spec);
-  const ch = { ...blank, ...character };
-  ch.characteristics = { ...blank.characteristics, ...(character.characteristics ?? {}) };
-  ch.trackers = { ...blank.trackers, ...(character.trackers ?? {}) };
-  ch.conditions = character.conditions && typeof character.conditions === "object" ? { ...character.conditions } : {};
-  ch.lists = { ...blank.lists, ...(character.lists ?? {}) };
-  ch.skills ??= {};
-  if (!Array.isArray(ch.careerSkills)) ch.careerSkills = [];
-  return ch;
+  const raw = applySpecUpdates(spec, structuredClone(upgradeLayout(character)));
+  const obj = (v) => (v != null && typeof v === "object" && !Array.isArray(v) ? v : {});
+  const ch = { ...blank, ...raw };
+  ch.fields = { ...blank.fields, ...obj(raw.fields) };
+  ch.characteristics = { ...blank.characteristics, ...obj(raw.characteristics) };
+  ch.trackers = { ...blank.trackers, ...obj(raw.trackers) };
+  ch.lists = { ...blank.lists, ...obj(raw.lists) };
+  if (raw.skills === undefined) ch.skills = blank.skills;
+  return cleanCharacter(spec, ch, (p) => validPortrait(p), (c) => isHex(c));
 }
 
 const num = (v) => (v == null || v === "" || Number.isNaN(+v) ? 0 : +v);
@@ -119,7 +128,7 @@ export function computeSheet(spec, character) {
   errors.push(...itemErrors);
 
   const ctx = {};
-  for (const [id, f] of Object.entries(spec.fields ?? {})) if (f.type === "number") ctx[id] = num(character[id]);
+  for (const [id, f] of Object.entries(spec.fields ?? {})) if (f.type === "number") ctx[id] = num(character.fields?.[id]);
   for (const c of spec.characteristics ?? []) ctx[c.id] = num(character.characteristics?.[c.id]);
   // With a `characteristicModifier` formula, each characteristic's modifier is "<id>Mod" (strengthMod).
   if (spec.characteristicModifier) {
@@ -169,7 +178,7 @@ export function evaluateInSheet(sheet, expr) {
  */
 export function trackerMax(spec, character, sheet, tracker) {
   if (tracker.maxField) {
-    const v = character[tracker.maxField];
+    const v = character.fields?.[tracker.maxField];
     return v == null || v === "" ? { value: null, status: "unset" } : { value: num(v), status: "ok" };
   }
   return evaluateInSheet(sheet, tracker.max);
