@@ -196,6 +196,53 @@ async function readObjects(b) {
  * radio buttons the chosen state's name ("Yes", "Off", or whatever the form calls it); list fields
  * their selection, joined with ", ". Throws if the file isn't a PDF or is encrypted.
  */
+/**
+ * Every form field with what a spec author needs to map it: [{ name, type, value, states, page, rect }].
+ * `type` is Tx (text), Btn (checkbox/radio), Ch (choice) or Sig; `states` are a checkbox's "on" state
+ * names; `page` (1-based) and `rect` ([x1, y1, x2, y2], PDF points from the bottom left) say where it
+ * sits, which matters for forms whose fields are named "Check Box 11". Used by tools/pdf-fields.mjs.
+ */
+export async function readPdfFieldInfo(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (indexOf(b.subarray(0, 1024), "%PDF", 0) < 0) throw new Error("This isn't a PDF.");
+  const objects = await readObjects(b);
+  const get = (v) => (v instanceof Ref ? objects.get(v.num) : v);
+  const values = await readPdfFields(b);
+  // Pages in order, for each widget's page number.
+  const pageNum = new Map();
+  const walk = (node, guard = 0) => {
+    node = get(node);
+    if (!node || guard > 20) return;
+    if (node.Type?.name === "Page") return void pageNum.set(node, pageNum.size + 1);
+    for (const k of node.Kids ?? []) walk(k, guard + 1);
+  };
+  for (const v of objects.values()) if (v?.Type?.name === "Catalog") walk(v.Pages);
+  const out = new Map();
+  for (const d of objects.values()) {
+    if (!d || typeof d !== "object" || Array.isArray(d) || (!d.T && !d.Parent)) continue;
+    if (d.Kids && !d.Rect) continue; // a parent; its widgets are listed
+    let field = d;
+    if (!d.T) field = get(d.Parent); // a widget of a named parent (radio buttons, repeated fields)
+    if (!field?.T) continue;
+    const parts = [];
+    let type = null;
+    for (let n = field, guard = 0; n && guard < 50; n = get(n.Parent), guard++) {
+      if (n.T) parts.unshift(pdfText(n.T));
+      type ??= n.FT?.name ?? null;
+    }
+    const name = parts.join(".");
+    // A checkbox's normal appearances are a dictionary of states; a text field's is a single stream.
+    const normal = get(get(d.AP)?.N);
+    const states = normal && !normal.__stream ? Object.keys(normal).filter((k) => k !== "Off" && !k.startsWith("__")) : [];
+    const rect = Array.isArray(d.Rect) ? d.Rect.map((x) => Math.round(+get(x))) : null;
+    const prev = out.get(name);
+    const entry = prev ?? { name, type, value: values[name] ?? "", states: [], page: pageNum.get(get(d.P)) ?? null, rect };
+    for (const s of states) if (!entry.states.includes(s)) entry.states.push(s);
+    out.set(name, entry);
+  }
+  return [...out.values()];
+}
+
 export async function readPdfFields(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (indexOf(b.subarray(0, 1024), "%PDF", 0) < 0) throw new Error("This isn't a PDF.");

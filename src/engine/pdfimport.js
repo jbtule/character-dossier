@@ -86,7 +86,14 @@ export function importFromPdf(spec, fields) {
         value = rule.map[value];
       }
       if (value === "" || value == null) continue;
-      if (write(spec, ch, rule, value, ctx, rows)) for (const n of [name, ...refs]) used.add(n);
+      // `split` (a regex) turns one multi-line box into a row per line: the row key gets ".1", ".2"…
+      const pieces = rule.split ? String(value).split(new RegExp(rule.split)).map((p) => p.trim()).filter(Boolean) : [value];
+      let wrote = false;
+      pieces.forEach((piece, i) => {
+        const c = rule.split ? { ...ctx, piece: i + 1 } : ctx;
+        if (write(spec, ch, rule, piece, c, rows)) wrote = true;
+      });
+      if (wrote) for (const n of [name, ...refs]) used.add(n);
     }
   }
   // Rows, numbered as on the sheet.
@@ -113,7 +120,18 @@ export function importFromPdf(spec, fields) {
 /** Write one value. Returns false when the target doesn't exist (the field then counts as unmatched). */
 function write(spec, ch, rule, value, ctx, rows) {
   const [area, ...rest] = String(rule.to ?? "").split(".");
-  const key = rest.length ? rest.join(".") : rule.key != null ? expand(rule.key, ctx).trim() : "";
+  // `keys` picks by position: the `index` template (default $1; blank counts as the first), every
+  // `per` fields one key, for rows of checkboxes like "RANK 1…5 = the first skill".
+  let key = rest.length ? rest.join(".") : rule.key != null ? expand(rule.key, ctx).trim() : "";
+  if (Array.isArray(rule.keys)) {
+    // `start` is the number of the first field ("Check Box 23" → start = 23).
+    const n = Number(expand(rule.index ?? "$1", ctx)) || (rule.start ?? 1);
+    const i = Math.ceil((n - (rule.start ?? 1) + 1) / (rule.per ?? 1));
+    key = rule.keys[i - 1];
+    if (key == null) return false;
+  }
+  // `append` on a number adds instead of replacing: each ticked box counts one.
+  const add = (cur, n) => (rule.append != null ? (Number(cur) || 0) + n : n);
   const text = (field, current) => (rule.append != null && current ? `${current}${rule.append}${value}` : String(value));
 
   if (area === "characteristics") {
@@ -127,15 +145,22 @@ function write(spec, ch, rule, value, ctx, rows) {
     const s = lookup(spec.skills, key);
     const n = toNumber(value);
     if (!s || n == null) return false;
-    if (n > 0) ch.skills[s.id] = n;
+    const r = add(ch.skills[s.id], n);
+    if (r > 0) ch.skills[s.id] = r;
     else delete ch.skills[s.id];
+    return true;
+  }
+  if (area === "careerSkills") {
+    const s = lookup(spec.skills, key);
+    if (!s) return false;
+    if (!ch.careerSkills.includes(s.id)) ch.careerSkills.push(s.id);
     return true;
   }
   if (area === "trackers") {
     const t = lookup(spec.trackers, key);
     const n = toNumber(value);
     if (!t || n == null) return false;
-    ch.trackers[t.id] = n;
+    ch.trackers[t.id] = add(ch.trackers[t.id], n);
     return true;
   }
   if (area === "conditions") {
@@ -149,7 +174,7 @@ function write(spec, ch, rule, value, ctx, rows) {
     const def = spec.lists?.[list];
     const f = def?.fields?.find((x) => x.id === fieldId);
     if (!f) return false;
-    const row = rule.row != null ? expand(rule.row, ctx) : `${rows.size}`;
+    const row = `${rule.row != null ? expand(rule.row, ctx) : rows.size}${ctx.piece ? `.${String(ctx.piece).padStart(3, "0")}` : ""}`;
     const k = `${list}|${row}`;
     if (!rows.has(k)) rows.set(k, Object.fromEntries(def.fields.map((x) => [x.id, x.type === "bool" ? false : x.type === "number" || x.type === "counter" ? null : ""])));
     const item = rows.get(k);
@@ -158,6 +183,13 @@ function write(spec, ch, rule, value, ctx, rows) {
     else if (f.type === "skillRef") { const s = lookup(spec.skills, value); if (!s) return false; item[f.id] = s.id; }
     else if (f.type === "counter") { const n = toNumber(value); if (n == null) return false; item[f.id] = n; }
     else item[f.id] = text(f, item[f.id]);
+    // `also` fills other columns of the same row: { level = "3" } (templates).
+    for (const [id, tpl] of Object.entries(rule.also ?? {})) {
+      const g = def.fields.find((x) => x.id === id);
+      if (!g) continue;
+      const v = expand(String(tpl), ctx);
+      item[id] = g.type === "number" ? toNumber(v) : g.type === "bool" ? !/^(off|no|false|0|)$/i.test(v) : v;
+    }
     return true;
   }
   // A top-level field.

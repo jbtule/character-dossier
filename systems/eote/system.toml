@@ -291,3 +291,164 @@ span = "half"
 type = "notes"
 fields = ["motivation", "notes"]
 span = "full"
+
+# ---------- Import from a filled-in PDF ----------
+# Import… also takes the official fillable Star Wars Roleplaying character sheet (Edge Studio's
+# combined sheet). Each rule picks form fields by name (`field`: exact, or /regex/ with $1… captures)
+# and says where the value goes (`to`); see docs/DESIGN.md. Skill names are printed on the sheet, not
+# stored, so skills are picked by row (`keys`, in the sheet's order, which matches ours): each row has
+# five rank boxes ("RANK", "RANK 2"… "RANK 110") and a "CAREER?" box. The first field of each group
+# has no number, which counts as row 1. tools/pdf-fields.mjs lists a sheet's fields and positions.
+[pdfImport]
+label = "Star Wars character sheet"
+detect = ["BRAWN", "WILLPOWER", '/^SKILLS CAREER\? \d+$/']
+leftovers = "notes"
+ignore = ["SOAK VALUE", '/^CUSTOM SKILLS (CAREER\? ?|RANK ?)\d*$/', '/^KNOWLEDGE SKILLS (CAREER\? 7|RANK ?3[1-5])$/', '/^PAGE Nº/']
+
+[[pdfImport.rules]]
+field = "CHARACTER NAME"
+to = "name"
+[[pdfImport.rules]]
+field = "SPECIES"
+to = "species"
+[[pdfImport.rules]]
+field = "CAREER"
+to = "career"
+[[pdfImport.rules]]
+field = "SPECIALIZATION TREES"
+to = "specialization"
+[[pdfImport.rules]]
+field = "PLAYER"
+to = "player"
+[[pdfImport.rules]]
+field = "TOTAL XP"
+to = "xpTotal"
+[[pdfImport.rules]]
+field = "AVAILABLE XP"
+to = "xpAvailable"
+[[pdfImport.rules]]
+field = "CREDITS"
+to = "credits"
+[[pdfImport.rules]]
+field = "WOUNDS THRESHOLD"
+to = "woundThreshold"
+[[pdfImport.rules]]
+field = "WOUNDS CURRENT"
+to = "trackers.wounds"
+[[pdfImport.rules]]
+field = "STRAIN THRESHOLD"
+to = "strainThreshold"
+[[pdfImport.rules]]
+field = "STRAIN CURRENT"
+to = "trackers.strain"
+[[pdfImport.rules]]
+field = "DEFENSE RANGED"
+to = "defenseRanged"
+[[pdfImport.rules]]
+field = "DEFENSE CURRENT"       # the sheet's melee defense box
+to = "defenseMelee"
+[[pdfImport.rules]]
+field = "MOTIVATIONS TYPE"
+to = "motivation"
+
+[[pdfImport.rules]]
+field = '/^(BRAWN|AGILITY|INTELLECT|CUNNING|WILLPOWER|PRESENCE)$/'
+to = "characteristics"
+key = "$1"
+
+# Skills: every ticked rank box adds one; any mark in "CAREER?" makes it a career skill
+[[pdfImport.rules]]
+field = '/^RANK(?: (\d+))?$/'
+value = "1"
+to = "skills"
+append = ""
+keys = ["astrogation", "athletics", "charm", "coercion", "computers", "cool", "coordination", "deception", "discipline", "leadership", "mechanics", "medicine", "negotiation", "perception", "pilotingPlanetary", "pilotingSpace", "resilience", "skulduggery", "stealth", "streetwise", "survival", "vigilance"]
+per = 5
+[[pdfImport.rules]]
+field = '/^COMBAT SKILLS RANK(?: (\d+))?$/'
+value = "1"
+to = "skills"
+append = ""
+keys = ["brawl", "gunnery", "melee", "rangedLight", "rangedHeavy"]
+per = 5
+[[pdfImport.rules]]
+field = '/^KNOWLEDGE SKILLS RANK ?(\d+)?$/'
+value = "1"
+to = "skills"
+append = ""
+keys = ["coreWorlds", "education", "lore", "outerRim", "underworld", "xenology"]
+per = 5
+[[pdfImport.rules]]
+field = '/^SKILLS CAREER\?(?: (\d+))?$/'
+to = "careerSkills"
+keys = ["astrogation", "athletics", "charm", "coercion", "computers", "cool", "coordination", "deception", "discipline", "leadership", "mechanics", "medicine", "negotiation", "perception", "pilotingPlanetary", "pilotingSpace", "resilience", "skulduggery", "stealth", "streetwise", "survival", "vigilance"]
+[[pdfImport.rules]]
+field = '/^COMBAT SKILLS CAREER\?(?: (\d+))?$/'
+to = "careerSkills"
+keys = ["brawl", "gunnery", "melee", "rangedLight", "rangedHeavy"]
+[[pdfImport.rules]]
+field = '/^KNOWLEDGE SKILLS CAREER\?(?: (\d+))?$/'
+to = "careerSkills"
+keys = ["coreWorlds", "education", "lore", "outerRim", "underworld", "xenology"]
+
+# Weapons: eight rows ("WEAPON", "WEAPON 2"…)
+[[pdfImport.rules]]
+field = '/^WEAPON(?: (\d+))?$/'
+to = "lists.weapons.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^WEAPON SKILL(?: (\d+))?$/'
+to = "lists.weapons.skill"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^WEAPON DAMAGE(?: (\d+))?$/'
+to = "lists.weapons.damage"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^WEAPON CRIT(?: (\d+))?$/'
+to = "lists.weapons.crit"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^WEAPON RANGE(?: (\d+))?$/'
+to = "lists.weapons.range"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^WEAPON SPECIAL(?: (\d+))?$/'
+to = "lists.weapons.special"
+row = "$1"
+
+# Talents and special abilities
+[[pdfImport.rules]]
+field = '/^TALENTS AND SPECIAL ABILITIES NAME(?: (\d+))?$/'
+to = "lists.talents.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^PAGE Nº(?: (\d+))?$/'
+to = "lists.talents.page"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^ABILITY SUMMARY(?: (\d+))?$/'
+to = "lists.talents.effect"
+row = "$1"
+
+# Gear: the two big boxes, one item per line
+[[pdfImport.rules]]
+field = "WEAPONS & ARMOR:"
+split = '\r?\n'
+to = "lists.gear.name"
+row = "a"
+[[pdfImport.rules]]
+field = "PERSONAL GEAR:"
+split = '\r?\n'
+to = "lists.gear.name"
+row = "b"
+
+# Duty or Obligation
+[[pdfImport.rules]]
+field = '/^DUTIES TYPE(?: (\d+))?$/'
+to = "lists.obligations.type"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^DUTIES MAGNITUDE(?: (\d+))?$/'
+to = "lists.obligations.magnitude"
+row = "$1"
