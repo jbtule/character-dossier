@@ -290,3 +290,282 @@ span = "half"
 type = "notes"
 fields = ["proficiencies", "personality", "backstory", "notes"]
 span = "full"
+
+# ---------- Import from a filled-in PDF ----------
+# Import… also takes Wizards of the Coast's fillable 5e character sheet (the 2014 one). Each rule
+# picks form fields by name (`field`: exact, or /regex/ with $1… captures), can filter or reshape
+# the value (`match`, `value`, `map`) and says where it goes (`to`). See docs/DESIGN.md. Several field
+# names end in stray spaces ("Race "), hence the \s* in some patterns. The proficiency boxes are
+# "Check Box 11…40", in the sheet's order; tools/pdf-fields.mjs lists a sheet's fields and positions.
+[pdfImport]
+label = "5e character sheet"
+detect = ["CharacterName", "ClassLevel", "ProfBonus"]
+leftovers = "notes"
+ignore = [
+  '/^(STR|DEX|CON|INT|WIS|CHA|CHa)mod\s*$/', "ProfBonus", "Initiative", "Passive", '/^ST /', "CharacterName 2",
+  '/^(Acrobatics|Animal|Arcana|Athletics|Deception|History|Insight|Intimidation|Investigation|Medicine|Nature|Perception|Performance|Persuasion|Religion|SleightofHand|Stealth|Survival)\s*$/',
+  '/^SpellSaveDC\s*2$/', '/^SpellAtkBonus\s*2$/', '/^Check Box \d+$/',
+]
+
+[[pdfImport.rules]]
+field = "CharacterName"
+to = "name"
+[[pdfImport.rules]]
+field = "ClassLevel"
+to = "classLevel"
+[[pdfImport.rules]]
+field = "ClassLevel"            # "Wizard 5": the level is the last number
+match = '(\d+)\D*$'
+value = "{#1}"
+to = "level"
+[[pdfImport.rules]]
+field = '/^Race\s*$/'
+to = "species"
+[[pdfImport.rules]]
+field = "Background"
+to = "background"
+[[pdfImport.rules]]
+field = "Alignment"
+to = "alignment"
+[[pdfImport.rules]]
+field = "PlayerName"
+to = "player"
+[[pdfImport.rules]]
+field = "XP"
+to = "xp"
+[[pdfImport.rules]]
+field = "GP"
+to = "gp"
+[[pdfImport.rules]]
+field = "AC"
+to = "ac"
+[[pdfImport.rules]]
+field = "Speed"
+to = "speed"
+[[pdfImport.rules]]
+field = "HPMax"
+to = "hpMax"
+[[pdfImport.rules]]
+field = "HPCurrent"
+to = "hp"
+[[pdfImport.rules]]
+field = "HPTemp"
+to = "tempHp"
+[[pdfImport.rules]]
+field = "Inspiration"
+match = '\S'
+value = "1"
+to = "trackers.inspiration"
+
+# Ability scores
+[[pdfImport.rules]]
+field = "STR"
+to = "characteristics.strength"
+[[pdfImport.rules]]
+field = "DEX"
+to = "characteristics.dexterity"
+[[pdfImport.rules]]
+field = "CON"
+to = "characteristics.constitution"
+[[pdfImport.rules]]
+field = "INT"
+to = "characteristics.intelligence"
+[[pdfImport.rules]]
+field = "WIS"
+to = "characteristics.wisdom"
+[[pdfImport.rules]]
+field = "CHA"
+to = "characteristics.charisma"
+
+# Proficiency: saving throws (Check Box 11, 18–22) and skills (23–40), ticked = proficient
+[[pdfImport.rules]]
+field = "Check Box 11"
+value = "1"
+to = "skills.strSave"
+[[pdfImport.rules]]
+field = '/^Check Box (1[89]|2[0-2])$/'
+value = "1"
+to = "skills"
+keys = ["dexSave", "conSave", "intSave", "wisSave", "chaSave"]
+start = 18
+[[pdfImport.rules]]
+field = '/^Check Box (2[3-9]|3\d|40)$/'
+value = "1"
+to = "skills"
+keys = ["acrobatics", "animalHandling", "arcana", "athletics", "deception", "history", "insight", "intimidation", "investigation", "medicine", "nature", "perception", "performance", "persuasion", "religion", "sleightOfHand", "stealth", "survival"]
+start = 23
+
+# Death saves: three boxes each, every ticked one counts
+[[pdfImport.rules]]
+field = '/^Check Box 1[2-4]$/'
+value = "1"
+to = "trackers.deathPass"
+append = ""
+[[pdfImport.rules]]
+field = '/^Check Box 1[5-7]$/'
+value = "1"
+to = "trackers.deathFail"
+append = ""
+
+# Weapons: three rows ("Wpn Name", "Wpn Name 2", "Wpn Name 3"); damage "1d8 slashing" splits into damage and type
+[[pdfImport.rules]]
+field = "Wpn Name"
+to = "lists.attacks.name"
+row = "1"
+[[pdfImport.rules]]
+field = '/^Wpn Name (\d)$/'
+to = "lists.attacks.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Wpn(\d) AtkBonus\s*$/'
+to = "lists.attacks.bonus"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Wpn(\d) Damage\s*$/'
+match = '^(\S+(?:\s*[+-]\s*\d+)?)'
+value = "{#1}"
+to = "lists.attacks.damage"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Wpn(\d) Damage\s*$/'
+match = '^\S+(?:\s*[+-]\s*\d+)?\s+(\S.*)$'
+value = "{#1}"
+to = "lists.attacks.type"
+row = "$1"
+
+# The big boxes: one row per line
+[[pdfImport.rules]]
+field = "Features and Traits"
+split = '\r?\n'
+to = "lists.features.name"
+row = "a"
+[[pdfImport.rules]]
+field = "Feat+Traits"
+split = '\r?\n'
+to = "lists.features.name"
+row = "b"
+[[pdfImport.rules]]
+field = "Equipment"
+split = '\r?\n'
+to = "lists.equipment.name"
+row = "a"
+[[pdfImport.rules]]
+field = "Treasure"
+split = '\r?\n'
+to = "lists.equipment.name"
+row = "b"
+[[pdfImport.rules]]
+field = "ProficienciesLang"
+to = "proficiencies"
+
+# Personality and looks, gathered into one box
+[[pdfImport.rules]]
+field = '/^PersonalityTraits\s*$/'
+value = "Personality: {}"
+to = "personality"
+append = "\n\n"
+[[pdfImport.rules]]
+field = "Ideals"
+value = "Ideals: {}"
+to = "personality"
+append = "\n\n"
+[[pdfImport.rules]]
+field = "Bonds"
+value = "Bonds: {}"
+to = "personality"
+append = "\n\n"
+[[pdfImport.rules]]
+field = "Flaws"
+value = "Flaws: {}"
+to = "personality"
+append = "\n\n"
+[[pdfImport.rules]]
+field = '/^(Age|Height|Weight|Eyes|Skin|Hair)$/'
+value = "$1: {}"
+to = "personality"
+append = "\n"
+[[pdfImport.rules]]
+field = "Backstory"
+to = "backstory"
+[[pdfImport.rules]]
+field = '/^(Allies|FactionName)$/'
+value = "{}"
+to = "backstory"
+append = "\n\n"
+
+# Spell slots: "SlotsTotal 19…27" are levels 1–9
+[[pdfImport.rules]]
+field = '/^SlotsTotal (\d+)$/'
+to = "lists.slots.slots"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^SlotsTotal (\d+)$/'
+value = "$1"
+map = { "19" = "1st", "20" = "2nd", "21" = "3rd", "22" = "4th", "23" = "5th", "24" = "6th", "25" = "7th", "26" = "8th", "27" = "9th" }
+to = "lists.slots.level"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^SlotsRemaining (\d+)$/'
+to = "lists.slots.left"
+row = "$1"
+
+# Spells: the sheet's spell lines are numbered by position, so each level lists its own
+[[pdfImport.rules]]
+field = '/^Spells (1014|1016|1017|1018|1019|1020|1021|1022)$/'
+to = "lists.spells.name"
+row = "0-$1"
+also = { level = "Cantrip" }
+
+[[pdfImport.rules]]
+field = '/^Spells (1015|1023|1024|1025|1026|1027|1028|1029|1030|1031|1032|1033)$/'
+to = "lists.spells.name"
+row = "1-$1"
+also = { level = "1" }
+
+[[pdfImport.rules]]
+field = '/^Spells (1046|1034|1035|1036|1037|1038|1039|1040|1041|1042|1043|1044|1045)$/'
+to = "lists.spells.name"
+row = "2-$1"
+also = { level = "2" }
+
+[[pdfImport.rules]]
+field = '/^Spells (1048|1047|1049|1050|1051|1052|1053|1054|1055|1056|1057|1058|1059)$/'
+to = "lists.spells.name"
+row = "3-$1"
+also = { level = "3" }
+
+[[pdfImport.rules]]
+field = '/^Spells (1061|1060|1062|1063|1064|1065|1066|1067|1068|1069|1070|1071|1072)$/'
+to = "lists.spells.name"
+row = "4-$1"
+also = { level = "4" }
+
+[[pdfImport.rules]]
+field = '/^Spells (1074|1073|1075|1076|1077|1078|1079|1080)$/'
+to = "lists.spells.name"
+row = "5-$1"
+also = { level = "5" }
+
+[[pdfImport.rules]]
+field = '/^Spells (1083|1082|1084|1085|1086|1087|1088|1089|1090)$/'
+to = "lists.spells.name"
+row = "6-$1"
+also = { level = "6" }
+
+[[pdfImport.rules]]
+field = '/^Spells (1092|1091|1093|1094|1095|1096|1097|1098|1099)$/'
+to = "lists.spells.name"
+row = "7-$1"
+also = { level = "7" }
+
+[[pdfImport.rules]]
+field = '/^Spells (10101|10100|10102|10103|10104|10105|10106)$/'
+to = "lists.spells.name"
+row = "8-$1"
+also = { level = "8" }
+
+[[pdfImport.rules]]
+field = '/^Spells (10108|10107|10109|101010|101011|101012)$/'
+to = "lists.spells.name"
+row = "9-$1"
+also = { level = "9" }

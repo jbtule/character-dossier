@@ -91,3 +91,50 @@ test("the Deadlands mapping fills the sheet", () => {
   assert.deepEqual(leftover.map((l) => l.field), ["PP 2"]);
   assert.match(c.notes, /From the PDF, not matched:\nPP 2: Special/);
 });
+
+// Field names as the official fillable sheets have them (blank fields left out).
+test("5e: Wizards' fillable sheet, by position for proficiencies and spells", () => {
+  const srd = spec("srd5e");
+  const f = {
+    CharacterName: "Wren", ClassLevel: "Wizard 5", "Race ": "Halfling", STR: "8", INT: "18", HPMax: "27", HPCurrent: "22", Speed: "25 ft", ProfBonus: "+3",
+    "Check Box 20": "Yes", "Check Box 25": "Yes", "Check Box 40": "Yes", "Check Box 11": "Off", "Check Box 12": "Yes", "Check Box 13": "Yes",
+    "Wpn Name": "Dagger", "Wpn1 Damage": "1d4+2 piercing", "Wpn Name 2": "Crossbow", "Wpn2 Damage ": "1d8",
+    Equipment: "Spellbook\nPouch\n", SlotsTotal19: "", "SlotsTotal 20": "3", "SlotsRemaining 20": "1",
+    "Spells 1014": "Fire Bolt", "Spells 1046": "Misty Step", "Spells 1015": "Shield",
+  };
+  assert.ok(pdfImportScore(srd, f) > 0);
+  assert.equal(pdfImportScore(deadlands, f), 0);
+  const { character: c, leftover } = importFromPdf(srd, f);
+  assert.equal(c.level, 5);
+  assert.equal(c.species, "Halfling");
+  assert.equal(c.speed, 25);
+  assert.deepEqual(c.skills, { intSave: 1, arcana: 1, survival: 1 }); // Check Box 20, 25, 40
+  assert.equal(c.trackers.deathPass, 2); // two ticked boxes add up
+  assert.deepEqual(c.lists.attacks.map((a) => [a.name, a.damage, a.type]), [["Dagger", "1d4+2", "piercing"], ["Crossbow", "1d8", ""]]);
+  assert.deepEqual(c.lists.equipment.map((e) => e.name), ["Spellbook", "Pouch"]); // one row per line
+  assert.deepEqual(c.lists.slots.map((s) => [s.level, s.slots, s.left]), [["2nd", 3, 1]]);
+  assert.deepEqual(c.lists.spells.map((s) => [s.name, s.level]), [["Fire Bolt", "Cantrip"], ["Shield", "1"], ["Misty Step", "2"]]);
+  assert.deepEqual(leftover, []); // ProfBonus is worked out, so ignored; blank fields are never leftovers
+});
+
+test("Star Wars: Edge Studio's fillable sheet, skills by row of rank boxes", () => {
+  const eote = spec("eote");
+  const f = {
+    // A real sheet lists every field, blank or not (detect needs WILLPOWER to exist).
+    "CHARACTER NAME": "Kira", BRAWN: "2", AGILITY: "3", WILLPOWER: "", "WOUNDS THRESHOLD": "12", "WOUNDS CURRENT": "4",
+    RANK: "Yes", "RANK 2": "Yes", "RANK 76": "Yes", "RANK 77": "Yes", "RANK 78": "Yes", // Astrogation 2, Piloting (Space) 3
+    "COMBAT SKILLS RANK 16": "Yes", "KNOWLEDGE SKILLS RANK12": "Yes", // Ranged (Light) 1; Lore 1 (row 3; no space in the name)
+    "SKILLS CAREER?": "X", "SKILLS CAREER? 16": "X", "COMBAT SKILLS CAREER? 4": "X",
+    WEAPON: "Blaster", "WEAPON SKILL": "Ranged (Light)", "WEAPON DAMAGE": "6", "WEAPON 2": "Knife", "WEAPON SKILL 2": "Melee",
+    "PERSONAL GEAR:": "Comlink\nDatapad", "CUSTOM SKILLS RANK": "Yes", "SOAK VALUE": "3",
+  };
+  assert.ok(pdfImportScore(eote, f) > 0);
+  const { character: c, leftover } = importFromPdf(eote, f);
+  assert.deepEqual(c.skills, { astrogation: 2, pilotingSpace: 3, rangedLight: 1, lore: 1 });
+  assert.deepEqual(c.careerSkills, ["astrogation", "pilotingSpace", "rangedLight"]);
+  assert.equal(c.woundThreshold, 12);
+  assert.equal(c.trackers.wounds, 4);
+  assert.deepEqual(c.lists.weapons.map((w) => [w.name, w.skill, w.damage]), [["Blaster", "rangedLight", 6], ["Knife", "melee", null]]);
+  assert.deepEqual(c.lists.gear.map((g) => g.name), ["Comlink", "Datapad"]);
+  assert.deepEqual(leftover, []); // custom-skill boxes and soak are ignored on purpose
+});

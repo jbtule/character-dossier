@@ -29,6 +29,7 @@ Conventions that keep specs readable:
 | `src/engine/sheet.js` | Game-agnostic logic: blank characters, item formulas, derived values, tracker maximums, dice pools. No DOM; tested in Node |
 | `src/engine/pdfform.js` | Reads a PDF's filled-in form fields (name → value): objects, compressed object streams, strings, incremental updates. No rendering, no encryption. Loaded only when a PDF is imported; tested in Node |
 | `src/engine/pdfimport.js` | Turns those fields into a character with a spec's `[pdfImport]` rules. Game-agnostic; tested in Node |
+| `tools/pdf-fields.mjs` | Lists a PDF's form fields (type, value, checkbox states, page, position) for writing a spec's `[pdfImport]` rules |
 | `src/engine/dice.js` | Die faces, fair random rolls, exact outcome odds, chi-square goodness of fit. No DOM; tested in Node |
 | `src/engine/rolllog.js` | The device's roll log: face counts per die, each character's recent rolls, per-die stats and verdicts. No DOM; tested in Node |
 | `src/roller.js` | Markup for the dice roller dialog: tray, pool, results, history, stats |
@@ -222,7 +223,21 @@ A rule picks fields by name, then:
 - `map` translates the result (die sizes to ranks); a value missing from the map skips the field.
 - `to` says where it goes: a top-level field id (`name`, `money`); `characteristics`, `skills`, `trackers` or `conditions` with `key` (or `skills.shooting`); or `lists.<list>.<field>` with `row` (a template, usually `$1`) so a sheet's numbered rows become list items, in row order. `append = "\n"` adds to text that's already there instead of replacing it.
 
+More options for sheets that store things by position or in big boxes:
+
+- `keys = [...]` with `index` (a template, default `$1`; a blank capture counts as the first), `start` (the first field's number, default 1) and `per` (fields per key, default 1) pick the key by position. Use it for checkboxes named "Check Box 23…40" or rows of five rank boxes ("RANK 1–5" is the first skill), with the keys in the sheet's order.
+- `append` on a number adds to it instead of replacing it, so each ticked box counts one (skill ranks, death saves).
+- `to = "careerSkills"` marks the keyed skill as a career skill.
+- `split` (a regex such as `'\r?\n'`) makes one row per line of a big box (Equipment, Features), in order.
+- `also = { level = "3" }` fills other columns of the same list row with templates.
+
+`node tools/pdf-fields.mjs sheet.pdf` lists a PDF's fields with their type, value, checkbox states, page and position, sorted the way the sheet reads. Use it to write the rules for a new sheet; for a sheet whose skill names are only printed, look at the page itself.
+
 Numbers are read from text ("$241.50" → 241.5). Blank fields and unticked checkboxes ("Off") are skipped. Rules run in order, so a later rule can overwrite an earlier one. Imported characters start with no skills, so only what the sheet lists comes in.
+
+Fifth Edition maps Wizards of the Coast's fillable 5e sheet (2014): the header and ability scores, proficiency by the ticked "Check Box 11…40" (saves and skills, in the sheet's order), death saves, three weapons ("1d8+2 piercing" split into damage and type), features and equipment one per line, personality and backstory, spell slots for levels 1–9 and spells by level (the sheet numbers spell lines by position, so each level lists its own). Spellcasting ability, hit dice and coins other than gold go to Notes.
+
+Edge of the Empire maps Edge Studio's fillable Star Wars sheet: characteristics, wounds and strain with thresholds, defenses, skills from each row's five rank boxes and "Career?" mark (skill names are printed, not stored, and the sheet's order matches the spec's), eight weapons, talents with page numbers, gear one per line and Duty/Obligation. Custom skills go to Notes.
 
 Deadlands maps the official fillable Savage Worlds sheet, as filled in by character generators: attributes and skills from the die checkboxes, d12+1/+2 from the Mod fields, the nickname in quotes in the name, hindrances with Major/Minor, the "Edges & Advancements" column split into edges, rank and advances, powers, weapons (Shooting or Fighting from the range, Shots from "2 shots" in the notes), gear, and cash into Money. PDF forms often cut long text short (the generator stops near 100 characters), so the "Imported" message says to check the result.
 

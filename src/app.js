@@ -1421,7 +1421,8 @@ async function importFile(file) {
       msg.dataset.kind = "info";
       const them = n === 1 ? "it's" : "they're";
       const rest = n ? ` ${n} filled field${n === 1 ? "" : "s"} didn't fit the sheet; ${spec.pdfImport.leftovers ? `${them} listed in Notes` : "check against the PDF"}.` : "";
-      msg.textContent = `Imported ${file.name} (${label}) as a ${spec.name} character.${rest} Check it over: PDF forms can cut long text short.`;
+      const an = /^[aeiou]/i.test(spec.name) ? "an" : "a";
+      msg.textContent = `Imported ${file.name} (${label}) as ${an} ${spec.name} character.${rest} Check it over: PDF forms can cut long text short.`;
       return;
     }
     const data = JSON.parse(await file.text());
