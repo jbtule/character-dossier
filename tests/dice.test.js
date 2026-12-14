@@ -364,3 +364,12 @@ test("roll warnings: critical failure on snake eyes, malfunction on a Weird Scie
   // Other games have no warnings
   assert.deepEqual(rollWarnings(eote, roll(eote, ["ability"], script(0))), []);
 });
+
+test("a Benny can reroll a trait roll, but not a Critical Failure or a damage roll", async () => {
+  const { canReroll } = await import("../src/engine/dice.js");
+  const r = (pool, faces, skill) => ({ ...roll(deadlands, pool, script(...faces)), ...(skill && { skill }) });
+  assert.equal(canReroll(deadlands, r(["d10", "wild"], [0, 4], "weirdScience")), true); // a malfunction can be Bennied
+  assert.equal(canReroll(deadlands, r(["d10", "wild"], [0, 0], "weirdScience")), false); // snake eyes can't
+  assert.equal(canReroll(deadlands, r(["d6", "d6"], [2, 3])), false); // damage: no Wild Die
+  assert.equal(canReroll(eote, roll(eote, ["ability"], script(0))), false); // no reroll rule
+});

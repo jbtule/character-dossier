@@ -187,6 +187,18 @@ export function rollWarnings(spec, result) {
   }).map((w) => w.text);
 }
 
+/**
+ * Can this result be rerolled with the spec's `reroll` (Savage Worlds: a Benny)? Only rolls that
+ * include its `needs` die, and not when a matched warning says `noReroll` (a Critical Failure).
+ */
+export function canReroll(spec, result) {
+  const r = spec.reroll;
+  if (!r) return false;
+  if (r.needs && !result.dice.some((d) => d.die === r.needs)) return false;
+  const blocked = new Set((spec.rollWarnings ?? []).filter((w) => w.noReroll).map((w) => w.text));
+  return !rollWarnings(spec, result).some((t) => blocked.has(t));
+}
+
 /** A stable key for an outcome: total and symbol tally. */
 export function outcomeKey({ total, symbols }) {
   const syms = Object.entries(symbols ?? {}).filter(([, n]) => n).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
