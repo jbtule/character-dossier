@@ -445,6 +445,38 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 .ctr .pip.on{background:var(--lead)}
 .ctr b{font:600 14px var(--font-ui);color:var(--ink);min-width:3ch}
 .ctr .reload{min-height:32px;min-width:0;padding:0 10px;font:600 13px var(--font-body)}
+
+/* Themed marks: each theme gives tracker cells (.bar i), skill rank pips (.pips button) and counter
+   pips (.ctr .pip) a quiet shape of its own, in the same colors as everywhere else. Filled and
+   empty still differ by fill. */
+/* Sci-fi (the default theme): slanted cells like a ship's display, a faint glow on filled ones;
+   chevrons with a little shine; counters as thin power cells. */
+:root:not([data-theme]) .bar i{transform:skewX(-16deg)}
+:root:not([data-theme]) .bar i.on{box-shadow:0 0 6px color-mix(in srgb,var(--red) 45%,transparent)}
+:root:not([data-theme]) .pips button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--lead) 65%,#fff),var(--lead) 55%)}
+:root:not([data-theme]) .ctr .pip{width:7px;border-radius:1px}
+:root:not([data-theme]) .ctr .pip.on{box-shadow:0 0 5px color-mix(in srgb,var(--lead) 40%,transparent)}
+/* Frontier: cells notched at the ends like a railroad ticket; skill dice as sheriff's stars.
+   Counters keep their cartridge tabs. */
+:root[data-theme=frontier] .bar i{border-radius:1px;
+  -webkit-mask:radial-gradient(circle 3.5px at 0 50%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 3.5px at 100% 50%,#0000 96%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 3.5px at 0 50%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 3.5px at 100% 50%,#0000 96%,#000) right/51% 100% no-repeat}
+:root[data-theme=frontier] .pips button{width:21px;height:21px;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+/* Fantasy: cells with pointed ends like a carved plaque; proficiency as diamonds; counters (spell
+   slots, uses) as round tokens. */
+:root[data-theme=fantasy] .bar i{border-radius:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
+:root[data-theme=fantasy] .pips button{width:16px;height:22px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+:root[data-theme=fantasy] .ctr .pip{width:16px;height:16px;border-radius:50%;border:0;background:color-mix(in srgb,var(--lead) 16%,transparent)}
+:root[data-theme=fantasy] .ctr .pip.on{background:var(--lead);box-shadow:inset 0 0 0 2px color-mix(in srgb,#fff 28%,transparent)}
+/* Plain: like a clean printed form. Tracker cells keep their shape; skill ranks are dots and
+   counters slim bars; outlined when empty, solid ink when filled. */
+:root[data-theme=plain] .bar i{border:1.5px solid var(--ink);background:var(--panel)}
+:root[data-theme=plain] .bar i.on{background:var(--ink)}
+:root[data-theme=plain] .pips{gap:5px;align-items:center}
+:root[data-theme=plain] .pips button{width:15px;height:15px;clip-path:none;border:1.5px solid var(--ink);border-radius:50%;background:var(--panel)}
+:root[data-theme=plain] .pips button.on{background:var(--ink)}
+:root[data-theme=plain] .ctr .pip{width:9px;border:1.5px solid var(--ink);border-radius:999px;background:var(--panel)}
+:root[data-theme=plain] .ctr .pip.on{background:var(--ink)}
 dialog .field{display:block;margin:12px 0 6px;font-weight:600}
 dialog .field .note{font-weight:400}
 #print-label{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
@@ -637,6 +669,9 @@ html.panel-open .sec-strip{display:none}
   .sk{break-inside:avoid;padding:1px 0;gap:2px 8px}
   .sk .nm{font-size:13px}
   .pips button{width:15px;height:17px}
+  :root[data-theme=frontier] .pips button{width:16px;height:16px}
+  :root[data-theme=fantasy] .pips button{width:12px;height:17px}
+  :root[data-theme=plain] .pips button{width:12px;height:12px}
   .die-text{font-size:11px;line-height:14px;min-width:22px}
   .grp{margin:8px 0 0}
   input,textarea,select{border-color:var(--line)!important}
