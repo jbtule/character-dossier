@@ -3,6 +3,7 @@
 // diffs the new state against it. Nothing here touches the DOM or storage.
 
 import { THEMES } from "./themes.js";
+import { APP_KEYS } from "./engine/character.js";
 import { describeJournal } from "./engine/journal.js";
 
 const LIMIT = 100; // entries kept per character
@@ -16,7 +17,7 @@ export function snapshot(character) {
 }
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const SCALAR_GROUPS = ["characteristics", "skills", "trackers", "conditions"];
+const SCALAR_GROUPS = ["fields", "characteristics", "skills", "trackers", "conditions"];
 
 /**
  * Differences between two snapshots, as history entries:
@@ -28,7 +29,7 @@ export function diff(before, after) {
   const out = [];
   const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
   for (const k of keys) {
-    if (k === "lists" || k === "careerSkills" || SCALAR_GROUPS.includes(k)) continue;
+    if (k === "lists" || k === "careerSkills" || k === "format" || k === "systemVersion" || SCALAR_GROUPS.includes(k)) continue;
     if (k === "portrait") {
       if (!same(before[k], after[k])) out.push({ kind: "note", path: ["portrait"], text: !after[k] ? "removed" : !before[k] ? "added" : "changed" });
       continue;
@@ -85,8 +86,17 @@ export const undoable = (history) => (history ?? []).findLastIndex((e) => e.kind
 export const canUndo = (history) => undoable(history) >= 0;
 
 /** Undo the newest undoable entry on a character. Returns the remaining history and the entry undone. */
+/**
+ * Entries recorded before the character file gave game fields their own object (format 1) have a
+ * path like ["name"]; read them as ["fields", "name"] so their words and Undo still work.
+ */
+export function upgradeEntry(e) {
+  if (e?.path?.length === 1 && !APP_KEYS.has(e.path[0])) return { ...e, path: ["fields", e.path[0]] };
+  return e;
+}
+
 export function undo(character, history) {
-  const h = [...(history ?? [])];
+  const h = [...(history ?? [])].map(upgradeEntry);
   const at = undoable(h);
   if (at < 0) return { history: h, entry: null };
   const [e] = h.splice(at, 1);
@@ -133,7 +143,9 @@ function itemName(spec, list, item) {
 
 /** A one-line description of a history entry, e.g. "Shooting: d6 → d8". */
 export function describe(spec, e, character) {
+  e = upgradeEntry(e);
   const [g, k, i, f] = e.path;
+  if (g === "fields") return `${spec.fields?.[k]?.label ?? k}: ${show(e.old)} → ${show(e.new)}`;
   if (g === "portrait") return `Portrait ${e.text}`;
   if (g === "journal") return describeJournal(e.old ?? [], e.new ?? []);
   if (g === "color") return e.new ? "Highlight color changed" : "Highlight color reset to the theme's";

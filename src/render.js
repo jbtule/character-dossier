@@ -45,13 +45,13 @@ export function miniSummary(ctx) {
   const stats = (spec.summary ?? []).map((id) => {
     const d = ctx.sheet.derived[id];
     const f = spec.fields?.[id];
-    const v = d ? show(d) : esc(character[id] ?? "—");
+    const v = d ? show(d) : esc(character.fields?.[id] ?? "—");
     const name = spec.derived?.[id]?.label ?? f?.label ?? id;
     return chip(v, short(name), name);
   });
   const conds = (spec.conditions ?? []).filter((c) => character.conditions?.[c.id]).map((c) => `<span class="mini-cond">${esc(c.label)}</span>`);
   // Name beside the buttons; active conditions and stats under them, the bar's full width.
-  return `<span class="mini-main"><span class="mini-top"><span class="mini-name">${esc(nameId ? character[nameId] || "Unnamed" : "")}</span></span>${conds.length ? `<span class="mini-conds">${conds.join("")}</span>` : ""}<span class="mini-stats">${[...trackers, ...stats].join("")}</span></span>`;
+  return `<span class="mini-main"><span class="mini-top"><span class="mini-name">${esc(nameId ? character.fields?.[nameId] || "Unnamed" : "")}</span></span>${conds.length ? `<span class="mini-conds">${conds.join("")}</span>` : ""}<span class="mini-stats">${[...trackers, ...stats].join("")}</span></span>`;
 }
 
 /** The compact bar's portrait: a button that opens the full-size picture (app.js), or "". */
@@ -170,7 +170,7 @@ const wrapBox = (a, value) => `<textarea rows="1" ${attrs({ ...a, class: ["wrap"
 
 function fieldInput(ctx, fieldId, { wrap = false, ...extra } = {}) {
   const f = ctx.spec.fields?.[fieldId] ?? { type: "text", label: fieldId };
-  const v = ctx.character[fieldId];
+  const v = ctx.character.fields?.[fieldId];
   extra = { ...extra, ...privacy(ctx, f.private && fieldKey(fieldId)) };
   if (wrap && f.type === "text") return wrapBox({ "data-field": fieldId, id: `f-${fieldId}`, ...extra }, v);
   if (f.type === "longtext") return `<textarea ${attrs({ "data-field": fieldId, id: `f-${fieldId}`, ...extra })}>${esc(v)}</textarea>`;
@@ -226,7 +226,7 @@ const WIDGETS = {
     const ids = rest.map((id) => `<span>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { wrap: true })}</span>`).join("");
     const badges = (sec.badges ?? []).map((id) => statBox(ctx, id)).join("");
     const pic = ctx.character.portrait;
-    const who = ctx.character[nameId] || "this character";
+    const who = ctx.character.fields?.[nameId] || "this character";
     // The portrait is a button: tapping it opens the full-size picture (app.js).
     const portrait = validPortrait(pic) ? `<button class="portrait-btn" data-portrait-view aria-label="View the portrait of ${esc(who)} full size"><img class="portrait" ${attrs({ src: pic, alt: `Portrait of ${who}` })}></button>` : "";
     return `<div class="who">${portrait}<div class="who-name">${name}</div><div class="ids">${ids}</div></div><div class="xp">${badges}</div>`;

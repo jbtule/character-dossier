@@ -73,12 +73,12 @@ test("the Deadlands spec recognises the Savage Worlds sheet; other games don't",
 
 test("the Deadlands mapping fills the sheet", () => {
   const { character: c, leftover } = importFromPdf(deadlands, swSheet);
-  assert.equal(c.name, 'Otto "Pins" Kessel');
-  assert.equal(c.concept, "Mad scientist");
-  assert.equal(c.rank, "Novice");
-  assert.equal(c.arcane, "Mad Scientist");
-  assert.equal(c.money, 241.5);
-  assert.equal(c.pace, 6);
+  assert.equal(c.fields.name, 'Otto "Pins" Kessel');
+  assert.equal(c.fields.concept, "Mad scientist");
+  assert.equal(c.fields.rank, "Novice");
+  assert.equal(c.fields.arcane, "Mad Scientist");
+  assert.equal(c.fields.money, 241.5);
+  assert.equal(c.fields.pace, 6);
   assert.deepEqual(c.characteristics, { agility: 6, smarts: 13, spirit: 6, strength: 6, vigor: 6 }); // d12+1
   assert.deepEqual(c.skills, { weirdScience: 4, commonKnowledge: 1, language: 2 }); // "Language (Spanish)"
   assert.deepEqual(c.lists.hindrances.map((h) => [h.name, h.severity]), [["Curious", "Major"], ["Loyal", ""]]);
@@ -89,7 +89,7 @@ test("the Deadlands mapping fills the sheet", () => {
   assert.deepEqual(c.lists.gear.map((g) => g.name), ["Canteen"]);
   // Not matched: a non-number PP. Parry and Toughness are ignored.
   assert.deepEqual(leftover.map((l) => l.field), ["PP 2"]);
-  assert.match(c.notes, /From the PDF, not matched:\nPP 2: Special/);
+  assert.match(c.fields.notes, /From the PDF, not matched:\nPP 2: Special/);
 });
 
 // Field names as the official fillable sheets have them (blank fields left out).
@@ -105,9 +105,9 @@ test("5e: Wizards' fillable sheet, by position for proficiencies and spells", ()
   assert.ok(pdfImportScore(srd, f) > 0);
   assert.equal(pdfImportScore(deadlands, f), 0);
   const { character: c, leftover } = importFromPdf(srd, f);
-  assert.equal(c.level, 5);
-  assert.equal(c.species, "Halfling");
-  assert.equal(c.speed, 25);
+  assert.equal(c.fields.level, 5);
+  assert.equal(c.fields.species, "Halfling");
+  assert.equal(c.fields.speed, 25);
   assert.deepEqual(c.skills, { intSave: 1, arcana: 1, survival: 1 }); // Check Box 20, 25, 40
   assert.equal(c.trackers.deathPass, 2); // two ticked boxes add up
   assert.deepEqual(c.lists.attacks.map((a) => [a.name, a.damage, a.type]), [["Dagger", "1d4+2", "piercing"], ["Crossbow", "1d8", ""]]);
@@ -132,7 +132,7 @@ test("Star Wars: Edge Studio's fillable sheet, skills by row of rank boxes", () 
   const { character: c, leftover } = importFromPdf(eote, f);
   assert.deepEqual(c.skills, { astrogation: 2, pilotingSpace: 3, rangedLight: 1, lore: 1 });
   assert.deepEqual(c.careerSkills, ["astrogation", "pilotingSpace", "rangedLight"]);
-  assert.equal(c.woundThreshold, 12);
+  assert.equal(c.fields.woundThreshold, 12);
   assert.equal(c.trackers.wounds, 4);
   assert.deepEqual(c.lists.weapons.map((w) => [w.name, w.skill, w.damage]), [["Blaster", "rangedLight", 6], ["Knife", "melee", null]]);
   assert.deepEqual(c.lists.gear.map((g) => g.name), ["Comlink", "Datapad"]);

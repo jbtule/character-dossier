@@ -112,7 +112,7 @@ export function importFromPdf(spec, fields) {
   // Optionally keep what wasn't matched in a text field, so nothing is lost.
   if (imp.leftovers && leftover.length && spec.fields?.[imp.leftovers]) {
     const text = leftover.map((l) => `${l.field}: ${l.value}`).join("\n");
-    ch[imp.leftovers] = [ch[imp.leftovers], `From the PDF, not matched:\n${text}`].filter(Boolean).join("\n\n");
+    ch.fields[imp.leftovers] = [ch.fields[imp.leftovers], `From the PDF, not matched:\n${text}`].filter(Boolean).join("\n\n");
   }
   return { character: ch, used: [...used], leftover };
 }
@@ -198,7 +198,7 @@ function write(spec, ch, rule, value, ctx, rows) {
   if (f.type === "number") {
     const n = toNumber(value);
     if (n == null) return false;
-    ch[area] = rule.append != null && typeof ch[area] === "number" ? ch[area] + n : n;
-  } else ch[area] = text(f, ch[area]);
+    ch.fields[area] = rule.append != null && typeof ch.fields[area] === "number" ? ch.fields[area] + n : n;
+  } else ch.fields[area] = text(f, ch.fields[area]);
   return true;
 }
