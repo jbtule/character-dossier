@@ -1,7 +1,7 @@
 // Dice roller markup: the tray of dice, the pool you're about to roll, results, history and stats.
 // Pure functions returning HTML (tested in Node); app.js wires the dialog.
 import { esc, dieIcon } from "./render.js";
-import { rollableDice, isNumeric, dieFaces } from "./engine/dice.js";
+import { rollableDice, isNumeric, dieFaces, rollWarnings } from "./engine/dice.js";
 import { MIN_PER_FACE } from "./engine/rolllog.js";
 
 const dieLabel = (spec, id) => spec.dice?.[id]?.label ?? id;
@@ -116,7 +116,7 @@ export function resultHtml(spec, r, { concealed = false } = {}) {
     return `<li class="${cls}"${concealed ? "" : ` title="${esc(text)}"`}>${dieIcon(spec.dice[d.die], d.die, spec)}<b>${esc(faceShort(spec, d.die, d))}</b>${ace}<span class="sr">${esc(text)}</span></li>`;
   }).join("");
   const hide = concealed ? ' concealed" aria-hidden="true' : "";
-  return `<ul class="rolled-dice${hide}">${dice}</ul><p class="roll-sum${hide}">${summaryHtml(spec, r, { range: true })}</p>`;
+  return `<ul class="rolled-dice${hide}">${dice}</ul><p class="roll-sum${hide}">${summaryHtml(spec, r, { range: true })}</p>${concealed ? "" : warningsHtml(spec, r)}`;
 }
 
 const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -124,12 +124,18 @@ const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day:
 // A roll's label in History: editable in place (app.js saves it), empty until someone names it.
 const labelAttrs = (r) => `type="text" maxlength="60" data-roll-time="${r.time}" value="${esc(r.label ?? "")}" placeholder="Add label" aria-label="Label for the roll at ${esc(when(r.time))}" autocomplete="off" enterkeyhint="done"`;
 
+/** The spec's warnings this roll matches (a critical failure, a malfunction), shown with it. */
+function warningsHtml(spec, r) {
+  const ws = rollWarnings(spec, r);
+  return ws.length ? `<ul class="roll-warn" role="alert">${ws.map((w) => `<li><span aria-hidden="true">⚠</span> ${esc(w)}</li>`).join("")}</ul>` : "";
+}
+
 /** A character's recent rolls, newest first. */
 export function historyHtml(spec, rolls) {
   if (!rolls.length) return '<p class="note">No rolls yet for this character.</p>';
   return `<ol class="history">${rolls.map((r) =>
     `<li><span class="when"><time datetime="${new Date(r.time).toISOString()}">${esc(when(r.time))}</time><input class="for" ${labelAttrs(r)}></span><span class="faces">${r.dice.map((d) =>
-      `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}"${d.aces?.length ? ' class="aced"' : ""}>${dieIcon(spec.dice[d.die], d.die, spec)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span></li>`).join("")}</ol>`;
+      `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}"${d.aces?.length ? ' class="aced"' : ""}>${dieIcon(spec.dice[d.die], d.die, spec)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span>${warningsHtml(spec, r)}</li>`).join("")}</ol>`;
 }
 
 /** How many extra rolls "Roll more" throws per die: one full throw. */

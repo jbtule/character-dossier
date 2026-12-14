@@ -168,6 +168,25 @@ export function readRoll(spec, dice, rules = true) {
   return { total: dice.reduce((t, d) => t + d.value, 0), symbols };
 }
 
+/**
+ * The spec's `rollWarnings` a rolled result matches, as text. A warning can ask for:
+ *   ones = "all"    every numbered die's first throw is a 1 (snake eyes)
+ *   ones = "trait"  a numbered die other than the `keepHighestWith` die shows a 1 on its first throw
+ *   needs = "<die>" the roll includes that die
+ *   skills = [...]  the roll is for one of these skills (rolled from the sheet)
+ */
+export function rollWarnings(spec, result) {
+  const numbered = result.dice.filter((d) => isNumeric(spec.dice?.[d.die]));
+  const one = (d) => d.face === 0; // a first throw of 1 (a 1 never aces)
+  return (spec.rollWarnings ?? []).filter((w) => {
+    if (w.needs && !result.dice.some((d) => d.die === w.needs)) return false;
+    if (w.skills && !w.skills.includes(result.skill)) return false;
+    if (w.ones === "all") return numbered.length > 0 && numbered.every(one);
+    if (w.ones === "trait") return numbered.some((d) => d.die !== spec.keepHighestWith && one(d));
+    return true;
+  }).map((w) => w.text);
+}
+
 /** A stable key for an outcome: total and symbol tally. */
 export function outcomeKey({ total, symbols }) {
   const syms = Object.entries(symbols ?? {}).filter(([, n]) => n).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
