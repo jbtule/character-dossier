@@ -100,6 +100,18 @@ trackers = [
   { id = "power",   label = "Power Points", short = "Power", maxField = "powerPoints" },
 ]
 
+# A Benny rerolls a trait roll (one with the Wild Die): the button under the result rolls the same
+# dice again and takes one off the Bennies tracker.
+reroll = { tracker = "bennies", needs = "wild", label = "Reroll with a Benny" }
+
+# Warnings shown with a roll's result when its dice match (see docs/DESIGN.md). Check the book
+# for the details.
+[[rollWarnings]]
+ones = "all"            # every die shows a 1
+needs = "wild"
+noReroll = true         # no Benny reroll for this one
+text = "Critical failure: both dice show 1. Bennies can't reroll it."
+
 # Top-level character fields: text | number | longtext.
 # Number fields are available in formulas by id (unset = 0).
 # `private = true` gives a field its own eye button that blurs it.

@@ -5,7 +5,7 @@ import * as store from "./storage.js";
 import * as changes from "./history.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
-import { roll, rollableDice, dieFaces, poolDice, isNumeric } from "./engine/dice.js";
+import { roll, rollableDice, dieFaces, poolDice, isNumeric, canReroll } from "./engine/dice.js";
 import { normalizeLog, record, setModifier, setLabel, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
 import { trayHtml, traitsHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
 import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
@@ -601,6 +601,7 @@ function loadRoller(pool, label, modifier) {
   const { spec } = state.ctx;
   roller.pool = pool.filter((id) => rollableDice(spec).includes(id));
   roller.label = label;
+  roller.previous = null;
   roller.modifier = modifier;
   roller.last = null;
   $("#roll-result").innerHTML = ""; // the last result was for something else
@@ -681,7 +682,7 @@ function applyModifier() {
   else delete r.modifier;
   r.total = last.sum == null && !roller.modifier ? null : (last.sum ?? 0) + roller.modifier;
   if (last.character != null) store.putRollLog(setModifier(rollLog(), last.character, last.time, roller.modifier));
-  $("#roll-result").innerHTML = resultHtml(spec, r);
+  showResult(spec, r);
 }
 
 function renderPool() {
@@ -783,6 +784,40 @@ function revealRoll() {
   });
 }
 
+/**
+ * Show a finished result, with the spec's reroll button under it when it applies (Savage Worlds: a
+ * Benny, not after a Critical Failure). A reroll notes the result it replaces, since the player
+ * keeps the better one.
+ */
+function showResult(spec, r) {
+  $("#roll-result").innerHTML = resultHtml(spec, r) + (r.previous != null ? `<p class="note reroll-was">Before the reroll: ${esc(String(r.previous))}. Keep the better result.</p>` : "") + rerollHtml(spec, r);
+}
+function rerollHtml(spec, r) {
+  if (!canReroll(spec, r) || roller.last?.result !== r) return "";
+  const t = spec.reroll;
+  const tracker = spec.trackers?.find((x) => x.id === t.tracker);
+  const left = tracker ? +(state.ctx.character.trackers?.[tracker.id] ?? 0) : null;
+  const none = left != null && left <= 0;
+  const count = left == null ? "" : none ? ` (no ${tracker.label} left)` : ` (${left} left)`;
+  return `<p class="reroll"><button type="button" class="btn" id="roll-reroll"${none ? " disabled" : ""}>${esc(t.label ?? "Reroll")}${esc(count)}</button></p>`;
+}
+
+/** The reroll button: spend one from the tracker, then roll the same dice again. */
+async function rerollLast() {
+  const { spec, character } = state.ctx;
+  const last = roller.last;
+  if (!last || roller.rolling || !canReroll(spec, last.result)) return;
+  const t = spec.reroll;
+  if (t.tracker && character.trackers?.[t.tracker] != null) {
+    if (+character.trackers[t.tracker] <= 0) return;
+    character.trackers[t.tracker] = +character.trackers[t.tracker] - 1;
+    save();
+    render();
+  }
+  roller.previous = last.result.total;
+  await rollPool();
+}
+
 async function rollPool() {
   if (!roller.pool.length || roller.rolling) return;
   const { spec } = state.ctx;
@@ -790,6 +825,9 @@ async function rollPool() {
   const result = roll(spec, roller.pool);
   const sum = result.total;
   if (roller.label) result.label = roller.label;
+  // A reroll (a Benny) remembers what it replaced, for the "keep the better result" note.
+  if (roller.previous != null) result.previous = roller.previous;
+  roller.previous = null;
   if (roller.modifier) {
     result.modifier = roller.modifier;
     result.total = (result.total ?? 0) + roller.modifier;
@@ -812,7 +850,11 @@ async function rollPool() {
   }
   roller.rolling = false;
   // Same layout, now visible: setting it fresh also lets screen readers announce it.
-  $("#roll-result").innerHTML = resultHtml(spec, result);
+  showResult(spec, result);
+  // A warning (critical failure, malfunction) and the reroll button appear only now, under the
+  // result: keep them in sight.
+  // Scrolling to the modifier row below them leaves room under the button.
+  if ($("#roll-result .reroll, #roll-result .roll-warn")) ($("#roll-mod").hidden ? $("#roll-result") : $("#roll-mod")).scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
   renderPool();
   applyModifier(); // changed while the dice were rolling
 }
@@ -1084,6 +1126,7 @@ function wireRoller() {
   $("#roll-clear").addEventListener("click", () => {
     roller.pool = [];
     roller.label = null;
+    roller.previous = null;
     roller.modifier = 0;
     roller.last = null;
     $("#roll-result").innerHTML = "";
@@ -1092,6 +1135,7 @@ function wireRoller() {
     $("#tray [data-add-die]")?.focus();
   });
   $("#roll-go").addEventListener("click", rollPool);
+  $("#roll-result").addEventListener("click", (e) => { if (e.target.closest("#roll-reroll")) rerollLast(); });
   wireRollLabel();
   $("#roll-mod-down").addEventListener("click", () => changeModifier(Math.max(-99, roller.modifier - 1)));
   $("#roll-mod-up").addEventListener("click", () => changeModifier(Math.min(99, roller.modifier + 1)));

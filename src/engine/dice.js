@@ -168,6 +168,33 @@ export function readRoll(spec, dice, rules = true) {
   return { total: dice.reduce((t, d) => t + d.value, 0), symbols };
 }
 
+/**
+ * The spec's `rollWarnings` a rolled result matches, as text. A warning can ask for:
+ *   ones = "all"    every numbered die's first throw is a 1 (snake eyes)
+ *   needs = "<die>" the roll includes that die
+ */
+export function rollWarnings(spec, result) {
+  const numbered = result.dice.filter((d) => isNumeric(spec.dice?.[d.die]));
+  const one = (d) => d.face === 0; // a first throw of 1 (a 1 never aces)
+  return (spec.rollWarnings ?? []).filter((w) => {
+    if (w.needs && !result.dice.some((d) => d.die === w.needs)) return false;
+    if (w.ones === "all") return numbered.length > 0 && numbered.every(one);
+    return true;
+  }).map((w) => w.text);
+}
+
+/**
+ * Can this result be rerolled with the spec's `reroll` (Savage Worlds: a Benny)? Only rolls that
+ * include its `needs` die, and not when a matched warning says `noReroll` (a Critical Failure).
+ */
+export function canReroll(spec, result) {
+  const r = spec.reroll;
+  if (!r) return false;
+  if (r.needs && !result.dice.some((d) => d.die === r.needs)) return false;
+  const blocked = new Set((spec.rollWarnings ?? []).filter((w) => w.noReroll).map((w) => w.text));
+  return !rollWarnings(spec, result).some((t) => blocked.has(t));
+}
+
 /** A stable key for an outcome: total and symbol tally. */
 export function outcomeKey({ total, symbols }) {
   const syms = Object.entries(symbols ?? {}).filter(([, n]) => n).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));

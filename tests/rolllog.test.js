@@ -279,3 +279,12 @@ test("an aced roll logs every throw and replays with its aces", () => {
   assert.match(resultHtml(deadlands, r), /Ace 6 \+ 3/);
   assert.match(resultHtml(deadlands, r), /<small>Result<\/small> <b>9<\/b>/);
 });
+
+test("History shows a roll's warnings; the live result hides them while the dice roll", () => {
+  const log = emptyLog();
+  const r = roll(deadlands, ["d10", "wild"], script(0, 0));
+  record(log, deadlands, "a", r, 1000);
+  assert.match(historyHtml(deadlands, history(deadlands, log, "a")), /Critical failure: both dice show 1/);
+  assert.match(resultHtml(deadlands, r), /class="roll-warn" role="alert"/);
+  assert.doesNotMatch(resultHtml(deadlands, r, { concealed: true }), /roll-warn/);
+});
