@@ -41,6 +41,10 @@ skillGroups = ["Agility", "Smarts", "Spirit"]
 skillMaxRank = 5
 skillRankLabels = ["d4", "d6", "d8", "d10", "d12"]
 
+# A roll with the Wild Die keeps the higher of it and the trait die (each after its Aces), plus any
+# modifier. Rolls without it (damage) add up as usual.
+keepHighestWith = "wild"
+
 skills = [
   # Agility
   { id = "athletics",      label = "Athletics",        characteristic = "agility", group = "Agility", startRank = 1 },
@@ -116,15 +120,16 @@ notes       = { label = "Notes",               type = "longtext", private = true
 
 # Text dice show as labelled chips. The skill roll picks one trait die plus the wild die.
 # `sides` makes a die rollable (numbered 1…sides); `modifier` is added to what it rolls.
-# Aces (rerolling the top face) are a game rule, so the roller leaves them to the player.
+# `explode = true` is a Savage Worlds Ace: a die that rolls its top face is rolled again and the
+# new roll added, for as long as it keeps rolling its top face (an unskilled d4−2 takes the −2 once).
 [dice]
-unskilled = { label = "Unskilled (d4−2)", text = "d4−2", color = "#6e6259", sides = 4, modifier = -2 }
-d4        = { label = "d4",       text = "d4",  color = "#6b4a2b", sides = 4 }
-d6        = { label = "d6",       text = "d6",  color = "#6b4a2b", sides = 6 }
-d8        = { label = "d8",       text = "d8",  color = "#6b4a2b", sides = 8 }
-d10       = { label = "d10",      text = "d10", color = "#6b4a2b", sides = 10 }
-d12       = { label = "d12",      text = "d12", color = "#6b4a2b", sides = 12 }
-wild      = { label = "Wild die", text = "d6",  color = "#a3302a", sides = 6 }
+unskilled = { label = "Unskilled (d4−2)", text = "d4−2", color = "#6e6259", sides = 4, modifier = -2, explode = true }
+d4        = { label = "d4",       text = "d4",  color = "#6b4a2b", sides = 4, explode = true }
+d6        = { label = "d6",       text = "d6",  color = "#6b4a2b", sides = 6, explode = true }
+d8        = { label = "d8",       text = "d8",  color = "#6b4a2b", sides = 8, explode = true }
+d10       = { label = "d10",      text = "d10", color = "#6b4a2b", sides = 10, explode = true }
+d12       = { label = "d12",      text = "d12", color = "#6b4a2b", sides = 12, explode = true }
+wild      = { label = "Wild die", text = "d6",  color = "#a3302a", sides = 6, explode = true }
 
 # Evaluated per skill with { characteristic, rank }. Each key is a die id from [dice];
 # the result is how many of that die to show.

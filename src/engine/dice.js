@@ -120,19 +120,52 @@ const addSymbols = (into, from) => {
  * is the face's index, `total` is the sum of values (null when no die carries numbers) and `symbols`
  * tallies every symbol rolled. `next` returns uniform 32-bit integers; it defaults to crypto.
  */
-export function roll(spec, pool, next = cryptoSource()) {
+export function roll(spec, pool, next = cryptoSource(), { rules = true } = {}) {
   const ids = poolDice(spec, pool);
   const dice = ids.map((id) => {
     const faces = facesFor(spec, id);
     const face = uniformInt(faces.length, next);
-    return { die: id, face, ...faces[face], symbols: { ...faces[face].symbols } };
+    const d = { die: id, face, ...faces[face], symbols: { ...faces[face].symbols } };
+    // An exploding die (Savage Worlds "Aces") that lands on its top face is rolled again and added.
+    if (rules && explodes(spec, id)) {
+      const top = faces.length - 1;
+      const aces = [];
+      for (let f = face; f === top && aces.length < MAX_ACES; ) aces.push((f = uniformInt(faces.length, next)));
+      if (aces.length) Object.assign(d, { aces, value: aceValue(spec, id, face, aces) });
+    }
+    return d;
   });
-  const numeric = ids.some((id) => isNumeric(spec.dice[id]));
-  return {
-    dice,
-    total: numeric ? dice.reduce((t, d) => t + d.value, 0) : null,
-    symbols: dice.reduce((acc, d) => addSymbols(acc, d.symbols), {}),
-  };
+  return { dice, ...readRoll(spec, dice, rules) };
+}
+
+// How many times one die can ace in a row before the roller stops (a d4 acing 20 times is 1 in 10¹²).
+const MAX_ACES = 20;
+
+/** Does this die explode (roll again and add on its top face)? Only numbered dice can. */
+export const explodes = (spec, id) => !!spec.dice?.[id]?.explode && spec.dice[id].sides != null;
+
+/** An exploding die's value: every throw's number added, its modifier counted once. */
+export function aceValue(spec, id, face, aces) {
+  const d = spec.dice[id];
+  return [face, ...aces].reduce((t, f) => t + f + 1, 0) + (d.modifier ?? 0);
+}
+
+/**
+ * Total and symbol tally for rolled dice. With the spec's `keepHighestWith` (Savage Worlds: the
+ * Wild Die) and that die in the roll, the total is the highest numbered die, not the sum, and
+ * `kept` says which die that was.
+ */
+export function readRoll(spec, dice, rules = true) {
+  const numeric = dice.some((d) => isNumeric(spec.dice[d.die]));
+  const symbols = dice.reduce((acc, d) => addSymbols(acc, d.symbols), {});
+  if (!numeric) return { total: null, symbols };
+  const keep = rules && spec.keepHighestWith && dice.some((d) => d.die === spec.keepHighestWith);
+  if (keep) {
+    let kept = -1;
+    dice.forEach((d, i) => { if (isNumeric(spec.dice[d.die]) && (kept < 0 || d.value > dice[kept].value)) kept = i; });
+    return { total: dice[kept].value, kept, symbols };
+  }
+  return { total: dice.reduce((t, d) => t + d.value, 0), symbols };
 }
 
 /** A stable key for an outcome: total and symbol tally. */

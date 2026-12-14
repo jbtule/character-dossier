@@ -729,10 +729,13 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 const soundOn = () => store.getPref("diceSound") !== false;
 
 // The dice of a roll that have a 3D shape, as the tray wants them.
-const dice3d = (spec, result) => result.dice
+// The dice for one throw on the 3D table. Throw 0 is the roll; throw k re-throws the dice that aced
+// k times or more, landing on their k-th ace face.
+const dice3d = (spec, result, k = 0) => result.dice
+  .filter((d) => k === 0 || (d.aces?.length ?? 0) >= k)
   .map((d) => ({ d, faces: dieFaces(spec.dice[d.die]).length }))
   .filter(({ faces }) => solid(faces))
-  .map(({ d, faces }) => ({ key: `${spec.id}:${d.die}`, faceCount: faces, labels: dieFaceLabels(spec, d.die), color: spec.dice[d.die].color, face: d.face }));
+  .map(({ d, faces }) => ({ key: `${spec.id}:${d.die}`, faceCount: faces, labels: dieFaceLabels(spec, d.die), color: spec.dice[d.die].color, face: k === 0 ? d.face : d.aces[k - 1] }));
 
 async function show3d(spec, result) {
   const dice = dice3d(spec, result);
@@ -743,6 +746,14 @@ async function show3d(spec, result) {
     return;
   }
   await t.roll(dice, { motion: !reducedMotion(), sound: soundOn() });
+  // Aces: a pause on the top face, then those dice are thrown again, as at the table.
+  const most = Math.max(0, ...result.dice.map((d) => d.aces?.length ?? 0));
+  for (let k = 1; k <= most; k++) {
+    const again = dice3d(spec, result, k);
+    if (!again.length) break;
+    await new Promise((r) => setTimeout(r, reducedMotion() ? 150 : 650));
+    await t.roll(again, { motion: !reducedMotion(), sound: soundOn() });
+  }
 }
 
 /**

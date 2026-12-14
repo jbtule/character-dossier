@@ -37,9 +37,16 @@ export function dieFaceLabels(spec, id) {
   });
 }
 
+/** An aced die's throws, as printed on the die: "6 + 6 + 2". */
+const aceChain = (d) => [d.face, ...d.aces].map((f) => f + 1).join(" + ");
+
 /** A face in words, for screen readers and tooltips. */
 function faceText(spec, die, face) {
   const d = spec.dice[die];
+  if (face.aces?.length) {
+    const mod = d.modifier ? ` ${d.modifier < 0 ? MINUS : "+"} ${Math.abs(d.modifier)}` : "";
+    return `${signed(face.value)} (aced: ${aceChain(face)}${mod})`;
+  }
   if (isNumeric(d)) {
     const mod = d.modifier ? ` (${face.label} ${d.modifier < 0 ? MINUS : "+"} ${Math.abs(d.modifier)})` : "";
     return `${signed(face.value)}${mod}`;
@@ -83,10 +90,11 @@ function summaryHtml(spec, r, { range = false } = {}) {
   const parts = [];
   // With a skill's flat modifier, show how the total is made up: "17 (12 + 5)".
   const parts_of = r.modifier ? ` <small>(${esc(signed(r.total - r.modifier))} ${r.modifier < 0 ? MINUS : "+"} ${Math.abs(r.modifier)})</small>` : "";
-  if (r.total != null) parts.push(`<span class="total"><small>Total</small> <b>${esc(signed(r.total))}</b>${parts_of}</span>`);
+  // With keep-highest (Savage Worlds' Wild Die) the result is the kept die, not a sum.
+  if (r.total != null) parts.push(`<span class="total"><small>${r.kept != null ? "Result" : "Total"}</small> <b>${esc(signed(r.total))}</b>${parts_of}</span>`);
   // Highest and lowest numbered die: plenty of reads keep one (a trait die, advantage). Just shown.
   const values = r.dice.filter((d) => isNumeric(spec.dice[d.die])).map((d) => d.value);
-  if (range && values.length > 1) parts.push(`<span class="hilo"><span><small>Highest</small> <b>${esc(signed(Math.max(...values)))}</b></span><span><small>Lowest</small> <b>${esc(signed(Math.min(...values)))}</b></span></span>`);
+  if (range && values.length > 1 && r.kept == null) parts.push(`<span class="hilo"><span><small>Highest</small> <b>${esc(signed(Math.max(...values)))}</b></span><span><small>Lowest</small> <b>${esc(signed(Math.min(...values)))}</b></span></span>`);
   const syms = Object.entries(r.symbols).filter(([, n]) => n);
   if (syms.length) parts.push(`<span class="tally">${syms.map(([s, n]) => `<span><b>${n}</b> ${esc(symLabel(spec, s))}</span>`).join("")}</span>`);
   if (!parts.length) parts.push('<span class="tally"><span>All blanks</span></span>');
@@ -99,9 +107,13 @@ function summaryHtml(spec, r, { range = false } = {}) {
  * still rolling: revealing it then changes nothing's size, so the dialog doesn't jump.
  */
 export function resultHtml(spec, r, { concealed = false } = {}) {
-  const dice = r.dice.map((d) => {
-    const text = `${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`;
-    return `<li class="rolled"${concealed ? "" : ` title="${esc(text)}"`}>${dieIcon(spec.dice[d.die], d.die, spec)}<b>${esc(faceShort(spec, d.die, d))}</b><span class="sr">${esc(text)}</span></li>`;
+  const dice = r.dice.map((d, i) => {
+    const text = `${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}${r.kept === i ? " (kept)" : ""}`;
+    // An aced die shows its throws under the total ("Ace 6 + 3"); with keep-highest, the kept die is marked.
+    const ace = d.aces?.length ? `<small class="ace" aria-hidden="true">Ace ${esc(aceChain(d))}</small>` : "";
+    // While the dice are still rolling, nothing may give the result away: no ace or kept marks yet.
+    const cls = ["rolled", ...(concealed ? [] : [d.aces?.length ? "aced" : "", r.kept == null ? "" : r.kept === i ? "kept" : "dropped"])].filter(Boolean).join(" ");
+    return `<li class="${cls}"${concealed ? "" : ` title="${esc(text)}"`}>${dieIcon(spec.dice[d.die], d.die, spec)}<b>${esc(faceShort(spec, d.die, d))}</b>${ace}<span class="sr">${esc(text)}</span></li>`;
   }).join("");
   const hide = concealed ? ' concealed" aria-hidden="true' : "";
   return `<ul class="rolled-dice${hide}">${dice}</ul><p class="roll-sum${hide}">${summaryHtml(spec, r, { range: true })}</p>`;
@@ -117,7 +129,7 @@ export function historyHtml(spec, rolls) {
   if (!rolls.length) return '<p class="note">No rolls yet for this character.</p>';
   return `<ol class="history">${rolls.map((r) =>
     `<li><span class="when"><time datetime="${new Date(r.time).toISOString()}">${esc(when(r.time))}</time><input class="for" ${labelAttrs(r)}></span><span class="faces">${r.dice.map((d) =>
-      `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}">${dieIcon(spec.dice[d.die], d.die, spec)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span></li>`).join("")}</ol>`;
+      `<span title="${esc(`${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}`)}"${d.aces?.length ? ' class="aced"' : ""}>${dieIcon(spec.dice[d.die], d.die, spec)}${esc(faceShort(spec, d.die, d))}</span>`).join("")}</span><span class="sum">${summaryHtml(spec, r)}</span></li>`).join("")}</ol>`;
 }
 
 /** How many extra rolls "Roll more" throws per die: one full throw. */

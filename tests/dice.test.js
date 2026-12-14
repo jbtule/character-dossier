@@ -126,7 +126,7 @@ test("poolDice expands counts in spec order", () => {
 
 test("roll reports each face, the total and the symbol tally", () => {
   // Faces picked: d8 → index 7 (8), wild → 0 (1), unskilled → 3 (4 − 2 = 2)
-  const r = roll(deadlands, ["d8", "wild", "unskilled"], script(7, 0, 3));
+  const r = roll(deadlands, ["d8", "wild", "unskilled"], script(7, 0, 3), { rules: false }); // plain faces: no aces, a sum
   assert.deepEqual(r.dice.map((d) => [d.die, d.face, d.label, d.value]), [["d8", 7, "8", 8], ["wild", 0, "1", 1], ["unskilled", 3, "4", 2]]);
   assert.equal(r.total, 11);
   assert.deepEqual(r.symbols, {});
@@ -222,7 +222,7 @@ test("chiSquare: perfect fit, impossible outcomes, and degrees of freedom", () =
 function faceFit(s, id, n, next) {
   const faces = dieFaces(s.dice[id]).length;
   const counts = new Array(faces).fill(0);
-  for (let i = 0; i < n; i++) counts[roll(s, [id], next).dice[0].face]++;
+  for (let i = 0; i < n; i++) counts[roll(s, [id], next, { rules: false }).dice[0].face]++;
   return chiSquare(counts, new Array(faces).fill(1 / faces));
 }
 
@@ -232,7 +232,7 @@ function poolFit(s, pool, n, next) {
   const dist = distribution(s, pool);
   const seen = new Map();
   for (let i = 0; i < n; i++) {
-    const k = outcomeKey(roll(s, pool, next));
+    const k = outcomeKey(roll(s, pool, next, { rules: false })); // plain faces: aces and keep-highest are game rules
     assert.ok(dist.has(k), `rolled an impossible outcome ${k}`);
     seen.set(k, (seen.get(k) ?? 0) + 1);
   }
@@ -316,4 +316,33 @@ test("findDice reads dice written in text, using only the spec's dice", () => {
   // Symbol dice systems have no dN.
   assert.deepEqual(findDice(eote, "2d6"), []);
   assert.deepEqual(findDice(spec("srd5e"), "1d20 + 5 to hit").map((d) => [d.pool, d.modifier]), [[["d20"], 5]]);
+});
+
+// ---------- game rules: aces and keep-highest (Deadlands) ----------
+
+test("an exploding die rolls again on its top face and adds, taking its modifier once", () => {
+  // d6 → 6 (index 5), aces → 6, then 2: 6 + 6 + 2 = 14. Wild → 3.
+  const r = roll(deadlands, ["d6", "wild"], script(5, 5, 1, 2));
+  assert.deepEqual(r.dice[0].aces, [5, 1]);
+  assert.equal(r.dice[0].value, 14);
+  assert.equal(r.dice[1].aces, undefined);
+  // Unskilled d4−2: 4 aces into 3 → 4 + 3 − 2 = 5
+  const u = roll(deadlands, ["unskilled"], script(3, 2));
+  assert.equal(u.dice[0].value, 5);
+  // Plain faces when asked (the fairness tests): no aces
+  assert.equal(roll(deadlands, ["d6"], script(5, 5), { rules: false }).dice[0].aces, undefined);
+});
+
+test("with the Wild Die the result is the higher die, not the sum; without it, dice add", () => {
+  const r = roll(deadlands, ["d8", "wild"], script(2, 4)); // d8 3, wild 5
+  assert.equal(r.total, 5);
+  assert.equal(r.kept, 1);
+  // The kept die counts its aces: d4 rolls 4 and aces into 1 (= 5); the Wild Die rolls 6 and aces into 2 (= 8).
+  const aced = roll(deadlands, ["d4", "wild"], script(3, 0, 5, 1));
+  assert.deepEqual(aced.dice.map((d) => d.value), [5, 8]);
+  assert.equal(aced.total, 8);
+  assert.equal(aced.kept, 1);
+  const dmg = roll(deadlands, ["d6", "d6"], script(1, 2)); // damage: 2 + 3
+  assert.equal(dmg.total, 5);
+  assert.equal(dmg.kept, undefined);
 });
