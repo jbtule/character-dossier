@@ -347,29 +347,21 @@ test("with the Wild Die the result is the higher die, not the sum; without it, d
   assert.equal(dmg.kept, undefined);
 });
 
-test("roll warnings: critical failure on snake eyes, malfunction on a Weird Science 1", async () => {
+test("roll warnings: a critical failure on snake eyes with the Wild Die", async () => {
   const { rollWarnings } = await import("../src/engine/dice.js");
-  const ws = (pool, faces, skill) => rollWarnings(deadlands, { ...roll(deadlands, pool, script(...faces)), ...(skill && { skill }) });
-  // Weird Science d10 rolls 1, Wild Die 5: a malfunction, though the roll (5) succeeds
-  assert.deepEqual(ws(["d10", "wild"], [0, 4], "weirdScience").map((w) => w.split(":")[0]), ["Malfunction"]);
-  // Both 1s: critical failure, and still a malfunction
-  assert.deepEqual(ws(["d10", "wild"], [0, 0], "weirdScience").map((w) => w.split(":")[0]), ["Critical failure", "Malfunction"]);
-  // A 1 on the Wild Die alone is nothing
-  assert.deepEqual(ws(["d10", "wild"], [4, 0], "weirdScience"), []);
-  // Another skill's 1 isn't a malfunction; snake eyes is still a critical failure
-  assert.deepEqual(ws(["d8", "wild"], [0, 3], "shooting"), []);
-  assert.deepEqual(ws(["d8", "wild"], [0, 0], "shooting").map((w) => w.split(":")[0]), ["Critical failure"]);
-  // Damage (no Wild Die): two 1s are just a low roll
-  assert.deepEqual(ws(["d6", "d6"], [0, 0]), []);
-  // Other games have no warnings
-  assert.deepEqual(rollWarnings(eote, roll(eote, ["ability"], script(0))), []);
+  const ws = (pool, faces) => rollWarnings(deadlands, roll(deadlands, pool, script(...faces))).map((w) => w.split(":")[0]);
+  assert.deepEqual(ws(["d10", "wild"], [0, 0]), ["Critical failure"]);
+  assert.deepEqual(ws(["d10", "wild"], [0, 4]), []); // one 1 is just a low die
+  assert.deepEqual(ws(["d10", "wild"], [4, 0]), []);
+  assert.deepEqual(ws(["d6", "d6"], [0, 0]), []); // damage (no Wild Die): two 1s are just a low roll
+  assert.deepEqual(rollWarnings(eote, roll(eote, ["ability"], script(0))), []); // other games: none
 });
 
 test("a Benny can reroll a trait roll, but not a Critical Failure or a damage roll", async () => {
   const { canReroll } = await import("../src/engine/dice.js");
-  const r = (pool, faces, skill) => ({ ...roll(deadlands, pool, script(...faces)), ...(skill && { skill }) });
-  assert.equal(canReroll(deadlands, r(["d10", "wild"], [0, 4], "weirdScience")), true); // a malfunction can be Bennied
-  assert.equal(canReroll(deadlands, r(["d10", "wild"], [0, 0], "weirdScience")), false); // snake eyes can't
+  const r = (pool, faces) => roll(deadlands, pool, script(...faces));
+  assert.equal(canReroll(deadlands, r(["d10", "wild"], [0, 4])), true); // a trait roll can be Bennied
+  assert.equal(canReroll(deadlands, r(["d10", "wild"], [0, 0])), false); // snake eyes can't
   assert.equal(canReroll(deadlands, r(["d6", "d6"], [2, 3])), false); // damage: no Wild Die
   assert.equal(canReroll(eote, roll(eote, ["ability"], script(0))), false); // no reroll rule
 });

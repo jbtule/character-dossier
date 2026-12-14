@@ -112,11 +112,6 @@ needs = "wild"
 noReroll = true         # no Benny reroll for this one
 text = "Critical failure: both dice show 1. Bennies can't reroll it."
 
-[[rollWarnings]]
-ones = "trait"          # the skill die shows a 1, whatever the Wild Die does
-skills = ["weirdScience"]
-text = "Malfunction: the Weird Science die shows a 1, so the gizmo malfunctions even if the roll succeeds, unless you reroll with a Benny. Otherwise, roll on the Malfunction table."
-
 # Top-level character fields: text | number | longtext.
 # Number fields are available in formulas by id (unset = 0).
 # `private = true` gives a field its own eye button that blurs it.

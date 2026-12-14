@@ -559,7 +559,7 @@ function onClick(e) {
 // `label` is set when a pool is loaded from the sheet (a skill, or dice written in a field), and
 // `modifier` (added to the total) then too; the modifier stepper sets it as well, before or after a
 // roll. `last` is the roll on show, whose total and log entry follow the modifier when it changes.
-const roller = { pool: [], system: null, tab: "roll", rolling: false, label: null, modifier: 0, last: null, skill: null };
+const roller = { pool: [], system: null, tab: "roll", rolling: false, label: null, modifier: 0, last: null };
 // Only numbered dice have a total for a modifier to change (EotE's symbol dice don't).
 const hasNumbers = (spec) => rollableDice(spec).some((id) => isNumeric(spec.dice[id]));
 const canRoll = () => !!state.ctx && rollableDice(state.ctx.spec).length > 0;
@@ -578,7 +578,6 @@ function openRoller() {
     roller.pool = [];
     roller.system = spec.id;
     roller.label = null;
-    roller.skill = null;
     roller.modifier = 0;
     roller.last = null;
     $("#roll-result").innerHTML = "";
@@ -597,12 +596,11 @@ function openRoller() {
 }
 
 /** Open the roller with a pool loaded from the sheet, named by `label`. */
-function loadRoller(pool, label, modifier, skill = null) {
+function loadRoller(pool, label, modifier) {
   openRoller();
   const { spec } = state.ctx;
   roller.pool = pool.filter((id) => rollableDice(spec).includes(id));
   roller.label = label;
-  roller.skill = skill; // the skill it's for (skill-specific warnings), when rolled from the sheet
   roller.previous = null;
   roller.modifier = modifier;
   roller.last = null;
@@ -640,7 +638,7 @@ function rollSkill(skillId) {
   const { spec, character } = state.ctx;
   const skill = spec.skills?.find((s) => s.id === skillId);
   if (!skill) return;
-  loadRoller(poolDice(spec, skillPool(spec, character, skillId)), skill.label ?? skillId, Number(skillModifier(spec, character, computeSheet(spec, character), skillId)) || 0, skillId);
+  loadRoller(poolDice(spec, skillPool(spec, character, skillId)), skill.label ?? skillId, Number(skillModifier(spec, character, computeSheet(spec, character), skillId)) || 0);
 }
 
 /** Open the roller with dice written in a field ("2d6+1"): a chip's pool and modifier. */
@@ -827,7 +825,6 @@ async function rollPool() {
   const result = roll(spec, roller.pool);
   const sum = result.total;
   if (roller.label) result.label = roller.label;
-  if (roller.skill) result.skill = roller.skill;
   // A reroll (a Benny) remembers what it replaced, for the "keep the better result" note.
   if (roller.previous != null) result.previous = roller.previous;
   roller.previous = null;
@@ -1129,7 +1126,6 @@ function wireRoller() {
   $("#roll-clear").addEventListener("click", () => {
     roller.pool = [];
     roller.label = null;
-    roller.skill = null;
     roller.previous = null;
     roller.modifier = 0;
     roller.last = null;

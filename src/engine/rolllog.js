@@ -32,7 +32,6 @@ export function record(log, spec, characterId, result, time = Date.now()) {
     const entry = { t: time, d: result.dice.map((d) => [d.die, d.face, ...(d.aces ?? [])]) };
     // What it was for (a skill) and any flat modifier, when it came from a skill on the sheet.
     if (result.label) entry.s = result.label;
-    if (result.skill) entry.k = result.skill; // which skill, for skill-specific warnings
     if (result.modifier) entry.m = result.modifier;
     log.characters[characterId] = [entry, ...(log.characters[characterId] ?? [])].slice(0, HISTORY_LIMIT);
   }
@@ -94,7 +93,7 @@ export function replay(spec, entry) {
   const read = readRoll(spec, dice);
   const modifier = Number(entry.m) || 0;
   const total = read.total != null || modifier ? (read.total ?? 0) + modifier : null;
-  return { time: entry.t, dice, total, symbols: read.symbols, ...(read.kept != null && { kept: read.kept }), ...(entry.s && { label: entry.s }), ...(entry.k && { skill: entry.k }), ...(modifier && { modifier }) };
+  return { time: entry.t, dice, total, symbols: read.symbols, ...(read.kept != null && { kept: read.kept }), ...(entry.s && { label: entry.s }), ...(modifier && { modifier }) };
 }
 
 /** A character's recent rolls, rebuilt; rolls the spec can no longer read are left out. */

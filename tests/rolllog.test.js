@@ -280,14 +280,11 @@ test("an aced roll logs every throw and replays with its aces", () => {
   assert.match(resultHtml(deadlands, r), /<small>Result<\/small> <b>9<\/b>/);
 });
 
-test("a skill roll remembers its skill, so History shows its warnings", () => {
+test("History shows a roll's warnings; the live result hides them while the dice roll", () => {
   const log = emptyLog();
-  const r = { ...roll(deadlands, ["d10", "wild"], script(0, 4)), skill: "weirdScience", label: "Weird Science" };
+  const r = roll(deadlands, ["d10", "wild"], script(0, 0));
   record(log, deadlands, "a", r, 1000);
-  assert.equal(log.characters.a[0].k, "weirdScience");
-  const h = history(deadlands, log, "a");
-  assert.equal(h[0].skill, "weirdScience");
-  assert.match(historyHtml(deadlands, h), /Malfunction: the Weird Science die shows a 1/);
+  assert.match(historyHtml(deadlands, history(deadlands, log, "a")), /Critical failure: both dice show 1/);
   assert.match(resultHtml(deadlands, r), /class="roll-warn" role="alert"/);
-  assert.doesNotMatch(resultHtml(deadlands, r, { concealed: true }), /roll-warn/); // not while the dice roll
+  assert.doesNotMatch(resultHtml(deadlands, r, { concealed: true }), /roll-warn/);
 });
