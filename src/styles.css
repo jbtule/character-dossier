@@ -747,10 +747,14 @@ html.panel-open .sec-strip{display:none}
   .grid>.span-half{display:inline-block;width:calc(50% - 12px)}
   .grid>.span-full{display:block;width:calc(100% - 12px)}
   .grid>.panel:has(.skills){display:inline-block}
+  .grid>.panel[data-print-flow]{display:block;break-inside:auto}
   .skills{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
-  .top .wrap{grid-template-columns:minmax(0,1fr) auto}
+  /* As on screen, the header boxes take at most half the row (wrapping), so the name keeps room. */
+  .top .wrap{grid-template-columns:minmax(0,1fr) fit-content(50%)}
   .band{padding:12px 0}
   .top{padding:16px 20px;border-radius:10px}
+  :root .top h1{font-size:30px!important} /* themes size it too; the screen size leaves long names breaking mid-word in the half row on paper */
+  #header .who-name{padding-right:0!important} /* room kept for the header's buttons, which don't print */
   .panel{break-inside:avoid;padding:12px 14px}
   .sk{break-inside:avoid;padding:1px 0;gap:2px 8px}
   .sk .nm{font-size:13px}
@@ -774,6 +778,12 @@ html.panel-open .sec-strip{display:none}
   html[data-print=public] .print-text[data-private],html:not([data-print]) .print-text[data-private][inert]{display:none}
   .print-text:not(.wrap){border:1px solid var(--line);border-radius:8px;padding:10px;min-height:2.6em;font-size:14px}
   .print-text.big{min-height:80px}
+  input[data-print-copied]{display:none!important}
+  /* Every checkbox prints the same, locked or not: an outline when empty, a check when ticked.
+     (Safari's print draws native boxes, and the locked dot's gradient, as solid black squares.) */
+  input[type=checkbox]{appearance:none;-webkit-appearance:none;width:13px;height:13px;min-width:0;min-height:0;margin:0;border:1.2px solid var(--line);border-radius:3px;background:none!important}
+  input[type=checkbox]:checked{border:0;width:15px;height:15px;background:var(--lead)!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+  .print-text.stat{border:0;border-radius:0;padding:2px 0;min-height:0;font:600 15px/1.2 var(--font-ui);overflow-wrap:break-word}
   .print-text.te{margin-top:6px}
   td .print-text:not(.wrap){padding:6px 8px}
   .print-text.wrap{min-height:1.4em}
