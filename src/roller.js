@@ -1,7 +1,7 @@
 // Dice roller markup: the tray of dice, the pool you're about to roll, results, history and stats.
 // Pure functions returning HTML (tested in Node); app.js wires the dialog.
 import { esc, dieIcon } from "./render.js";
-import { rollableDice, isNumeric, dieFaces, rollWarnings } from "./engine/dice.js";
+import { rollableDice, isNumeric, dieFaces, rollWarnings, imploded } from "./engine/dice.js";
 import { MIN_PER_FACE } from "./engine/rolllog.js";
 
 const dieLabel = (spec, id) => spec.dice?.[id]?.label ?? id;
@@ -37,15 +37,21 @@ export function dieFaceLabels(spec, id) {
   });
 }
 
-/** An aced die's throws, as printed on the die: "6 + 6 + 2". */
-const aceChain = (d) => [d.face, ...d.aces].map((f) => f + 1).join(" + ");
+/** An aced die's throws, as printed on the die: "6 + 6 + 2" (or "1 − 7" for one that imploded). */
+const aceChain = (spec, d) => [d.face, ...d.aces].map((f) => f + 1).join(imploded(spec, d) ? ` ${MINUS} ` : " + ");
+
+/** What the spec calls an aced die: "Ace" unless the die names it (explodeLabel, implodeLabel). */
+const aceLabel = (spec, d) => {
+  const die = spec.dice[d.die];
+  return imploded(spec, d) ? die.implodeLabel ?? "Critical failure" : die.explodeLabel ?? "Ace";
+};
 
 /** A face in words, for screen readers and tooltips. */
 function faceText(spec, die, face) {
   const d = spec.dice[die];
   if (face.aces?.length) {
     const mod = d.modifier ? ` ${d.modifier < 0 ? MINUS : "+"} ${Math.abs(d.modifier)}` : "";
-    return `${signed(face.value)} (aced: ${aceChain(face)}${mod})`;
+    return `${signed(face.value)} (${aceLabel(spec, { ...face, die }).toLowerCase()}: ${aceChain(spec, { ...face, die })}${mod})`;
   }
   if (isNumeric(d)) {
     const mod = d.modifier ? ` (${face.label} ${d.modifier < 0 ? MINUS : "+"} ${Math.abs(d.modifier)})` : "";
@@ -110,7 +116,7 @@ export function resultHtml(spec, r, { concealed = false } = {}) {
   const dice = r.dice.map((d, i) => {
     const text = `${dieLabel(spec, d.die)}: ${faceText(spec, d.die, d)}${r.kept === i ? " (kept)" : ""}`;
     // An aced die shows its throws under the total ("Ace 6 + 3"); with keep-highest, the kept die is marked.
-    const ace = d.aces?.length ? `<small class="ace" aria-hidden="true">Ace ${esc(aceChain(d))}</small>` : "";
+    const ace = d.aces?.length ? `<small class="ace" aria-hidden="true">${esc(aceLabel(spec, d))} ${esc(aceChain(spec, d))}</small>` : "";
     // While the dice are still rolling, nothing may give the result away: no ace or kept marks yet.
     const cls = ["rolled", ...(concealed ? [] : [d.aces?.length ? "aced" : "", r.kept == null ? "" : r.kept === i ? "kept" : "dropped"])].filter(Boolean).join(" ");
     return `<li class="${cls}"${concealed ? "" : ` title="${esc(text)}"`}>${dieIcon(spec.dice[d.die], d.die, spec)}<b>${esc(faceShort(spec, d.die, d))}</b>${ace}<span class="sr">${esc(text)}</span></li>`;

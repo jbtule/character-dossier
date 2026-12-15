@@ -365,3 +365,34 @@ test("a Benny can reroll a trait roll, but not a Critical Failure or a damage ro
   assert.equal(canReroll(deadlands, r(["d6", "d6"], [2, 3])), false); // damage: no Wild Die
   assert.equal(canReroll(eote, roll(eote, ["ability"], script(0))), false); // no reroll rule
 });
+
+// ---------- Cyberpunk RED: a critical adds one roll, a fumble takes one away ----------
+
+const cpr = spec("cyberpunkred");
+
+test("explode once: a top face adds one more roll and doesn't chain", () => {
+  const r = roll(cpr, ["d10"], script(9, 9)); // 10, then 10 again: 20, no third roll
+  assert.deepEqual(r.dice[0].aces, [9]);
+  assert.equal(r.dice[0].value, 20);
+  assert.equal(r.total, 20);
+});
+
+test("implode once: a 1 takes one more roll away", async () => {
+  const { aceValue, imploded } = await import("../src/engine/dice.js");
+  const r = roll(cpr, ["d10"], script(0, 6)); // 1, then 7: 1 − 7 = −6
+  assert.deepEqual(r.dice[0].aces, [6]);
+  assert.equal(r.dice[0].value, -6);
+  assert.equal(imploded(cpr, r.dice[0]), true);
+  assert.equal(aceValue(cpr, "d10", 0, [6]), -6); // replayed from the log the same way
+  assert.equal(roll(cpr, ["d10"], script(4)).dice[0].aces, undefined); // a 5 is just a 5
+  assert.equal(roll(cpr, ["d6"], script(0)).dice[0].aces, undefined); // damage dice don't
+  assert.equal(roll(cpr, ["d10"], script(0), { rules: false }).dice[0].aces, undefined);
+});
+
+test("roll warnings: two or more 6s on the damage dice", async () => {
+  const { rollWarnings } = await import("../src/engine/dice.js");
+  const ws = (pool, faces) => rollWarnings(cpr, roll(cpr, pool, script(...faces))).length;
+  assert.equal(ws(["d6", "d6", "d6"], [5, 5, 0]), 1);
+  assert.equal(ws(["d6", "d6", "d6"], [5, 4, 0]), 0);
+  assert.equal(ws(["d10", "d6"], [9, 0, 5]), 0); // a 10 on the d10 isn't a 6 on a damage die
+});

@@ -31,6 +31,16 @@ export const THEMES = {
     fill: { light: "#1d5c45", dark: "#163d2e" }, // header band; darker than the text accent in dark mode
     fonts: "https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap",
   },
+  neon: {
+    label: "Neon",
+    surfaces: {
+      light: { bg: "#ecebef", panel: "#faf9fc", ink: "#16131a" },
+      dark: { bg: "#0c0b0f", panel: "#16141b", ink: "#16131a" },
+    },
+    lead: { light: "#a3166f", dark: "#ff6ad0" },
+    fill: { light: "#a3166f", dark: "#6e0f4c" }, // header band; darker than the text accent in dark mode
+    fonts: "https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=Share+Tech+Mono&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap",
+  },
   plain: {
     label: "Plain",
     surfaces: {

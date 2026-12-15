@@ -1,0 +1,636 @@
+# Cyberpunk RED: system spec for Character Dossier, a test of how far the spec format stretches.
+# The build turns this file into the JSON the app loads. See docs/DESIGN.md for the format.
+# Spec files are CC0 (systems/LICENSE.md); the game itself belongs to R. Talsorian Games.
+#
+# Under R. Talsorian's Homebrew Content Policy this sheet must stay free, carry their notice
+# (the disclaimer, word for word), and hold no rules text, stat blocks, logos or trade dress: the
+# labels here are the game's terms, the notes are short reminders in our own words, and the look is
+# our own (the Neon theme: magenta, not their yellow and red).
+#
+# STATs are numbers (2–8 at creation). Skills use the pips as their level, 0–10. A check is a d10
+# plus STAT + level; the d10 adds one more roll on a 10 and takes one away on a 1.
+
+id = "cyberpunkred"             # must match the folder name
+name = "Cyberpunk RED"
+forUseWith = "Cyberpunk RED"    # the picker shows "For use with …": the game named descriptively, not as our title
+specVersion = 1
+version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)
+theme = "neon"                  # sheet look: see src/themes.js
+
+disclaimer = """
+The Character Dossier sheet for use with Cyberpunk RED is unofficial content provided under the Homebrew Content Policy \
+of R. Talsorian Games and is not approved or endorsed by RTG. This content references materials that are the property \
+of R. Talsorian Games and its licensees."""
+
+characteristics = [
+  { id = "int",  label = "Intelligence", abbr = "INT",  start = 5 },
+  { id = "ref",  label = "Reflexes",     abbr = "REF",  start = 5 },
+  { id = "dex",  label = "Dexterity",    abbr = "DEX",  start = 5 },
+  { id = "tech", label = "Technique",    abbr = "TECH", start = 5 },
+  { id = "cool", label = "Cool",         abbr = "COOL", start = 5 },
+  { id = "will", label = "Willpower",    abbr = "WILL", start = 5 },
+  { id = "luck", label = "Luck",         abbr = "LUCK", start = 5 },
+  { id = "move", label = "Move",         abbr = "MOVE", start = 5 },
+  { id = "body", label = "Body",         abbr = "BODY", start = 5 },
+  { id = "emp",  label = "Empathy",      abbr = "EMP",  start = 5 },
+]
+
+skillGroups = ["Awareness", "Body", "Control", "Education", "Fighting", "Performance", "Ranged Weapon", "Social", "Technique"]
+skillMaxRank = 10
+# The number after the d10: the linked STAT plus the skill's level.
+skillModifier = "characteristic + rank"
+# A STAT on its own (the roller's STAT buttons): d10 + the STAT.
+characteristicRollModifier = "value"
+
+# Core skills start at level 2 (startRank = 2). Some skills cost double to raise; the sheet doesn't
+# track Improvement Point costs. Language, Local Expert, Science and Play Instrument are taken more
+# than once, each for something the player names: numbered skills here, named in "Named skills".
+skills = [
+  # Awareness
+  { id = "concentration",   label = "Concentration",          characteristic = "will", group = "Awareness", startRank = 2 },
+  { id = "concealReveal",   label = "Conceal/Reveal Object",  characteristic = "int",  group = "Awareness" },
+  { id = "lipReading",      label = "Lip Reading",            characteristic = "int",  group = "Awareness" },
+  { id = "perception",      label = "Perception",             characteristic = "int",  group = "Awareness", startRank = 2 },
+  { id = "tracking",        label = "Tracking",               characteristic = "int",  group = "Awareness" },
+  # Body
+  { id = "athletics",       label = "Athletics",              characteristic = "dex",  group = "Body", startRank = 2 },
+  { id = "contortionist",   label = "Contortionist",          characteristic = "dex",  group = "Body" },
+  { id = "dance",           label = "Dance",                  characteristic = "dex",  group = "Body" },
+  { id = "endurance",       label = "Endurance",              characteristic = "will", group = "Body" },
+  { id = "resistTorture",   label = "Resist Torture/Drugs",   characteristic = "will", group = "Body" },
+  { id = "stealth",         label = "Stealth",                characteristic = "dex",  group = "Body", startRank = 2 },
+  # Control
+  { id = "driveLand",       label = "Drive Land Vehicle",     characteristic = "ref",  group = "Control" },
+  { id = "pilotAir",        label = "Pilot Air Vehicle",      characteristic = "ref",  group = "Control" },
+  { id = "pilotSea",        label = "Pilot Sea Vehicle",      characteristic = "ref",  group = "Control" },
+  { id = "riding",          label = "Riding",                 characteristic = "ref",  group = "Control" },
+  # Education
+  { id = "accounting",      label = "Accounting",             characteristic = "int",  group = "Education" },
+  { id = "animalHandling",  label = "Animal Handling",        characteristic = "int",  group = "Education" },
+  { id = "bureaucracy",     label = "Bureaucracy",            characteristic = "int",  group = "Education" },
+  { id = "business",        label = "Business",               characteristic = "int",  group = "Education" },
+  { id = "composition",     label = "Composition",            characteristic = "int",  group = "Education" },
+  { id = "criminology",     label = "Criminology",            characteristic = "int",  group = "Education" },
+  { id = "cryptography",    label = "Cryptography",           characteristic = "int",  group = "Education" },
+  { id = "deduction",       label = "Deduction",              characteristic = "int",  group = "Education" },
+  { id = "education",       label = "Education",              characteristic = "int",  group = "Education", startRank = 2 },
+  { id = "gamble",          label = "Gamble",                 characteristic = "int",  group = "Education" },
+  { id = "language1",       label = "Language: Streetslang",  characteristic = "int",  group = "Education", startRank = 2 },
+  { id = "language2",       label = "Language 2",             characteristic = "int",  group = "Education" },
+  { id = "language3",       label = "Language 3",             characteristic = "int",  group = "Education" },
+  { id = "librarySearch",   label = "Library Search",         characteristic = "int",  group = "Education" },
+  { id = "localExpert1",    label = "Local Expert: Your Home", characteristic = "int", group = "Education", startRank = 2 },
+  { id = "localExpert2",    label = "Local Expert 2",         characteristic = "int",  group = "Education" },
+  { id = "localExpert3",    label = "Local Expert 3",         characteristic = "int",  group = "Education" },
+  { id = "science1",        label = "Science 1",              characteristic = "int",  group = "Education" },
+  { id = "science2",        label = "Science 2",              characteristic = "int",  group = "Education" },
+  { id = "tactics",         label = "Tactics",                characteristic = "int",  group = "Education" },
+  { id = "wildernessSurvival", label = "Wilderness Survival", characteristic = "int",  group = "Education" },
+  # Fighting
+  { id = "brawling",        label = "Brawling",               characteristic = "dex",  group = "Fighting", startRank = 2 },
+  { id = "evasion",         label = "Evasion",                characteristic = "dex",  group = "Fighting", startRank = 2 },
+  { id = "martialArts",     label = "Martial Arts",           characteristic = "dex",  group = "Fighting" },
+  { id = "meleeWeapon",     label = "Melee Weapon",           characteristic = "dex",  group = "Fighting" },
+  # Performance
+  { id = "acting",          label = "Acting",                 characteristic = "cool", group = "Performance" },
+  { id = "instrument1",     label = "Play Instrument 1",      characteristic = "tech", group = "Performance" },
+  { id = "instrument2",     label = "Play Instrument 2",      characteristic = "tech", group = "Performance" },
+  # Ranged Weapon
+  { id = "archery",         label = "Archery",                characteristic = "ref",  group = "Ranged Weapon" },
+  { id = "autofire",        label = "Autofire",               characteristic = "ref",  group = "Ranged Weapon" },
+  { id = "handgun",         label = "Handgun",                characteristic = "ref",  group = "Ranged Weapon" },
+  { id = "heavyWeapons",    label = "Heavy Weapons",          characteristic = "ref",  group = "Ranged Weapon" },
+  { id = "shoulderArms",    label = "Shoulder Arms",          characteristic = "ref",  group = "Ranged Weapon" },
+  # Social
+  { id = "bribery",         label = "Bribery",                characteristic = "cool", group = "Social" },
+  { id = "conversation",    label = "Conversation",           characteristic = "emp",  group = "Social", startRank = 2 },
+  { id = "humanPerception", label = "Human Perception",       characteristic = "emp",  group = "Social", startRank = 2 },
+  { id = "interrogation",   label = "Interrogation",          characteristic = "cool", group = "Social" },
+  { id = "persuasion",      label = "Persuasion",             characteristic = "cool", group = "Social", startRank = 2 },
+  { id = "personalGrooming", label = "Personal Grooming",     characteristic = "cool", group = "Social" },
+  { id = "streetwise",      label = "Streetwise",             characteristic = "cool", group = "Social" },
+  { id = "trading",         label = "Trading",                characteristic = "cool", group = "Social" },
+  { id = "wardrobeStyle",   label = "Wardrobe & Style",       characteristic = "cool", group = "Social" },
+  # Technique
+  { id = "airVehicleTech",  label = "Air Vehicle Tech",       characteristic = "tech", group = "Technique" },
+  { id = "basicTech",       label = "Basic Tech",             characteristic = "tech", group = "Technique" },
+  { id = "cybertech",       label = "Cybertech",              characteristic = "tech", group = "Technique" },
+  { id = "demolitions",     label = "Demolitions",            characteristic = "tech", group = "Technique" },
+  { id = "electronicsTech", label = "Electronics/Security Tech", characteristic = "tech", group = "Technique" },
+  { id = "firstAid",        label = "First Aid",              characteristic = "tech", group = "Technique", startRank = 2 },
+  { id = "forgery",         label = "Forgery",                characteristic = "tech", group = "Technique" },
+  { id = "landVehicleTech", label = "Land Vehicle Tech",      characteristic = "tech", group = "Technique" },
+  { id = "paintDraw",       label = "Paint/Draw/Sculpt",      characteristic = "tech", group = "Technique" },
+  { id = "paramedic",       label = "Paramedic",              characteristic = "tech", group = "Technique" },
+  { id = "photography",     label = "Photography/Film",       characteristic = "tech", group = "Technique" },
+  { id = "pickLock",        label = "Pick Lock",              characteristic = "tech", group = "Technique" },
+  { id = "pickPocket",      label = "Pick Pocket",            characteristic = "tech", group = "Technique" },
+  { id = "seaVehicleTech",  label = "Sea Vehicle Tech",       characteristic = "tech", group = "Technique" },
+  { id = "weaponstech",     label = "Weaponstech",            characteristic = "tech", group = "Technique" },
+]
+
+# On/off states. Notes are short reminders in our own words; check the rules.
+conditions = [
+  { id = "seriouslyWounded", label = "Seriously Wounded", note = "At or under half HP: −2 to actions." },
+  { id = "mortallyWounded",  label = "Mortally Wounded",  note = "Under 1 HP: −4 to actions, a Death Save each turn." },
+  { id = "stabilized",       label = "Stabilized",        note = "No more Death Saves until hurt again." },
+]
+
+summary = ["hp", "hpMax", "humanity"]
+
+trackers = [
+  { id = "luckLeft",     label = "LUCK left",          short = "LUCK", max = "luck", kind = "resource", note = "{n} LUCK to spend this session. Spend it from the roller." },
+  { id = "deathPenalty", label = "Death Save penalty", short = "Death +", max = "10", compact = false, note = "+{n} to each Death Save roll." },
+]
+
+[fields]
+name        = { label = "Handle",              type = "text" }
+role        = { label = "Role",                type = "text", options = ["Rockerboy", "Solo", "Netrunner", "Tech", "Medtech", "Media", "Exec", "Lawman", "Fixer", "Nomad"] }
+roleAbility = { label = "Role Ability",        type = "text" }
+roleRank    = { label = "Rank",                type = "number" }
+aliases     = { label = "Aliases",             type = "text" }
+hp          = { label = "HP",                  type = "number" }
+ip          = { label = "IP",                  type = "number" }
+ipTotal     = { label = "Total IP",            type = "number" }
+reputation  = { label = "Reputation",          type = "number" }
+cash        = { label = "Eurobucks",           type = "number" }
+housing     = { label = "Housing",             type = "text" }
+rent        = { label = "Rent",                type = "text" }
+lifestyle   = { label = "Lifestyle",           type = "text" }
+fashion     = { label = "Fashion",             type = "text" }
+addictions  = { label = "Addictions",          type = "longtext" }
+lifepath    = { label = "Lifepath",            type = "longtext" }
+reputationEvents = { label = "Reputation events", type = "longtext" }
+notes       = { label = "Notes",               type = "longtext", private = true }
+
+# Every die can be rolled from the tray. The d10 is for checks: on a 10 it adds one more roll, on
+# a 1 it takes one more roll away, once each. The d6 is for damage.
+[dice]
+d10 = { label = "d10", text = "d10", color = "#a3166f", sides = 10, explode = "once", implode = "once", explodeLabel = "Critical success", implodeLabel = "Critical failure" }
+d6  = { label = "d6",  text = "d6",  color = "#3d3a45", sides = 6 }
+
+[skillRoll]
+d10 = "1"
+
+[characteristicRoll]
+d10 = "1"
+
+# Spending LUCK: each tap takes one from the tracker and adds 1 to the roll.
+[spend]
+tracker = "luckLeft"
+needs = "d10"
+label = "Spend LUCK +1"
+
+[[rollWarnings]]
+tops = 2
+of = "d6"
+text = "Two or more 6s on the damage dice: a Critical Injury."
+
+[derived]
+hpMax            = { label = "Max HP",            formula = "10 + 5 * ceil((body + will) / 2)" }
+seriouslyWounded = { label = "Seriously Wounded", formula = "ceil(hpMax / 2)" }
+deathSave        = { label = "Death Save",        formula = "body" }
+humanityMax      = { label = "Max Humanity",      formula = "emp * 10" }
+humanityLoss     = { label = "Humanity lost",     formula = 'sumOf("cyberware", "loss")' }
+humanity         = { label = "Humanity",          formula = "humanityMax - humanityLoss" }
+empNow           = { label = "EMP now",           formula = "max(0, min(emp, floor(humanity / 10)))" }
+
+# ---------- Lists ----------
+
+[lists.weapons]
+label = "Weapons"
+itemLabel = "Weapon"
+display = "cards"
+fields = [
+  { id = "name",   label = "Weapon", type = "text", role = "title" },
+  { id = "skill",  label = "Skill",  type = "skillRef", showRoll = true },
+  { id = "damage", label = "Damage", type = "text", role = "stat", roll = true, options = ["1d6", "2d6", "3d6", "4d6", "5d6"] },
+  { id = "rof",    label = "ROF",    type = "text", role = "stat", options = ["1", "2"] },
+  { id = "mag",    label = "Magazine", type = "text", role = "stat" },
+  { id = "loaded", label = "Loaded", type = "counter", max = "mag" },
+  { id = "ammo",   label = "Ammo type", type = "text" },
+  { id = "notes",  label = "Notes",  type = "text", optional = true },
+]
+
+# SP counts down as armor is hit; Repair fills it again.
+[lists.armor]
+label = "Armor"
+itemLabel = "Armor"
+display = "cards"
+fields = [
+  { id = "name",     label = "Armor",   type = "text", role = "title" },
+  { id = "location", label = "Where",   type = "text", role = "stat", options = ["Head", "Body", "Shield"] },
+  { id = "sp",       label = "SP",      type = "number", role = "stat" },
+  { id = "penalty",  label = "Penalty", type = "text", role = "stat" },
+  { id = "left",     label = "SP left", type = "counter", max = "sp", refillLabel = "Repair" },
+]
+
+[lists.cyberware]
+label = "Cyberware"
+itemLabel = "Cyberware"
+display = "table"
+fields = [
+  { id = "name",     label = "Cyberware", type = "text" },
+  { id = "location", label = "Where",     type = "text", options = ["Fashionware", "Neuralware", "Cyberoptics", "Cyberaudio", "Internal Body", "External Body", "Cyberarm", "Cyberleg", "Borgware"] },
+  { id = "loss",     label = "HL",        type = "number" },
+  { id = "notes",    label = "Notes",     type = "text", optional = true },
+]
+
+[lists.cyberware.meter]
+label = "Humanity"
+value = "humanity"
+max = "humanityMax"
+note = "Humanity is EMP × 10, less what cyberware costs. EMP now is Humanity ÷ 10, rounded down."
+
+[lists.injuries]
+label = "Critical Injuries"
+short = "Injuries"
+itemLabel = "Injury"
+display = "table"
+fields = [
+  { id = "name",     label = "Injury", type = "text" },
+  { id = "location", label = "Where",  type = "text", options = ["Body", "Head"] },
+  { id = "effect",   label = "Effect", type = "text" },
+]
+
+[lists.gear]
+label = "Gear"
+itemLabel = "Item"
+display = "table"
+fields = [
+  { id = "name",  label = "Item",  type = "text" },
+  { id = "qty",   label = "Qty",   type = "number" },
+  { id = "notes", label = "Notes", type = "text", optional = true },
+]
+
+# Skills taken more than once name what they're for here (Language 2: Japanese).
+[lists.named]
+label = "Named skills"
+itemLabel = "Named skill"
+display = "table"
+fields = [
+  { id = "skill", label = "Skill", type = "text", options = ["Language 2", "Language 3", "Local Expert 2", "Local Expert 3", "Science 1", "Science 2", "Play Instrument 1", "Play Instrument 2"] },
+  { id = "name",  label = "For",   type = "text" },
+]
+
+# ---------- Layout ----------
+
+[[layout]]
+type = "header"
+fields = ["name", "role", "roleAbility", "aliases"]
+badges = ["roleRank", "ip", "reputation", "cash"]
+
+[[layout]]
+type = "characteristics"
+locked = true # set at character creation and advancement: unlock to edit
+label = "STATs"
+display = "dials"
+span = "full"
+
+[[layout]]
+type = "trackers"
+label = "Health"
+extra = ["hp", "hpMax", "seriouslyWounded", "deathSave", "humanity", "empNow"]
+span = "half"
+
+[[layout]]
+type = "list"
+list = "weapons"
+locked = true # set when gear changes: unlock to edit (ammo still counts down while locked)
+span = "half"
+
+[[layout]]
+type = "list"
+list = "armor"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "injuries"
+short = "Injuries"
+span = "half"
+
+[[layout]]
+type = "skills"
+locked = true # set at character creation and advancement: unlock to edit
+label = "Skills"
+columns = [["Awareness", "Body", "Control", "Fighting", "Performance"], ["Education", "Ranged Weapon", "Social", "Technique"]]
+span = "full"
+
+[[layout]]
+type = "list"
+list = "named"
+short = "Named"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "cyberware"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "gear"
+span = "half"
+
+[[layout]]
+type = "notes"
+fields = ["lifepath", "addictions", "reputationEvents", "notes"]
+span = "full"
+
+# ---------- Import from a filled-in PDF ----------
+# Import… also takes R. Talsorian's fillable character sheet. Skill levels are "LVL<Skill> <STAT>"
+# (some with " x2", some without the LVL); the "… Total" boxes are worked out by the sheet, so
+# they're ignored. tools/pdf-fields.mjs lists a sheet's fields and positions.
+[pdfImport]
+label = "Cyberpunk RED character sheet"
+detect = ["Handle", "Role Ability", "Current Humanity"]
+leftovers = "notes"
+ignore = [
+  '/Total$/', "Max HP", "Max Humanity", "EMP MAX", "Seriously Wounded Threshhold", "Death Save", "Character Image",
+  '/ Box$/', "LUCK MAX", "Current Humanity", "Total IP",
+]
+
+[[pdfImport.rules]]
+field = "Handle"
+to = "name"
+[[pdfImport.rules]]
+field = "Role"
+to = "role"
+[[pdfImport.rules]]
+field = "Role Ability"
+to = "roleAbility"
+[[pdfImport.rules]]
+field = "Role Ability Rank"
+to = "roleRank"
+[[pdfImport.rules]]
+field = "Aliases"
+to = "aliases"
+[[pdfImport.rules]]
+field = "Current HP"
+to = "hp"
+[[pdfImport.rules]]
+field = "Current IP"
+to = "ip"
+[[pdfImport.rules]]
+field = "Reputation"
+to = "reputation"
+[[pdfImport.rules]]
+field = "Reputation Events"
+to = "reputationEvents"
+[[pdfImport.rules]]
+field = "Cash"
+to = "cash"
+[[pdfImport.rules]]
+field = "Housing"
+to = "housing"
+[[pdfImport.rules]]
+field = "Rent"
+to = "rent"
+[[pdfImport.rules]]
+field = "Lifestyle"
+to = "lifestyle"
+[[pdfImport.rules]]
+field = "FASHION"
+to = "fashion"
+[[pdfImport.rules]]
+field = "ADDICTIONS"
+to = "addictions"
+[[pdfImport.rules]]
+field = "Notes"
+to = "notes"
+[[pdfImport.rules]]
+field = "LUCK CURRENT"
+to = "trackers.luckLeft"
+
+# STATs: the field names are the abbreviations; EMP is the full one (the sheet's current EMP is worked out)
+[[pdfImport.rules]]
+field = '/^(INT|REF|DEX|TECH|COOL|WILL|MOVE|BODY|EMP)$/'
+to = "characteristics"
+key = "$1"
+[[pdfImport.rules]]
+field = "LUCK MAX"
+to = "characteristics.luck"
+
+# Skill levels: "LVL<name> <STAT>" with an optional " x2". Fifteen boxes are named otherwise (the
+# numbered skills are "LVL", "LVL_2"…, in the sheet's order); `keys` names their skills.
+[[pdfImport.rules]]
+field = '/^LVL(.+?)(?: x2)? (?:INT|REF|DEX|TECH|COOL|WILL|EMP)$/'
+to = "skills"
+key = "$1"                      # matched to a skill's label, ignoring case, spaces and punctuation
+[[pdfImport.rules]]
+field = "LVLPilor Air Vehicle x2 REF" # a typo in the sheet
+to = "skills.pilotAir"
+[[pdfImport.rules]]
+field = '/^(Concentration Level|Conceal\/Reveal LVL|Gamble|Handgun|Weaponstech|LVLStreetslang|LVLYour Home|LVL|LVL_[2-8])$/'
+to = "skills"
+key = "$1"
+keys = { "Concentration Level" = "concentration", "Conceal/Reveal LVL" = "concealReveal", "Gamble" = "gamble", "Handgun" = "handgun", "Weaponstech" = "weaponstech", "LVLStreetslang" = "language1", "LVLYour Home" = "localExpert1", "LVL" = "language2", "LVL_2" = "language3", "LVL_3" = "localExpert2", "LVL_4" = "localExpert3", "LVL_5" = "science1", "LVL_6" = "science2", "LVL_7" = "instrument1", "LVL_8" = "instrument2" }
+
+# What the numbered skills are for
+[[pdfImport.rules]]
+field = '/^(Language [23]|Local Expert [23]|Science [12])$/'
+to = "lists.named.name"
+row = "$1"
+also = { skill = "$1" }
+[[pdfImport.rules]]
+field = '/^Instrument ([12])$/'
+to = "lists.named.name"
+row = "i$1"
+also = { skill = "Play Instrument $1" }
+
+# Weapons: six rows
+[[pdfImport.rules]]
+field = '/^WEAPONRow(\d)$/'
+to = "lists.weapons.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^DMGRow(\d)$/'
+to = "lists.weapons.damage"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^AMMORow(\d)$/'
+to = "lists.weapons.ammo"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^ROFRow(\d)$/'
+to = "lists.weapons.rof"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^NOTESRow(\d)$/'
+to = "lists.weapons.notes"
+row = "$1"
+
+# Armor: head, body, shield
+[[pdfImport.rules]]
+field = '/^(Head|Body) Armor$/'
+to = "lists.armor.name"
+row = "$1"
+also = { location = "$1" }
+[[pdfImport.rules]]
+field = "Shield"
+to = "lists.armor.name"
+row = "Shield"
+also = { location = "Shield" }
+[[pdfImport.rules]]
+field = '/^SP(Head|Body|Shield)$/'
+to = "lists.armor.sp"
+row = "$1"
+also = { location = "$1" }
+[[pdfImport.rules]]
+field = '/^PENALTY(Head|Body|Shield)$/'
+to = "lists.armor.penalty"
+row = "$1"
+
+[[pdfImport.rules]]
+field = "Critical Injuries"
+split = '\r?\n'
+to = "lists.injuries.name"
+row = "a"
+
+# Gear: eighteen rows of item and notes
+[[pdfImport.rules]]
+field = '/^Gear (\d+)$/'
+to = "lists.gear.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^Gear Notes (\d+)$/'
+to = "lists.gear.notes"
+row = "$1"
+
+# Cyberware: each body area has rows of name and data. Internal body's data boxes skip a number
+# (IC 2 goes with ICD3), so its rows read their data box by name.
+[[pdfImport.rules]]
+field = '/^FW(\d)$/'
+to = "lists.cyberware.name"
+row = "fw$1"
+also = { location = "Fashionware" }
+[[pdfImport.rules]]
+field = '/^FWD(\d)$/'
+to = "lists.cyberware.notes"
+row = "fw$1"
+[[pdfImport.rules]]
+field = '/^NLink (\d)$/'
+to = "lists.cyberware.name"
+row = "nl$1"
+also = { location = "Neuralware" }
+[[pdfImport.rules]]
+field = '/^NLink Data (\d)$/'
+to = "lists.cyberware.notes"
+row = "nl$1"
+[[pdfImport.rules]]
+field = '/^([RL]) Eye (\d)$/'
+to = "lists.cyberware.name"
+row = "$1e$2"
+also = { location = "Cyberoptics" }
+[[pdfImport.rules]]
+field = '/^([RL])E Data (\d)$/'
+to = "lists.cyberware.notes"
+row = "$1e$2"
+[[pdfImport.rules]]
+field = '/^Audio (\d)$/'
+to = "lists.cyberware.name"
+row = "au$1"
+also = { location = "Cyberaudio" }
+[[pdfImport.rules]]
+field = '/^A Data (\d)$/'
+to = "lists.cyberware.notes"
+row = "au$1"
+[[pdfImport.rules]]
+field = "IC 1"
+to = "lists.cyberware.name"
+row = "ic1"
+also = { location = "Internal Body", notes = "{ICD1}" }
+[[pdfImport.rules]]
+field = "IC 2"
+to = "lists.cyberware.name"
+row = "ic2"
+also = { location = "Internal Body", notes = "{ICD3}" }
+[[pdfImport.rules]]
+field = "IC 3"
+to = "lists.cyberware.name"
+row = "ic3"
+also = { location = "Internal Body", notes = "{ICD4}" }
+[[pdfImport.rules]]
+field = "IC 4"
+to = "lists.cyberware.name"
+row = "ic4"
+also = { location = "Internal Body", notes = "{ICD5}" }
+[[pdfImport.rules]]
+field = "IC 5"
+to = "lists.cyberware.name"
+row = "ic5"
+also = { location = "Internal Body", notes = "{ICD6}" }
+[[pdfImport.rules]]
+field = "IC 6"
+to = "lists.cyberware.name"
+row = "ic6"
+also = { location = "Internal Body", notes = "{ICD7}" }
+[[pdfImport.rules]]
+field = "IC 7"
+to = "lists.cyberware.name"
+row = "ic7"
+also = { location = "Internal Body", notes = "{ICD8}" }
+[[pdfImport.rules]]
+field = '/^EC ?(\d)$/'
+to = "lists.cyberware.name"
+row = "ec$1"
+also = { location = "External Body" }
+[[pdfImport.rules]]
+field = '/^ECD(\d)$/'
+to = "lists.cyberware.notes"
+row = "ec$1"
+[[pdfImport.rules]]
+field = '/^([RL]) Arm (\d)$/'
+to = "lists.cyberware.name"
+row = "$1a$2"
+also = { location = "Cyberarm" }
+[[pdfImport.rules]]
+field = '/^([RL])Arm Data (\d)$/'
+to = "lists.cyberware.notes"
+row = "$1a$2"
+[[pdfImport.rules]]
+field = '/^([RL]) Leg (\d)$/'
+to = "lists.cyberware.name"
+row = "$1l$2"
+also = { location = "Cyberleg" }
+[[pdfImport.rules]]
+field = '/^([RL]) Leg Data (\d)$/'
+to = "lists.cyberware.notes"
+row = "$1l$2"
+[[pdfImport.rules]]
+field = '/^Borg(\d)$/'
+to = "lists.cyberware.name"
+row = "b$1"
+also = { location = "Borgware" }
+[[pdfImport.rules]]
+field = '/^BorgD(\d)$/'
+to = "lists.cyberware.notes"
+row = "b$1"
+
+# Lifepath, gathered into one box
+[[pdfImport.rules]]
+field = '/^(Cultural Origins|Personality|Clothing Style|Hairstyle|What Value Most|Who Value Most|Feelings About People|Valued Possession|Family Background|Childhood Env|Family Crisis|Life Goals|ROLE SPECIFIC LIFEPATH)$/'
+value = "$1: {}"
+to = "lifepath"
+append = "\n"
+[[pdfImport.rules]]
+field = '/^(Friend \d|Love Affair \d)$/'
+value = "$1: {}"
+to = "lifepath"
+append = "\n"
+[[pdfImport.rules]]
+field = '/^(Who|Happen|Throw At You) (\d)$/'
+value = "Enemy $2, $1: {}"
+to = "lifepath"
+append = "\n"
+[[pdfImport.rules]]
+field = '/^What Caused [Ii]t( \d)?$/'
+value = "Enemy, what caused it: {}"
+to = "lifepath"
+append = "\n"
+[[pdfImport.rules]]
+field = "Ammo"
+value = "Ammo: {}"
+to = "notes"
+append = "\n"

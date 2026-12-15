@@ -138,3 +138,36 @@ test("Star Wars: Edge Studio's fillable sheet, skills by row of rank boxes", () 
   assert.deepEqual(c.lists.gear.map((g) => g.name), ["Comlink", "Datapad"]);
   assert.deepEqual(leftover, []); // custom-skill boxes and soak are ignored on purpose
 });
+
+test("cyberpunk red: the official sheet's names, odd ones included", () => {
+  const cpr = spec("cyberpunkred");
+  const f = {
+    Handle: "Vex", Role: "Netrunner", "Role Ability": "Interface", "Role Ability Rank": "4",
+    INT: "7", REF: "6", EMP: "5", "LUCK MAX": "6", "LUCK CURRENT": "4", "Current HP": "30", "Max HP": "40", "Current Humanity": "48",
+    "LVLAthletics DEX": "2", "LVLAutofire x2 REF": "3", "LVLWardrobe  Style COOL": "4", "LVLElectronicsSecurity Tech x2 TECH": "6",
+    "LVLPilor Air Vehicle x2 REF": "1", "Concentration Level": "2", "Handgun": "5", "LVL": "4", "Language 2": "Japanese",
+    "LVL_7": "2", "Instrument 1": "Guitar", "Athletics Total": "8",
+    WEAPONRow1: "Heavy pistol", DMGRow1: "3d6", ROFRow1: "2", SPBody: "11", "Body Armor": "Light armorjack",
+    "IC 1": "Grafted muscle", ICD1: "+2 BODY", "IC 2": "Toxin binders", ICD3: "vs. poison",
+    FW1: "Light tattoo", "R Eye 1": "Cybereye", "RE Data 1": "Targeting scope",
+    "Cultural Origins": "Japan", Ammo: "30 basic",
+  };
+  assert.ok(pdfImportScore(cpr, f) > 0);
+  assert.equal(pdfImportScore(deadlands, f), 0);
+  const { character: c, leftover } = importFromPdf(cpr, f);
+  assert.equal(c.fields.name, "Vex");
+  assert.equal(c.fields.roleRank, 4);
+  assert.deepEqual([c.characteristics.int, c.characteristics.ref, c.characteristics.emp, c.characteristics.luck], [7, 6, 5, 6]);
+  assert.equal(c.trackers.luckLeft, 4);
+  assert.deepEqual(c.skills, { athletics: 2, autofire: 3, wardrobeStyle: 4, electronicsTech: 6, pilotAir: 1, concentration: 2, handgun: 5, language2: 4, instrument1: 2 });
+  assert.deepEqual(c.lists.named.map((r) => [r.skill, r.name]).sort(), [["Language 2", "Japanese"], ["Play Instrument 1", "Guitar"]]);
+  assert.deepEqual(c.lists.weapons.map((w) => [w.name, w.damage, w.rof]), [["Heavy pistol", "3d6", "2"]]);
+  assert.deepEqual(c.lists.armor.map((a) => [a.location, a.name, a.sp]), [["Body", "Light armorjack", 11]]);
+  assert.deepEqual(c.lists.cyberware.map((x) => [x.location, x.name, x.notes]), [
+    ["Fashionware", "Light tattoo", ""], ["Internal Body", "Grafted muscle", "+2 BODY"],
+    ["Internal Body", "Toxin binders", "vs. poison"], ["Cyberoptics", "Cybereye", "Targeting scope"],
+  ]);
+  assert.match(c.fields.lifepath, /Cultural Origins: Japan/);
+  assert.match(c.fields.notes, /Ammo: 30 basic/);
+  assert.deepEqual(leftover, []);
+});
