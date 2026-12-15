@@ -1385,7 +1385,14 @@ function wireMenu() {
 
 function showPicker({ cancellable }) {
   const dlg = $("#picker");
-  $("#systems").innerHTML = state.systems.map((s) => `<button class="sys" data-system="${esc(s.id)}"><b>${esc(gameTitle(s))}</b><small>Start a blank character sheet</small>${s.disclaimer ? `<small class="disclaimer">${esc(s.disclaimer)}</small>` : ""}</button>`).join("");
+  // One compact row per game, so they're all in view; the games' notices sit together under the list.
+  const n = state.systems.length;
+  $("#picker-intro").textContent = `Choose one of ${n} game ${n === 1 ? "system" : "systems"}. You'll get a blank sheet to fill in.`;
+  $("#systems").innerHTML = state.systems.map((s) => `<button class="sys" data-system="${esc(s.id)}"><b>${esc(gameTitle(s))}</b></button>`).join("");
+  const notices = state.systems.filter((s) => s.disclaimer);
+  $("#picker-notices").hidden = !notices.length;
+  $("#picker-notices").open = false;
+  $("#picker-notices-list").innerHTML = notices.map((s) => `<p><b>${esc(s.forUseWith ?? s.name)}</b> ${esc(s.disclaimer)}</p>`).join("");
   $("#picker-cancel").hidden = !cancellable;
   $("#picker-error").textContent = "";
   dlg.dataset.cancellable = cancellable ? "1" : "";

@@ -250,8 +250,9 @@
 
 <dialog id="picker" aria-labelledby="picker-title">
   <h2 id="picker-title">New character</h2>
-  <p class="note">Choose a game system. You'll get a blank sheet to fill in.</p>
+  <p class="note" id="picker-intro">Choose a game system. You'll get a blank sheet to fill in.</p>
   <div class="systems" id="systems"></div>
+  <details class="picker-notices" id="picker-notices"><summary>Copyright and trademark notices</summary><div id="picker-notices-list"></div></details>
   <p class="error" id="picker-error" role="status"></p>
   <div class="dlg-actions">
     <button class="btn import-btn" id="picker-import">Import a character file…</button>
