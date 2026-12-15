@@ -20,12 +20,14 @@
 /* Monitor: an old CRT. Green phosphor on near-black (a beige case in light mode), a terminal face for
    headings, mono throughout, faint scanlines and a soft glow in the dark. */
 :root[data-theme=monitor]{--bg:light-dark(#dcdccb,#030805);--panel:light-dark(#e9e9da,#08120b);--ink:light-dark(#132217,#8fe6a5);--mute:light-dark(#4d5c50,#4f9a66);--line:light-dark(#b9bba5,#173a22);--lead:light-dark(#18602d,#41ff7a);--lead2:light-dark(#d3e2cf,#0c2614);--accent:light-dark(#18602d,#41ff7a);--red:light-dark(#a3261a,#ffb000);--chrome:light-dark(#132217,#010402);--lead-fill:light-dark(#1d4a2a,#0f3a1c);--on-lead:light-dark(#ffffff,#ffffff);--font-display:VT323,"IBM Plex Mono",monospace;--font-ui:"IBM Plex Mono",ui-monospace,monospace;--font-body:"IBM Plex Mono",ui-monospace,monospace}
-:root[data-theme=monitor] body::after{content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:repeating-linear-gradient(0deg,light-dark(rgba(0,0,0,.035),rgba(0,0,0,.22)) 0 1px,transparent 1px 3px)}
+/* Scanlines are drawn into the backgrounds, not a full-screen overlay: Safari tints the status bar
+   to match a fixed layer at the top of the page, and a see-through overlay let the sheet show there. */
+:root[data-theme=monitor] :is(body,.top,.panel,.mini-head,dialog){background-image:repeating-linear-gradient(0deg,light-dark(rgba(0,0,0,.035),rgba(0,0,0,.22)) 0 1px,transparent 1px 3px)}
 :root[data-theme=monitor] .panel{border-radius:14px;box-shadow:inset 0 0 48px light-dark(transparent,rgba(65,255,122,.05))}
 :root[data-theme=monitor] :is(h1,h2,.n,output,.dial b){text-shadow:0 0 6px light-dark(transparent,rgba(65,255,122,.45))}
 :root[data-theme=monitor] h1{font-size:clamp(40px,6vw,64px);font-weight:400}
 :root[data-theme=monitor] h2{font-weight:400;font-size:24px;letter-spacing:.02em}
-@media print{:root[data-theme=monitor] body::after{display:none}}
+@media print{:root[data-theme=monitor] :is(body,.top,.panel,.mini-head,dialog){background-image:none}}
 /* Castle: grey stone, a heraldic blue banner. A blackletter for headings, small caps for labels, an
    old-style serif for text. Panels carry a row of battlements along the top. */
 :root[data-theme=castle]{--bg:light-dark(#d9d7d1,#141518);--panel:light-dark(#ebe9e4,#1d1f23);--ink:light-dark(#1d1c1a,#e6e3dc);--mute:light-dark(#5c5a55,#a09d96);--line:light-dark(#b9b5ab,#3a3d44);--lead:light-dark(#284a7e,#93b3e6);--lead2:light-dark(#dde4ef,#1f2a3b);--accent:light-dark(#284a7e,#93b3e6);--red:light-dark(#9b2c22,#ec7d6b);--chrome:light-dark(#1d1c1a,#0b0c0e);--lead-fill:light-dark(#284a7e,#1e3456);--on-lead:light-dark(#ffffff,#ffffff);--font-display:"Pirata One",Georgia,serif;--font-ui:"Alegreya SC",Georgia,serif;--font-body:Alegreya,Georgia,serif}
