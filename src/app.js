@@ -1385,7 +1385,10 @@ function wireMenu() {
 
 function showPicker({ cancellable }) {
   const dlg = $("#picker");
-  $("#systems").innerHTML = state.systems.map((s) => `<button class="sys" data-system="${esc(s.id)}"><b>${esc(gameTitle(s))}</b><small>Start a blank character sheet</small>${s.disclaimer ? `<small class="disclaimer">${esc(s.disclaimer)}</small>` : ""}</button>`).join("");
+  // One compact row per game, so they're all in view; each game's copyright notice is a tap away.
+  const n = state.systems.length;
+  $("#picker-intro").textContent = `Choose one of ${n} game ${n === 1 ? "system" : "systems"}. You'll get a blank sheet to fill in.`;
+  $("#systems").innerHTML = state.systems.map((s) => `<div class="sys-row"><button class="sys" data-system="${esc(s.id)}"><b>${esc(gameTitle(s))}</b></button>${s.disclaimer ? `<button type="button" class="btn notice-toggle" aria-expanded="false" aria-controls="notice-${esc(s.id)}">Notice</button><p class="disclaimer" id="notice-${esc(s.id)}" hidden>${esc(s.disclaimer)}</p>` : ""}</div>`).join("");
   $("#picker-cancel").hidden = !cancellable;
   $("#picker-error").textContent = "";
   dlg.dataset.cancellable = cancellable ? "1" : "";
@@ -1592,6 +1595,13 @@ function wire() {
     else { render(); showPicker({ cancellable: false }); }
   });
   $("#systems").addEventListener("click", async (e) => {
+    const t = e.target.closest(".notice-toggle");
+    if (t) {
+      const open = t.getAttribute("aria-expanded") !== "true";
+      t.setAttribute("aria-expanded", String(open));
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !open;
+      return;
+    }
     const b = e.target.closest("[data-system]");
     if (!b) return;
     $("#picker").close();
