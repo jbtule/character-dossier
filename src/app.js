@@ -1273,6 +1273,8 @@ function printSheet(mode) {
 // its place: it sizes to its text and breaks across pages normally. The copies go away afterwards.
 let printCopies = [];
 let printFlows = []; // skills panels too tall for a page, which may break across pages
+let printWide = []; // notes fields long enough to print full width
+const LONG_NOTE = 600; // characters
 function makePrintCopies() {
   removePrintCopies();
   printCopies = [...document.querySelectorAll("#header textarea, #body textarea")].map((t) => {
@@ -1281,6 +1283,9 @@ function makePrintCopies() {
     copy.textContent = t.value;
     for (const a of ["data-private", "inert"]) if (t.hasAttribute(a)) copy.setAttribute(a, "");
     t.after(copy);
+    // A long note prints full width (styles.css): about ten lines or more in half a page.
+    const field = t.value.length > LONG_NOTE && t.closest(".notes > *");
+    if (field) { field.dataset.printWide = ""; printWide.push(field); }
     return copy;
   });
   // A skills panel too tall for a page (Cyberpunk 2020's 96 skills) would split anyway: let it flow
@@ -1307,6 +1312,8 @@ function removePrintCopies() {
   for (const t of document.querySelectorAll("[data-print-copied]")) delete t.dataset.printCopied;
   printFlows.forEach((p) => delete p.dataset.printFlow);
   printFlows = [];
+  printWide.forEach((f) => delete f.dataset.printWide);
+  printWide = [];
 }
 
 function askPrint() {

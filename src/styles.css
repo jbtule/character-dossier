@@ -861,4 +861,19 @@ html.panel-open .sec-strip{display:none}
   .bar i.on{background:var(--red)!important;border-color:var(--red)}
   .bar.resource i.on{background:var(--lead)!important;border-color:var(--lead)}
   .bar.resource{align-items:stretch!important;padding:0!important;gap:3px!important}
+  /* Pack the page. Half-width panels sit in pairs, so a long list beside a short one left half of
+     each page blank. A long list (4+ cards, or 8+ table rows counting description rows) prints full
+     width instead, cards two across, and the short panels pair up among themselves. */
+  .grid>.span-half:has(.tl>.tc:nth-child(4)),.grid>.span-half:has(tbody>tr:nth-child(8)){display:block;width:calc(100% - 12px)}
+  .grid>.span-half:has(.tl>.tc:nth-child(4)) .tl{display:block;font-size:0;margin:0 -5px}
+  .grid>.span-half:has(.tl>.tc:nth-child(4)) .tc{display:inline-block;vertical-align:top;width:calc(50% - 10px);margin:0 5px 10px;font-size:16px}
+  /* Tables tighter on paper: the on-screen padding is for tapping */
+  th{padding:2px 4px}
+  td{padding:1px 4px}
+  td input{padding:3px 6px}
+  td .print-text.wrap,td .print-text:not(.wrap){padding:3px 6px;min-height:0}
+  .panel h2{margin-bottom:6px}
+  /* A long note (app.js marks it before printing) takes the full width, so a short one beside it
+     doesn't leave a column of blank paper; short and empty fields stay side by side. */
+  .notes>[data-print-wide]{grid-column:1/-1}
 }
