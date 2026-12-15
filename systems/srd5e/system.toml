@@ -125,7 +125,7 @@ spellMod    = { label = "Spell ability mod",  type = "number" }
 proficiencies = { label = "Proficiencies & languages", type = "longtext" }
 personality = { label = "Personality & appearance", type = "longtext" }
 backstory   = { label = "Backstory",          type = "longtext", private = true }
-notes       = { label = "Character notes", short = "Notes",              type = "longtext", private = true }
+notes       = { label = "Notes",              type = "longtext", private = true }
 
 # Every die can be rolled from the dice tray. Skills show a d20 plus their bonus.
 [dice]

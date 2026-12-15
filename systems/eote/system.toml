@@ -93,7 +93,7 @@ strainThreshold = { label = "Strain threshold", type = "number" }
 defenseRanged   = { label = "Def. ranged",      type = "number" }
 defenseMelee    = { label = "Def. melee",       type = "number" }
 motivation      = { label = "Motivation",       type = "longtext", private = true }
-notes           = { label = "Character notes", short = "Notes",            type = "longtext", private = true }
+notes           = { label = "Notes",            type = "longtext", private = true }
 
 # Symbols the dice faces can show. Rolls tally them; they don't cancel each other.
 # `short` labels faces where space is tight (stats, history).

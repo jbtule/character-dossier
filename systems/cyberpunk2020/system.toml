@@ -171,7 +171,7 @@ cash        = { label = "Eurobucks",         type = "number" }
 style       = { label = "Style",             type = "longtext" } # clothes, hair, affectations, ethnicity, language
 family      = { label = "Family background", type = "longtext" } # and siblings
 motivations = { label = "Motivations",       type = "longtext" }
-notes       = { label = "Character notes", short = "Notes",             type = "longtext", private = true }
+notes       = { label = "Notes",             type = "longtext", private = true }
 
 # The d10 is for checks: on a 10 it adds one more roll. The d6 is for damage.
 [dice]

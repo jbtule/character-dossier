@@ -161,7 +161,7 @@ fashion     = { label = "Fashion",             type = "text" }
 addictions  = { label = "Addictions",          type = "longtext" }
 lifepath    = { label = "Lifepath",            type = "longtext" }
 reputationEvents = { label = "Reputation events", type = "longtext" }
-notes       = { label = "Character notes", short = "Notes",               type = "longtext", private = true }
+notes       = { label = "Notes",               type = "longtext", private = true }
 
 # Every die can be rolled from the tray. The d10 is for checks: on a 10 it adds one more roll, on
 # a 1 it takes one more roll away, once each. The d6 is for damage.

@@ -137,7 +137,7 @@ ancestryFeatures = { label = "Ancestry & heritage features", type = "longtext" }
 classFeatures = { label = "Class features", type = "longtext" }
 personality = { label = "Personality & appearance", type = "longtext" }
 backstory  = { label = "Backstory",  type = "longtext", private = true }
-notes      = { label = "Character notes", short = "Notes",      type = "longtext", private = true }
+notes      = { label = "Notes",      type = "longtext", private = true }
 
 [dice]
 d4  = { label = "d4",  text = "d4",  color = "#5b3f8c", sides = 4 }

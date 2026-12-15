@@ -130,7 +130,7 @@ toughBonus  = { label = "Toughness bonus",     type = "number" }
 powerPoints = { label = "Power Points",        type = "number" }
 arcane      = { label = "Arcane background",   type = "text" }
 background  = { label = "Background",          type = "longtext", private = true }
-notes       = { label = "Character notes", short = "Notes",               type = "longtext", private = true }
+notes       = { label = "Notes",               type = "longtext", private = true }
 
 # Text dice show as labelled chips. The skill roll picks one trait die plus the wild die.
 # `sides` makes a die rollable (numbered 1…sides); `modifier` is added to what it rolls.
