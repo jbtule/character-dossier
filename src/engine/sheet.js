@@ -41,6 +41,7 @@ export function normalizeCharacter(spec, character) {
   const raw = applySpecUpdates(spec, structuredClone(upgradeLayout(character)));
   const obj = (v) => (v != null && typeof v === "object" && !Array.isArray(v) ? v : {});
   const ch = { ...blank, ...raw };
+  ch.system = spec.id; // a character saved under one of the game's former ids (formerIds) moves to its id
   ch.fields = { ...blank.fields, ...obj(raw.fields) };
   ch.characteristics = { ...blank.characteristics, ...obj(raw.characteristics) };
   ch.trackers = { ...blank.trackers, ...obj(raw.trackers) };

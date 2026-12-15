@@ -27,13 +27,16 @@ async function loadSystems() {
   state.systems = await res.json();
 }
 
+/** A game by its id, or by an id it had before (a spec's `formerIds`). */
+const findSystem = (id) => state.systems.find((s) => s.id === id) ?? state.systems.find((s) => s.formerIds?.includes(id));
+
 async function loadSpec(id) {
-  if (state.specs[id]) return state.specs[id];
-  const entry = state.systems.find((s) => s.id === id);
+  const entry = findSystem(id);
   if (!entry) throw new Error(`Unknown system “${id}”`);
+  if (state.specs[entry.id]) return state.specs[entry.id];
   const res = await fetch(asset(`systems/${entry.path}`));
   if (!res.ok) throw new Error(`Couldn't load the ${entry.name} spec (${res.status})`);
-  return (state.specs[id] = await res.json());
+  return (state.specs[entry.id] = await res.json());
 }
 
 // Per-character highlight color. color.js turns one hex into contrast-checked accent tokens
@@ -81,7 +84,7 @@ function applyColor() {
   }
 }
 
-const systemName = (id) => state.systems.find((s) => s.id === id)?.name ?? id;
+const systemName = (id) => findSystem(id)?.name ?? id;
 // How the game picker names a game: "For use with Deadlands: The Weird West". The game is named
 // descriptively, never as the title of our own sheet (publishers' fan-content policies ask for this).
 const gameTitle = (s) => (s.forUseWith ? `For use with ${s.forUseWith}` : s.name);
@@ -331,8 +334,17 @@ async function openCharacter(id) {
   state.unlocked = new Set();
   state.ctx = { spec, character: normalizeCharacter(spec, saved) };
   state.currentId = id;
-  // Saved in an older layout, or before a spec update: keep the upgraded copy.
-  if (saved.format !== state.ctx.character.format || saved.systemVersion !== state.ctx.character.systemVersion) store.put(id, state.ctx.character);
+  // Saved in an older layout, before a spec update, or under a game's former id: keep the upgraded copy.
+  if (saved.format !== state.ctx.character.format || saved.systemVersion !== state.ctx.character.systemVersion || saved.system !== spec.id) store.put(id, state.ctx.character);
+  // A game's dice tallies kept under its former id move to its id.
+  if (saved.system !== spec.id) {
+    const log = rollLog();
+    if (log.faces[saved.system] && !log.faces[spec.id]) {
+      log.faces[spec.id] = log.faces[saved.system];
+      delete log.faces[saved.system];
+      store.putRollLog(log);
+    }
+  }
   state.snapshot = changes.snapshot(state.ctx.character);
   store.setCurrent(id);
   render();
@@ -1545,7 +1557,7 @@ async function importFile(file) {
     }
     const data = JSON.parse(await file.text());
     if (!data || typeof data !== "object" || !data.system) throw new Error("This file isn't a character: it has no “system”.");
-    if (!state.systems.some((s) => s.id === data.system)) throw new Error(`This character uses the “${data.system}” system, which isn't available here.`);
+    if (!findSystem(data.system)) throw new Error(`This character uses the “${data.system}” system, which isn't available here.`);
     const spec = await loadSpec(data.system);
     const character = normalizeCharacter(spec, data);
     state.currentId = store.add(character);

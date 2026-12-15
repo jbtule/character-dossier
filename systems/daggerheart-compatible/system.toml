@@ -9,7 +9,8 @@
 # together plus the trait: the higher die says whether it's "with Hope" or "with Fear", and
 # matching dice are a critical success.
 
-id = "daggerheart"              # must match the folder name
+id = "daggerheart-compatible"   # must match the folder name. The name is a mark: always with "Compatible"
+formerIds = ["daggerheart"]     # beside it (DPCGL 2.5). Characters saved under the old id open as this one.
 name = "Daggerheart™ Compatible" # the picker shows this as is: the DPCGL wants "Compatible" beside the name, not "For use with"
 specVersion = 1
 version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)

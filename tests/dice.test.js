@@ -409,7 +409,7 @@ test("cyberpunk 2020: a 10 adds one more roll; a 1 warns of a fumble", async () 
 
 test("daggerheart: the Duality Dice say with Hope, with Fear, or a critical on a match", async () => {
   const { rollWarnings } = await import("../src/engine/dice.js");
-  const dh = spec("daggerheart");
+  const dh = spec("daggerheart-compatible");
   const ws = (faces) => rollWarnings(dh, roll(dh, ["hope", "fear"], script(...faces))).map((w) => w.split(":")[0]);
   assert.deepEqual(ws([10, 4]), ["With Hope"]);
   assert.deepEqual(ws([2, 9]), ["With Fear"]);
