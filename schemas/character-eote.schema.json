@@ -1,0 +1,687 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/character-eote.schema.json",
+  "title": "Character Dossier character file",
+  "description": "A Edge of the Empire character file, as Export writes it and Import reads it (format 2, sheet version 1). Import also upgrades older files: format 1, and earlier sheet versions through the spec's updates.",
+  "x-format": 2,
+  "x-sheet-version": 1,
+  "type": "object",
+  "required": [
+    "format",
+    "system"
+  ],
+  "properties": {
+    "format": {
+      "const": 2,
+      "description": "The file layout's version."
+    },
+    "system": {
+      "const": "eote",
+      "description": "The game: Edge of the Empire."
+    },
+    "systemVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The game sheet's version the character was saved with (currently 1)."
+    },
+    "fields": {
+      "type": "object",
+      "description": "The game's own fields, by id. Unknown ones are kept as plain values.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "species": {
+          "title": "Species",
+          "type": "string"
+        },
+        "career": {
+          "title": "Career",
+          "type": "string"
+        },
+        "specialization": {
+          "title": "Specialization",
+          "type": "string"
+        },
+        "player": {
+          "title": "Player",
+          "type": "string"
+        },
+        "xpTotal": {
+          "title": "Total XP",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "xpAvailable": {
+          "title": "Available XP",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "credits": {
+          "title": "Credits",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "woundThreshold": {
+          "title": "Wound threshold",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "strainThreshold": {
+          "title": "Strain threshold",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "defenseRanged": {
+          "title": "Def. ranged",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "defenseMelee": {
+          "title": "Def. melee",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "motivation": {
+          "title": "Motivation",
+          "type": "string"
+        },
+        "notes": {
+          "title": "Character notes",
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "characteristics": {
+      "type": "object",
+      "description": "Characteristic values by id (unset: null).",
+      "properties": {
+        "brawn": {
+          "title": "Brawn",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "agility": {
+          "title": "Agility",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "intellect": {
+          "title": "Intellect",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cunning": {
+          "title": "Cunning",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "willpower": {
+          "title": "Willpower",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "presence": {
+          "title": "Presence",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "skills": {
+      "type": "object",
+      "description": "Skill ranks by id, from 1; a skill at 0 is left out.",
+      "properties": {
+        "astrogation": {
+          "title": "Astrogation",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "athletics": {
+          "title": "Athletics",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "charm": {
+          "title": "Charm",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "coercion": {
+          "title": "Coercion",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "computers": {
+          "title": "Computers",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "cool": {
+          "title": "Cool",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "coordination": {
+          "title": "Coordination",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "deception": {
+          "title": "Deception",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "discipline": {
+          "title": "Discipline",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "leadership": {
+          "title": "Leadership",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "mechanics": {
+          "title": "Mechanics",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "medicine": {
+          "title": "Medicine",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "negotiation": {
+          "title": "Negotiation",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "perception": {
+          "title": "Perception",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "pilotingPlanetary": {
+          "title": "Piloting (Planetary)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "pilotingSpace": {
+          "title": "Piloting (Space)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "resilience": {
+          "title": "Resilience",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "skulduggery": {
+          "title": "Skulduggery",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "stealth": {
+          "title": "Stealth",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "streetwise": {
+          "title": "Streetwise",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "survival": {
+          "title": "Survival",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "vigilance": {
+          "title": "Vigilance",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "brawl": {
+          "title": "Brawl",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "gunnery": {
+          "title": "Gunnery",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "melee": {
+          "title": "Melee",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "rangedLight": {
+          "title": "Ranged (Light)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "rangedHeavy": {
+          "title": "Ranged (Heavy)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "coreWorlds": {
+          "title": "Core Worlds",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "education": {
+          "title": "Education",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "lore": {
+          "title": "Lore",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "outerRim": {
+          "title": "Outer Rim",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "underworld": {
+          "title": "Underworld",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "xenology": {
+          "title": "Xenology",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "careerSkills": {
+      "type": "array",
+      "description": "Skills marked by the sheet's career (or chipped) tick.",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "trackers": {
+      "type": "object",
+      "description": "Tracker counts by id, from 0.",
+      "properties": {
+        "wounds": {
+          "title": "Wounds",
+          "type": "integer",
+          "minimum": 0,
+          "description": "Up to undefined."
+        },
+        "strain": {
+          "title": "Strain",
+          "type": "integer",
+          "minimum": 0,
+          "description": "Up to undefined."
+        }
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "description": "The conditions that are on; ones that are off are left out.",
+      "properties": {},
+      "additionalProperties": {
+        "const": true
+      }
+    },
+    "lists": {
+      "type": "object",
+      "description": "List items by list id.",
+      "properties": {
+        "weapons": {
+          "title": "Weapons",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Weapon",
+                "type": "string"
+              },
+              "skill": {
+                "title": "Skill",
+                "type": "string",
+                "description": "A skill id.",
+                "enum": [
+                  "",
+                  "astrogation",
+                  "athletics",
+                  "charm",
+                  "coercion",
+                  "computers",
+                  "cool",
+                  "coordination",
+                  "deception",
+                  "discipline",
+                  "leadership",
+                  "mechanics",
+                  "medicine",
+                  "negotiation",
+                  "perception",
+                  "pilotingPlanetary",
+                  "pilotingSpace",
+                  "resilience",
+                  "skulduggery",
+                  "stealth",
+                  "streetwise",
+                  "survival",
+                  "vigilance",
+                  "brawl",
+                  "gunnery",
+                  "melee",
+                  "rangedLight",
+                  "rangedHeavy",
+                  "coreWorlds",
+                  "education",
+                  "lore",
+                  "outerRim",
+                  "underworld",
+                  "xenology"
+                ]
+              },
+              "damage": {
+                "title": "Damage",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "crit": {
+                "title": "Crit",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "range": {
+                "title": "Range",
+                "type": "string",
+                "examples": [
+                  "Engaged",
+                  "Short",
+                  "Medium",
+                  "Long",
+                  "Extreme"
+                ]
+              },
+              "special": {
+                "title": "Special",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "talents": {
+          "title": "Talents and abilities",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Talent",
+                "type": "string"
+              },
+              "rank": {
+                "title": "Rank",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "page": {
+                "title": "Page",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "effect": {
+                "title": "Effect",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "gear": {
+          "title": "Equipment",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Item",
+                "type": "string"
+              },
+              "enc": {
+                "title": "Enc.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "soak": {
+                "title": "Soak",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "worn": {
+                "title": "Worn",
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "obligations": {
+          "title": "Obligations",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "title": "Type",
+                "type": "string"
+              },
+              "magnitude": {
+                "title": "Magnitude",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "notes": {
+                "title": "Story",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "journal": {
+      "type": "array",
+      "description": "Game notes, oldest first.",
+      "items": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "t": {
+            "type": "number",
+            "description": "When it was written, in ms since 1970."
+          },
+          "text": {
+            "type": "string"
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "portrait": {
+      "type": "string",
+      "description": "The portrait as a data: URL of a PNG, JPEG or WebP image."
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "description": "The highlight color chosen in Style, if any."
+    },
+    "theme": {
+      "enum": [
+        "default",
+        "frontier",
+        "fantasy",
+        "neon",
+        "monitor",
+        "castle",
+        "dusk",
+        "plain"
+      ],
+      "description": "The theme chosen in Style, if any; otherwise the game's own."
+    },
+    "mode": {
+      "enum": [
+        "light",
+        "dark"
+      ],
+      "description": "Light or dark chosen in Style, if any; otherwise the device's."
+    }
+  },
+  "additionalProperties": false
+}

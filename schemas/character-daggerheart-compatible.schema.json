@@ -1,0 +1,570 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/character-daggerheart-compatible.schema.json",
+  "title": "Character Dossier character file",
+  "description": "A Daggerheart™ Compatible character file, as Export writes it and Import reads it (format 2, sheet version 1). Import also upgrades older files: format 1, and earlier sheet versions through the spec's updates.",
+  "x-format": 2,
+  "x-sheet-version": 1,
+  "type": "object",
+  "required": [
+    "format",
+    "system"
+  ],
+  "properties": {
+    "format": {
+      "const": 2,
+      "description": "The file layout's version."
+    },
+    "system": {
+      "const": "daggerheart-compatible",
+      "description": "The game: Daggerheart™ Compatible."
+    },
+    "systemVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The game sheet's version the character was saved with (currently 1)."
+    },
+    "fields": {
+      "type": "object",
+      "description": "The game's own fields, by id. Unknown ones are kept as plain values.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "pronouns": {
+          "title": "Pronouns",
+          "type": "string"
+        },
+        "heritage": {
+          "title": "Heritage",
+          "type": "string"
+        },
+        "class": {
+          "title": "Class & subclass",
+          "type": "string"
+        },
+        "level": {
+          "title": "Level",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "evasion": {
+          "title": "Evasion",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "armor": {
+          "title": "Armor",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "majorDamage": {
+          "title": "Major threshold",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "severeDamage": {
+          "title": "Severe threshold",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "hpMax": {
+          "title": "HP slots",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "stressMax": {
+          "title": "Stress slots",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "proficiency": {
+          "title": "Proficiency",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "armorName": {
+          "title": "Armor worn",
+          "type": "string"
+        },
+        "armorThresholds": {
+          "title": "Base thresholds",
+          "type": "string"
+        },
+        "armorFeature": {
+          "title": "Armor feature",
+          "type": "string"
+        },
+        "markedTraits": {
+          "title": "Marked traits",
+          "type": "string"
+        },
+        "hopeFeature": {
+          "title": "Hope feature",
+          "type": "string"
+        },
+        "classFeatures": {
+          "title": "Class features",
+          "type": "string"
+        },
+        "inventory": {
+          "title": "Inventory",
+          "type": "string"
+        },
+        "background": {
+          "title": "Background & connections",
+          "type": "string"
+        },
+        "notes": {
+          "title": "Character notes",
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "characteristics": {
+      "type": "object",
+      "description": "Characteristic values by id (unset: null).",
+      "properties": {
+        "agility": {
+          "title": "Agility",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            null
+          ],
+          "description": "-3 = −3, -2 = −2, -1 = −1, 0 = 0, 1 = +1, 2 = +2, 3 = +3, 4 = +4, 5 = +5, 6 = +6"
+        },
+        "strength": {
+          "title": "Strength",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            null
+          ],
+          "description": "-3 = −3, -2 = −2, -1 = −1, 0 = 0, 1 = +1, 2 = +2, 3 = +3, 4 = +4, 5 = +5, 6 = +6"
+        },
+        "finesse": {
+          "title": "Finesse",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            null
+          ],
+          "description": "-3 = −3, -2 = −2, -1 = −1, 0 = 0, 1 = +1, 2 = +2, 3 = +3, 4 = +4, 5 = +5, 6 = +6"
+        },
+        "instinct": {
+          "title": "Instinct",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            null
+          ],
+          "description": "-3 = −3, -2 = −2, -1 = −1, 0 = 0, 1 = +1, 2 = +2, 3 = +3, 4 = +4, 5 = +5, 6 = +6"
+        },
+        "presence": {
+          "title": "Presence",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            null
+          ],
+          "description": "-3 = −3, -2 = −2, -1 = −1, 0 = 0, 1 = +1, 2 = +2, 3 = +3, 4 = +4, 5 = +5, 6 = +6"
+        },
+        "knowledge": {
+          "title": "Knowledge",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            null
+          ],
+          "description": "-3 = −3, -2 = −2, -1 = −1, 0 = 0, 1 = +1, 2 = +2, 3 = +3, 4 = +4, 5 = +5, 6 = +6"
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "skills": {
+      "type": "object",
+      "description": "Skill ranks by id, from 1; a skill at 0 is left out.",
+      "properties": {},
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "careerSkills": {
+      "type": "array",
+      "description": "Skills marked by the sheet's career (or chipped) tick.",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "trackers": {
+      "type": "object",
+      "description": "Tracker counts by id, from 0.",
+      "properties": {
+        "hope": {
+          "title": "Hope",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "hp": {
+          "title": "HP marked",
+          "type": "integer",
+          "minimum": 0,
+          "description": "Up to if hpMax > 0 then hpMax else 6."
+        },
+        "stress": {
+          "title": "Stress marked",
+          "type": "integer",
+          "minimum": 0,
+          "description": "Up to if stressMax > 0 then stressMax else 6."
+        },
+        "armorSlots": {
+          "title": "Armor slots marked",
+          "type": "integer",
+          "minimum": 0,
+          "description": "Up to armor."
+        },
+        "handfuls": {
+          "title": "Gold: handfuls",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "bags": {
+          "title": "Gold: bags",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "chest": {
+          "title": "Gold: chest",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "description": "The conditions that are on; ones that are off are left out.",
+      "properties": {
+        "hidden": {
+          "title": "Hidden",
+          "const": true
+        },
+        "restrained": {
+          "title": "Restrained",
+          "const": true
+        },
+        "vulnerable": {
+          "title": "Vulnerable",
+          "const": true
+        }
+      },
+      "additionalProperties": {
+        "const": true
+      }
+    },
+    "lists": {
+      "type": "object",
+      "description": "List items by list id.",
+      "properties": {
+        "weapons": {
+          "title": "Weapons",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Weapon",
+                "type": "string"
+              },
+              "slot": {
+                "title": "Carried",
+                "type": "string",
+                "examples": [
+                  "Primary",
+                  "Secondary",
+                  "Inventory"
+                ]
+              },
+              "trait": {
+                "title": "Trait & range",
+                "type": "string"
+              },
+              "damage": {
+                "title": "Damage",
+                "type": "string"
+              },
+              "feature": {
+                "title": "Feature",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "experiences": {
+          "title": "Experiences",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Experience",
+                "type": "string"
+              },
+              "bonus": {
+                "title": "Bonus",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "cards": {
+          "title": "Domain cards",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Card",
+                "type": "string"
+              },
+              "domain": {
+                "title": "Domain",
+                "type": "string",
+                "examples": [
+                  "Arcana",
+                  "Blade",
+                  "Bone",
+                  "Codex",
+                  "Grace",
+                  "Midnight",
+                  "Sage",
+                  "Splendor",
+                  "Valor"
+                ]
+              },
+              "level": {
+                "title": "Level",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "where": {
+                "title": "Where",
+                "type": "string",
+                "examples": [
+                  "Loadout",
+                  "Vault"
+                ]
+              },
+              "effect": {
+                "title": "Effect",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "journal": {
+      "type": "array",
+      "description": "Game notes, oldest first.",
+      "items": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "t": {
+            "type": "number",
+            "description": "When it was written, in ms since 1970."
+          },
+          "text": {
+            "type": "string"
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "portrait": {
+      "type": "string",
+      "description": "The portrait as a data: URL of a PNG, JPEG or WebP image."
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "description": "The highlight color chosen in Style, if any."
+    },
+    "theme": {
+      "enum": [
+        "default",
+        "frontier",
+        "fantasy",
+        "neon",
+        "monitor",
+        "castle",
+        "dusk",
+        "plain"
+      ],
+      "description": "The theme chosen in Style, if any; otherwise the game's own."
+    },
+    "mode": {
+      "enum": [
+        "light",
+        "dark"
+      ],
+      "description": "Light or dark chosen in Style, if any; otherwise the device's."
+    }
+  },
+  "additionalProperties": false
+}

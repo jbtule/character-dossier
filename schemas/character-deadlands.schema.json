@@ -1,0 +1,808 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/character-deadlands.schema.json",
+  "title": "Character Dossier character file",
+  "description": "A Deadlands: The Weird West character file, as Export writes it and Import reads it (format 2, sheet version 1). Import also upgrades older files: format 1, and earlier sheet versions through the spec's updates.",
+  "x-format": 2,
+  "x-sheet-version": 1,
+  "type": "object",
+  "required": [
+    "format",
+    "system"
+  ],
+  "properties": {
+    "format": {
+      "const": 2,
+      "description": "The file layout's version."
+    },
+    "system": {
+      "const": "deadlands",
+      "description": "The game: Deadlands: The Weird West."
+    },
+    "systemVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The game sheet's version the character was saved with (currently 1)."
+    },
+    "fields": {
+      "type": "object",
+      "description": "The game's own fields, by id. Unknown ones are kept as plain values.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "concept": {
+          "title": "Concept",
+          "type": "string"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "string"
+        },
+        "ancestry": {
+          "title": "Ancestry",
+          "type": "string"
+        },
+        "player": {
+          "title": "Player",
+          "type": "string"
+        },
+        "money": {
+          "title": "Money ($)",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "pace": {
+          "title": "Pace",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "parryBonus": {
+          "title": "Parry bonus",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "toughBonus": {
+          "title": "Toughness bonus",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "powerPoints": {
+          "title": "Power Points",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "arcane": {
+          "title": "Arcane background",
+          "type": "string"
+        },
+        "background": {
+          "title": "Background",
+          "type": "string"
+        },
+        "notes": {
+          "title": "Character notes",
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "characteristics": {
+      "type": "object",
+      "description": "Characteristic values by id (unset: null).",
+      "properties": {
+        "agility": {
+          "title": "Agility",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            4,
+            6,
+            8,
+            10,
+            12,
+            13,
+            14,
+            null
+          ],
+          "description": "4 = d4, 6 = d6, 8 = d8, 10 = d10, 12 = d12, 13 = d12+1, 14 = d12+2"
+        },
+        "smarts": {
+          "title": "Smarts",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            4,
+            6,
+            8,
+            10,
+            12,
+            13,
+            14,
+            null
+          ],
+          "description": "4 = d4, 6 = d6, 8 = d8, 10 = d10, 12 = d12, 13 = d12+1, 14 = d12+2"
+        },
+        "spirit": {
+          "title": "Spirit",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            4,
+            6,
+            8,
+            10,
+            12,
+            13,
+            14,
+            null
+          ],
+          "description": "4 = d4, 6 = d6, 8 = d8, 10 = d10, 12 = d12, 13 = d12+1, 14 = d12+2"
+        },
+        "strength": {
+          "title": "Strength",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            4,
+            6,
+            8,
+            10,
+            12,
+            13,
+            14,
+            null
+          ],
+          "description": "4 = d4, 6 = d6, 8 = d8, 10 = d10, 12 = d12, 13 = d12+1, 14 = d12+2"
+        },
+        "vigor": {
+          "title": "Vigor",
+          "type": [
+            "number",
+            "null"
+          ],
+          "enum": [
+            4,
+            6,
+            8,
+            10,
+            12,
+            13,
+            14,
+            null
+          ],
+          "description": "4 = d4, 6 = d6, 8 = d8, 10 = d10, 12 = d12, 13 = d12+1, 14 = d12+2"
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "skills": {
+      "type": "object",
+      "description": "Skill ranks by id, from 1; a skill at 0 is left out.",
+      "properties": {
+        "athletics": {
+          "title": "Athletics",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "boating": {
+          "title": "Boating",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "driving": {
+          "title": "Driving",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "fighting": {
+          "title": "Fighting",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "riding": {
+          "title": "Riding",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "shooting": {
+          "title": "Shooting",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "stealth": {
+          "title": "Stealth",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "thievery": {
+          "title": "Thievery",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "academics": {
+          "title": "Academics",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "battle": {
+          "title": "Battle",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "commonKnowledge": {
+          "title": "Common Knowledge",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "gambling": {
+          "title": "Gambling",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "healing": {
+          "title": "Healing",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "language": {
+          "title": "Language",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "notice": {
+          "title": "Notice",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "occult": {
+          "title": "Occult",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "repair": {
+          "title": "Repair",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "research": {
+          "title": "Research",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "science": {
+          "title": "Science",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "spellcasting": {
+          "title": "Spellcasting",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "survival": {
+          "title": "Survival",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "taunt": {
+          "title": "Taunt",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "weirdScience": {
+          "title": "Weird Science",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "faith": {
+          "title": "Faith",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "focus": {
+          "title": "Focus",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "intimidation": {
+          "title": "Intimidation",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "performance": {
+          "title": "Performance",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "persuasion": {
+          "title": "Persuasion",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "careerSkills": {
+      "type": "array",
+      "description": "Skills marked by the sheet's career (or chipped) tick.",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "trackers": {
+      "type": "object",
+      "description": "Tracker counts by id, from 0.",
+      "properties": {
+        "wounds": {
+          "title": "Wounds",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "fatigue": {
+          "title": "Fatigue",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "bennies": {
+          "title": "Bennies",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "power": {
+          "title": "Power Points",
+          "type": "integer",
+          "minimum": 0,
+          "description": "Up to undefined."
+        }
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "description": "The conditions that are on; ones that are off are left out.",
+      "properties": {
+        "shaken": {
+          "title": "Shaken",
+          "const": true
+        },
+        "distracted": {
+          "title": "Distracted",
+          "const": true
+        },
+        "vulnerable": {
+          "title": "Vulnerable",
+          "const": true
+        },
+        "stunned": {
+          "title": "Stunned",
+          "const": true
+        },
+        "conviction": {
+          "title": "Conviction",
+          "const": true
+        }
+      },
+      "additionalProperties": {
+        "const": true
+      }
+    },
+    "lists": {
+      "type": "object",
+      "description": "List items by list id.",
+      "properties": {
+        "advances": {
+          "title": "Advances",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "title": "Advance",
+                "type": "string",
+                "examples": [
+                  "New Edge",
+                  "Raise an attribute",
+                  "Raise two skills",
+                  "Raise one skill",
+                  "Remove a Hindrance"
+                ]
+              },
+              "detail": {
+                "title": "Detail",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "weapons": {
+          "title": "Weapons",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Weapon",
+                "type": "string"
+              },
+              "skill": {
+                "title": "Skill",
+                "type": "string",
+                "description": "A skill id.",
+                "enum": [
+                  "",
+                  "athletics",
+                  "boating",
+                  "driving",
+                  "fighting",
+                  "riding",
+                  "shooting",
+                  "stealth",
+                  "thievery",
+                  "academics",
+                  "battle",
+                  "commonKnowledge",
+                  "gambling",
+                  "healing",
+                  "language",
+                  "notice",
+                  "occult",
+                  "repair",
+                  "research",
+                  "science",
+                  "spellcasting",
+                  "survival",
+                  "taunt",
+                  "weirdScience",
+                  "faith",
+                  "focus",
+                  "intimidation",
+                  "performance",
+                  "persuasion"
+                ]
+              },
+              "damage": {
+                "title": "Damage",
+                "type": "string",
+                "examples": [
+                  "Str+d4",
+                  "Str+d6",
+                  "Str+d8",
+                  "2d4",
+                  "2d6",
+                  "2d8",
+                  "2d10"
+                ]
+              },
+              "range": {
+                "title": "Range",
+                "type": "string",
+                "examples": [
+                  "Melee",
+                  "5/10/20",
+                  "10/20/40",
+                  "12/24/48",
+                  "15/30/60",
+                  "24/48/96"
+                ]
+              },
+              "ap": {
+                "title": "AP",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "rof": {
+                "title": "RoF",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "shots": {
+                "title": "Shots",
+                "type": "string"
+              },
+              "loaded": {
+                "title": "Loaded",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Counts down from the item's shots; unset means full."
+              },
+              "notes": {
+                "title": "Notes",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "edges": {
+          "title": "Edges",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Edge",
+                "type": "string"
+              },
+              "effect": {
+                "title": "Effect",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "hindrances": {
+          "title": "Hindrances",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Hindrance",
+                "type": "string"
+              },
+              "severity": {
+                "title": "Major/Minor",
+                "type": "string",
+                "examples": [
+                  "Major",
+                  "Minor"
+                ]
+              },
+              "effect": {
+                "title": "Effect",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "powers": {
+          "title": "Powers",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Power",
+                "type": "string"
+              },
+              "pp": {
+                "title": "PP",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "range": {
+                "title": "Range",
+                "type": "string"
+              },
+              "duration": {
+                "title": "Duration",
+                "type": "string"
+              },
+              "effect": {
+                "title": "Effect",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "gear": {
+          "title": "Gear",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Item",
+                "type": "string"
+              },
+              "weight": {
+                "title": "Wt.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "armor": {
+                "title": "Armor",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "worn": {
+                "title": "Worn",
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "journal": {
+      "type": "array",
+      "description": "Game notes, oldest first.",
+      "items": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "t": {
+            "type": "number",
+            "description": "When it was written, in ms since 1970."
+          },
+          "text": {
+            "type": "string"
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "portrait": {
+      "type": "string",
+      "description": "The portrait as a data: URL of a PNG, JPEG or WebP image."
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "description": "The highlight color chosen in Style, if any."
+    },
+    "theme": {
+      "enum": [
+        "default",
+        "frontier",
+        "fantasy",
+        "neon",
+        "monitor",
+        "castle",
+        "dusk",
+        "plain"
+      ],
+      "description": "The theme chosen in Style, if any; otherwise the game's own."
+    },
+    "mode": {
+      "enum": [
+        "light",
+        "dark"
+      ],
+      "description": "Light or dark chosen in Style, if any; otherwise the device's."
+    }
+  },
+  "additionalProperties": false
+}

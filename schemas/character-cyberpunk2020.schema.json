@@ -1,0 +1,1259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/character-cyberpunk2020.schema.json",
+  "title": "Character Dossier character file",
+  "description": "A Cyberpunk 2020 character file, as Export writes it and Import reads it (format 2, sheet version 1). Import also upgrades older files: format 1, and earlier sheet versions through the spec's updates.",
+  "x-format": 2,
+  "x-sheet-version": 1,
+  "type": "object",
+  "required": [
+    "format",
+    "system"
+  ],
+  "properties": {
+    "format": {
+      "const": 2,
+      "description": "The file layout's version."
+    },
+    "system": {
+      "const": "cyberpunk2020",
+      "description": "The game: Cyberpunk 2020."
+    },
+    "systemVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The game sheet's version the character was saved with (currently 1)."
+    },
+    "fields": {
+      "type": "object",
+      "description": "The game's own fields, by id. Unknown ones are kept as plain values.",
+      "properties": {
+        "name": {
+          "title": "Handle",
+          "type": "string"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string",
+          "examples": [
+            "Solo",
+            "Rocker",
+            "Netrunner",
+            "Media",
+            "Nomad",
+            "Fixer",
+            "Cop",
+            "Corp",
+            "Techie",
+            "Medtechie"
+          ]
+        },
+        "cp": {
+          "title": "Character Points",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "rep": {
+          "title": "Rep",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ip": {
+          "title": "IP",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cash": {
+          "title": "Eurobucks",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "style": {
+          "title": "Style",
+          "type": "string"
+        },
+        "family": {
+          "title": "Family background",
+          "type": "string"
+        },
+        "motivations": {
+          "title": "Motivations",
+          "type": "string"
+        },
+        "notes": {
+          "title": "Character notes",
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "characteristics": {
+      "type": "object",
+      "description": "Characteristic values by id (unset: null).",
+      "properties": {
+        "int": {
+          "title": "Intelligence",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ref": {
+          "title": "Reflexes",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "tech": {
+          "title": "Technical Ability",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cool": {
+          "title": "Cool",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "attr": {
+          "title": "Attractiveness",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "luck": {
+          "title": "Luck",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ma": {
+          "title": "Movement Allowance",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "body": {
+          "title": "Body Type",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "emp": {
+          "title": "Empathy",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "skills": {
+      "type": "object",
+      "description": "Skill ranks by id, from 1; a skill at 0 is left out.",
+      "properties": {
+        "authority": {
+          "title": "Authority",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "charismaticLeadership": {
+          "title": "Charismatic Leadership",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "combatSense": {
+          "title": "Combat Sense",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "credibility": {
+          "title": "Credibility",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "family": {
+          "title": "Family",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "interface": {
+          "title": "Interface",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "juryRig": {
+          "title": "Jury Rig",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "medicalTech": {
+          "title": "Medical Tech",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "resources": {
+          "title": "Resources",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "streetdeal": {
+          "title": "Streetdeal",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "personalGrooming": {
+          "title": "Personal Grooming",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "wardrobeStyle": {
+          "title": "Wardrobe & Style",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "endurance": {
+          "title": "Endurance",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "strengthFeat": {
+          "title": "Strength Feat",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "swimming": {
+          "title": "Swimming",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "interrogation": {
+          "title": "Interrogation",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "intimidate": {
+          "title": "Intimidate",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "oratory": {
+          "title": "Oratory",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "resistTortureDrugs": {
+          "title": "Resist Torture/Drugs",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "streetwise": {
+          "title": "Streetwise",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "humanPerception": {
+          "title": "Human Perception",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "interview": {
+          "title": "Interview",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "leadership": {
+          "title": "Leadership",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "seduction": {
+          "title": "Seduction",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "social": {
+          "title": "Social",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "persuasionFastTalk": {
+          "title": "Persuasion & Fast Talk",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "perform": {
+          "title": "Perform",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "accounting": {
+          "title": "Accounting",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "anthropology": {
+          "title": "Anthropology",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "awarenessNotice": {
+          "title": "Awareness/Notice",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "biology": {
+          "title": "Biology",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "botany": {
+          "title": "Botany",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "chemistry": {
+          "title": "Chemistry",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "composition": {
+          "title": "Composition",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "diagnoseIllness": {
+          "title": "Diagnose Illness",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "educationGenKnow": {
+          "title": "Education & Gen. Know",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "expert": {
+          "title": "Expert",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "gamble": {
+          "title": "Gamble",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "geology": {
+          "title": "Geology",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "hideEvade": {
+          "title": "Hide/Evade",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "history": {
+          "title": "History",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "language1": {
+          "title": "Language 1",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "language2": {
+          "title": "Language 2",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "language3": {
+          "title": "Language 3",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "librarySearch": {
+          "title": "Library Search",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "mathematics": {
+          "title": "Mathematics",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "physics": {
+          "title": "Physics",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "programming": {
+          "title": "Programming",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "shadowTrack": {
+          "title": "Shadow/Track",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "stockMarket": {
+          "title": "Stock Market",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "systemKnowledge": {
+          "title": "System Knowledge",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "teaching": {
+          "title": "Teaching",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "wildernessSurvival": {
+          "title": "Wilderness Survival",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "zoology": {
+          "title": "Zoology",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "archery": {
+          "title": "Archery",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "athletics": {
+          "title": "Athletics",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "brawling": {
+          "title": "Brawling",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "dance": {
+          "title": "Dance",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "dodgeEscape": {
+          "title": "Dodge & Escape",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "driving": {
+          "title": "Driving",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "fencing": {
+          "title": "Fencing",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "handgun": {
+          "title": "Handgun",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "heavyWeapons": {
+          "title": "Heavy Weapons",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "martialArt1": {
+          "title": "Martial Art 1",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "martialArt2": {
+          "title": "Martial Art 2",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "martialArt3": {
+          "title": "Martial Art 3",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "melee": {
+          "title": "Melee",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "motorcycle": {
+          "title": "Motorcycle",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "operateHvyMachinery": {
+          "title": "Operate Hvy. Machinery",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pilotGyro": {
+          "title": "Pilot (Gyro)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pilotFixedWing": {
+          "title": "Pilot (Fixed Wing)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pilotDirigible": {
+          "title": "Pilot (Dirigible)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pilotVectThrustVehicle": {
+          "title": "Pilot (Vect. Thrust Vehicle)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "rifle": {
+          "title": "Rifle",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "stealth": {
+          "title": "Stealth",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "submachinegun": {
+          "title": "Submachinegun",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "aeroTech": {
+          "title": "Aero Tech",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "avTech": {
+          "title": "AV Tech",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "basicTech": {
+          "title": "Basic Tech",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "cryotankOperation": {
+          "title": "Cryotank Operation",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "cyberdeckDesign": {
+          "title": "Cyberdeck Design",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "cybertech": {
+          "title": "CyberTech",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "demolitions": {
+          "title": "Demolitions",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "disguise": {
+          "title": "Disguise",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "electronics": {
+          "title": "Electronics",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "electSecurity": {
+          "title": "Elect. Security",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "firstAid": {
+          "title": "First Aid",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "forgery": {
+          "title": "Forgery",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "gyroTech": {
+          "title": "Gyro Tech",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "paintOrDraw": {
+          "title": "Paint or Draw",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "photoFilm": {
+          "title": "Photo & Film",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pharmaceuticals": {
+          "title": "Pharmaceuticals",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pickLock": {
+          "title": "Pick Lock",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pickPocket": {
+          "title": "Pick Pocket",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "playInstrument": {
+          "title": "Play Instrument",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "weaponsmith": {
+          "title": "Weaponsmith",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        }
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "careerSkills": {
+      "type": "array",
+      "description": "Skills marked by the sheet's career (or chipped) tick.",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "trackers": {
+      "type": "object",
+      "description": "Tracker counts by id, from 0.",
+      "properties": {
+        "damage": {
+          "title": "Damage",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "luckLeft": {
+          "title": "LUCK left",
+          "type": "integer",
+          "minimum": 0,
+          "description": "Up to luck."
+        }
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "description": "The conditions that are on; ones that are off are left out.",
+      "properties": {
+        "stunned": {
+          "title": "Stunned",
+          "const": true
+        },
+        "stabilized": {
+          "title": "Stabilized",
+          "const": true
+        }
+      },
+      "additionalProperties": {
+        "const": true
+      }
+    },
+    "lists": {
+      "type": "object",
+      "description": "List items by list id.",
+      "properties": {
+        "weapons": {
+          "title": "Weapons",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Weapon",
+                "type": "string"
+              },
+              "skill": {
+                "title": "Skill",
+                "type": "string",
+                "description": "A skill id.",
+                "enum": [
+                  "",
+                  "authority",
+                  "charismaticLeadership",
+                  "combatSense",
+                  "credibility",
+                  "family",
+                  "interface",
+                  "juryRig",
+                  "medicalTech",
+                  "resources",
+                  "streetdeal",
+                  "personalGrooming",
+                  "wardrobeStyle",
+                  "endurance",
+                  "strengthFeat",
+                  "swimming",
+                  "interrogation",
+                  "intimidate",
+                  "oratory",
+                  "resistTortureDrugs",
+                  "streetwise",
+                  "humanPerception",
+                  "interview",
+                  "leadership",
+                  "seduction",
+                  "social",
+                  "persuasionFastTalk",
+                  "perform",
+                  "accounting",
+                  "anthropology",
+                  "awarenessNotice",
+                  "biology",
+                  "botany",
+                  "chemistry",
+                  "composition",
+                  "diagnoseIllness",
+                  "educationGenKnow",
+                  "expert",
+                  "gamble",
+                  "geology",
+                  "hideEvade",
+                  "history",
+                  "language1",
+                  "language2",
+                  "language3",
+                  "librarySearch",
+                  "mathematics",
+                  "physics",
+                  "programming",
+                  "shadowTrack",
+                  "stockMarket",
+                  "systemKnowledge",
+                  "teaching",
+                  "wildernessSurvival",
+                  "zoology",
+                  "archery",
+                  "athletics",
+                  "brawling",
+                  "dance",
+                  "dodgeEscape",
+                  "driving",
+                  "fencing",
+                  "handgun",
+                  "heavyWeapons",
+                  "martialArt1",
+                  "martialArt2",
+                  "martialArt3",
+                  "melee",
+                  "motorcycle",
+                  "operateHvyMachinery",
+                  "pilotGyro",
+                  "pilotFixedWing",
+                  "pilotDirigible",
+                  "pilotVectThrustVehicle",
+                  "rifle",
+                  "stealth",
+                  "submachinegun",
+                  "aeroTech",
+                  "avTech",
+                  "basicTech",
+                  "cryotankOperation",
+                  "cyberdeckDesign",
+                  "cybertech",
+                  "demolitions",
+                  "disguise",
+                  "electronics",
+                  "electSecurity",
+                  "firstAid",
+                  "forgery",
+                  "gyroTech",
+                  "paintOrDraw",
+                  "photoFilm",
+                  "pharmaceuticals",
+                  "pickLock",
+                  "pickPocket",
+                  "playInstrument",
+                  "weaponsmith"
+                ]
+              },
+              "type": {
+                "title": "Type",
+                "type": "string",
+                "examples": [
+                  "P",
+                  "SMG",
+                  "RIF",
+                  "SHT",
+                  "HVY",
+                  "MEL",
+                  "EX"
+                ]
+              },
+              "wa": {
+                "title": "WA",
+                "type": "string"
+              },
+              "damage": {
+                "title": "Dam.",
+                "type": "string"
+              },
+              "rof": {
+                "title": "ROF",
+                "type": "string"
+              },
+              "shots": {
+                "title": "#Shots",
+                "type": "string"
+              },
+              "loaded": {
+                "title": "Loaded",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Counts down from the item's shots; unset means full."
+              },
+              "conc": {
+                "title": "Conc.",
+                "type": "string",
+                "examples": [
+                  "P",
+                  "J",
+                  "L",
+                  "N"
+                ]
+              },
+              "avail": {
+                "title": "Avail.",
+                "type": "string",
+                "examples": [
+                  "E",
+                  "C",
+                  "P",
+                  "R"
+                ]
+              },
+              "rel": {
+                "title": "Rel.",
+                "type": "string",
+                "examples": [
+                  "VR",
+                  "ST",
+                  "UR"
+                ]
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "armor": {
+          "title": "Armor",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Armor",
+                "type": "string"
+              },
+              "location": {
+                "title": "Covers",
+                "type": "string",
+                "examples": [
+                  "Head",
+                  "Torso",
+                  "Arms",
+                  "Legs",
+                  "Torso & arms",
+                  "Whole body"
+                ]
+              },
+              "sp": {
+                "title": "SP",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "ev": {
+                "title": "EV",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "left": {
+                "title": "SP left",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Counts down from the item's sp; unset means full."
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "cyber": {
+          "title": "Cybernetics",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Type",
+                "type": "string"
+              },
+              "hl": {
+                "title": "HL",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cost": {
+                "title": "Cost",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "gear": {
+          "title": "Gear",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "title": "Type",
+                "type": "string"
+              },
+              "cost": {
+                "title": "Cost",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "wt": {
+                "title": "Wt",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "named": {
+          "title": "Named skills",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "skill": {
+                "title": "Skill",
+                "type": "string",
+                "examples": [
+                  "Expert",
+                  "Language 1",
+                  "Language 2",
+                  "Language 3",
+                  "Martial Art 1",
+                  "Martial Art 2",
+                  "Martial Art 3"
+                ]
+              },
+              "name": {
+                "title": "For",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "events": {
+          "title": "Life Events",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "year": {
+                "title": "Year",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "event": {
+                "title": "Event",
+                "type": "string"
+              }
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "journal": {
+      "type": "array",
+      "description": "Game notes, oldest first.",
+      "items": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "t": {
+            "type": "number",
+            "description": "When it was written, in ms since 1970."
+          },
+          "text": {
+            "type": "string"
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "portrait": {
+      "type": "string",
+      "description": "The portrait as a data: URL of a PNG, JPEG or WebP image."
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "description": "The highlight color chosen in Style, if any."
+    },
+    "theme": {
+      "enum": [
+        "default",
+        "frontier",
+        "fantasy",
+        "neon",
+        "monitor",
+        "castle",
+        "dusk",
+        "plain"
+      ],
+      "description": "The theme chosen in Style, if any; otherwise the game's own."
+    },
+    "mode": {
+      "enum": [
+        "light",
+        "dark"
+      ],
+      "description": "Light or dark chosen in Style, if any; otherwise the device's."
+    }
+  },
+  "additionalProperties": false
+}
