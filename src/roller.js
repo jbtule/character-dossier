@@ -133,7 +133,9 @@ const labelAttrs = (r) => `type="text" maxlength="60" data-roll-time="${r.time}"
 /** The spec's warnings this roll matches (a critical failure, a malfunction), shown with it. */
 function warningsHtml(spec, r) {
   const ws = rollWarnings(spec, r);
-  return ws.length ? `<ul class="roll-warn" role="alert">${ws.map((w) => `<li><span aria-hidden="true">⚠</span> ${esc(w)}</li>`).join("")}</ul>` : "";
+  const icon = (text) => (spec.rollWarnings ?? []).find((w) => w.text === text)?.icon ?? "⚠";
+  // A note with its own icon (with Hope) reads in the highlight color; red stays for warnings.
+  return ws.length ? `<ul class="roll-warn" role="alert">${ws.map((w) => `<li${icon(w) === "⚠" ? "" : ' class="note"'}>${icon(w) ? `<span aria-hidden="true">${esc(icon(w))}</span> ` : ""}${esc(w)}</li>`).join("")}</ul>` : "";
 }
 
 /** A character's recent rolls, newest first. */

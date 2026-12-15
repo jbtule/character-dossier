@@ -201,3 +201,28 @@ test("three-action fantasy: Tavern Scribe's fillable sheet, ranks from ticks and
   assert.deepEqual(c.lists.feats.map((x) => [x.name, x.level]), [["Reach Spell", 1]]);
   assert.deepEqual(leftover, []);
 });
+
+test("daggerheart: Demiplane's editable sheet, ticks counted and weapons by slot", () => {
+  const dh = spec("daggerheart");
+  const f = {
+    name: "Vesper", heritage: "Elf", class: "Rogue", level: "2", evasion: "12", armor: "3", majorDamage: "7", severeDamage: "13",
+    agility: "1", strength: "-1", agility_marked: "Yes", "hope.0": "Yes", "hope.1": "Yes", "hope.2": "Off", "hp.0": "Yes",
+    "stress.0": "Yes", "stress.1": "Yes", "armor_slot.0.0": "Yes", "proficiency.0": "Yes", "gold_handful.0": "Yes", "gold_handful.1": "Yes",
+    primary_weapon_name: "Dagger", primary_weapon_damage: "1d8+1 phy", secondary_weapon_name: "Small Dagger",
+    inventory_weapon_name: "", "inventory_weapon_damage.0": "-", "experience_name.0": "Stealthy", "experience_bonus.0": "2",
+    armor_name: "Gambeson", armor_thresholds: "5 / 11", "classfeature.0": "Cloaked", "classfeature.1": "Sneak Attack",
+    active_hand_1: "Yes",
+  };
+  assert.ok(pdfImportScore(dh, f) > 0);
+  const { character: c, leftover } = importFromPdf(dh, f);
+  assert.deepEqual([c.fields.name, c.fields.level, c.fields.evasion, c.fields.majorDamage], ["Vesper", 2, 12, 7]);
+  assert.deepEqual([c.characteristics.agility, c.characteristics.strength], [1, -1]);
+  assert.equal(c.fields.markedTraits, "Agility");
+  assert.deepEqual([c.trackers.hope, c.trackers.hp, c.trackers.stress, c.trackers.armorSlots, c.trackers.handfuls], [2, 1, 2, 1, 2]);
+  assert.equal(c.fields.proficiency, 1);
+  assert.deepEqual(c.lists.weapons.map((w) => [w.name, w.slot, w.damage]), [["Dagger", "Primary", "1d8+1 phy"], ["Small Dagger", "Secondary", ""]]);
+  assert.deepEqual(c.lists.experiences, [{ name: "Stealthy", bonus: 2 }]);
+  assert.equal(c.fields.classFeatures, "Cloaked\n\nSneak Attack");
+  assert.equal(c.fields.armorName, "Gambeson");
+  assert.deepEqual(leftover, []);
+});
