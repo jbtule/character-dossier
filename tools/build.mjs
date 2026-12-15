@@ -52,11 +52,17 @@ const bundle = await build({
 const bundleBytes = Object.values(bundle.metafile.outputs)[0].bytes;
 fs.rmSync(path.join(assetDir, "dice3d", "sound.js")); // only the bundle uses it; app.js imports solids.js itself
 
-// Filtrex (single self-contained ES module)
+// Filtrex (single self-contained ES module, MIT). Its built file carries no notice, so it gets one.
 fs.mkdirSync(path.join(assetDir, "vendor"));
-fs.copyFileSync(path.join(root, "node_modules/filtrex/dist/esm/filtrex.mjs"), path.join(assetDir, "vendor/filtrex.mjs"));
+fs.writeFileSync(path.join(assetDir, "vendor/filtrex.mjs"),
+  `/*! Filtrex ${pkgVersion("filtrex")} · MIT License · ${firstCopyright("node_modules/filtrex/LICENSE")} · see ../THIRD-PARTY-NOTICES.txt */\n` +
+  fs.readFileSync(path.join(root, "node_modules/filtrex/dist/esm/filtrex.mjs"), "utf8"));
 // QR codes for ⋯ → Share app (one self-contained ES module, MIT; loaded only when the panel opens)
 fs.copyFileSync(path.join(root, "node_modules/qrcode-generator/dist/qrcode.mjs"), path.join(assetDir, "vendor/qrcode.mjs"));
+
+// Third-party notices: each bundled library's license in full (MIT asks that it travel with the
+// code), and the fonts the themes load from Google Fonts. Linked from the app's footer.
+fs.writeFileSync(path.join(assetDir, "THIRD-PARTY-NOTICES.txt"), thirdPartyNotices());
 
 // Systems: convert each spec (TOML or JSON) to JSON and write an index for the system picker
 const systems = [];
@@ -84,3 +90,67 @@ fs.writeFileSync(path.join(out, "index.html"), html);
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
 
 console.log(`Built dist/ (${assets}, ${systems.length} system${systems.length === 1 ? "" : "s"}: ${systems.map((s) => s.id).join(", ")}; 3D dice ${Math.round(bundleBytes / 1024)} KB)`);
+
+// ---------- third-party notices ----------
+
+function pkgVersion(name) {
+  return JSON.parse(fs.readFileSync(path.join(root, "node_modules", name, "package.json"), "utf8")).version;
+}
+function firstCopyright(file) {
+  return fs.readFileSync(path.join(root, file), "utf8").split("\n").find((l) => /copyright/i.test(l))?.trim() ?? "";
+}
+
+// The standard MIT text, for a package that ships only a copyright line (qrcode-generator).
+function MIT(copyright) {
+  return `MIT License
+
+${copyright}
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`;
+}
+
+function thirdPartyNotices() {
+  const libs = [
+    { name: "three.js", pkg: "three", url: "https://threejs.org", use: "the 3D dice (bundled into dice3d/scene.js)", text: fs.readFileSync(path.join(root, "node_modules/three/LICENSE"), "utf8") },
+    { name: "Filtrex", pkg: "filtrex", url: "https://github.com/m93a/filtrex", use: "spec formulas (vendor/filtrex.mjs)", text: fs.readFileSync(path.join(root, "node_modules/filtrex/LICENSE"), "utf8") },
+    { name: "QR Code Generator", pkg: "qrcode-generator", url: "https://github.com/kazuhikoarase/qrcode-generator", use: "the Share app QR code (vendor/qrcode.mjs)", text: MIT("Copyright (c) 2009 Kazuhiko Arase") },
+  ];
+  // Every family the page and the themes load (index.html and src/themes.js), by name.
+  const sources = fs.readFileSync(path.join(root, "src/index.html"), "utf8") + fs.readFileSync(path.join(root, "src/themes.js"), "utf8");
+  const families = [...new Set([...sources.matchAll(/fonts\.googleapis\.com\/css2\?[^"'\s]+/g)]
+    .flatMap((m) => [...m[0].matchAll(/family=([^:&]+)/g)].map((f) => decodeURIComponent(f[1].replace(/\+/g, " ")))))].sort();
+  const rule = "-".repeat(72);
+  return [
+    "Character Dossier: third-party notices",
+    "",
+    "Character Dossier itself is (c) James Tuley, under the PolyForm Noncommercial License 1.0.0.",
+    "It includes the software below, each under its own license, reproduced in full.",
+    "",
+    ...libs.flatMap((l) => [rule, `${l.name} ${pkgVersion(l.pkg)} (${l.url})`, `Used for ${l.use}.`, "", l.text.trim(), ""]),
+    rule,
+    "Fonts",
+    "",
+    "The themes load these font families from Google Fonts (https://fonts.google.com); they are not",
+    "bundled with the app. Each is licensed under the SIL Open Font License 1.1",
+    "(https://openfontlicense.org), as listed on its Google Fonts page.",
+    "",
+    ...families.map((f) => `- ${f}: https://fonts.google.com/specimen/${f.replace(/ /g, "+")}`),
+    "",
+  ].join("\n");
+}

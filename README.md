@@ -59,6 +59,12 @@ Specs are TOML so they can carry comments and be edited by hand. The build conve
 - **The games themselves**: rules, names and trademarks belong to their owners. Each spec carries its own disclaimer, shown in the app.
 - **Your characters**: belong to you. Nothing here claims them.
 
+### Third-party software and fonts
+
+The app includes [three.js](https://threejs.org) (the 3D dice), [Filtrex](https://github.com/m93a/filtrex) (spec formulas) and [QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator) (the Share app QR code), each under the MIT License. Its themes load fonts from [Google Fonts](https://fonts.google.com), all under the [SIL Open Font License 1.1](https://openfontlicense.org): Alegreya, Alegreya SC, Chakra Petch, Cinzel, Cinzel Decorative, Courier Prime, EB Garamond, Fraunces, IBM Plex Mono, IBM Plex Sans, Inter, Josefin Sans, Old Standard TT, Oxanium, Pirata One, Rye, Share Tech Mono, Source Serif 4 and VT323. The dice sounds are made in code, so there are no recordings to credit.
+
+Every build writes `THIRD-PARTY-NOTICES.txt` beside the app, with each library's license in full and the font list; the footer links to it.
+
 ## Working on this with Claude Code
 
 Develop against your own character in `local/` (import it in the dev server), and compare against the hand-built reference sheet in `local/`. Keep the engine free of game-specific code: anything game-specific must come from the spec. Tests use `tests/fixtures/sample-character.json`. Keep actions pinned to commit SHAs and `zizmor --persona pedantic .github/` clean. Never commit anything from `local/`.
