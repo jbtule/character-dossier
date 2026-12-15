@@ -573,8 +573,8 @@ const hasNumbers = (spec) => rollableDice(spec).some((id) => isNumeric(spec.dice
 const canRoll = () => !!state.ctx && rollableDice(state.ctx.spec).length > 0;
 const ROLL_BUTTON = `<button class="menu-trigger roll-trigger" data-roll-trigger aria-label="Roll dice" title="Roll dice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></button>`;
 // The header band's top-right buttons: dice (when the game has rollable dice) and ⋯.
-const NOTES_BUTTON = `<button class="menu-trigger notes-trigger" data-notes-trigger aria-label="Character notes" title="Character notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></button>`;
-// The header band's top-right buttons: character notes and dice (with a character open), and ⋯.
+const NOTES_BUTTON = `<button class="menu-trigger notes-trigger" data-notes-trigger aria-label="Game notes" title="Game notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></button>`;
+// The header band's top-right buttons: game notes and dice (with a character open), and ⋯.
 const headerActions = () => `<div class="header-menu">${state.ctx ? NOTES_BUTTON : ""}${canRoll() ? ROLL_BUTTON : ""}${MENU_BUTTON}</div>`;
 const rollLog = () => normalizeLog(store.getRollLog());
 
@@ -971,7 +971,7 @@ async function fairnessRoll(which, more = 0) {
   }
 }
 
-// ---------- character notes ----------
+// ---------- game notes ----------
 // A running log of short notes per character (engine/journal.js), one tap away from anywhere:
 // the notes button beside the dice in the header and the compact bar. Saving records each change
 // in the character's history, so notes can be undone like any other edit.
@@ -991,14 +991,14 @@ function renderNotes() {
 }
 
 // ---------- panels under the compact bar ----------
-// Character notes and the dice roller open as panels under the compact bar, which stays in view (the
+// Game notes and the dice roller open as panels under the compact bar, which stays in view (the
 // character's status, and the buttons). Each panel's button toggles it, shown pressed while open;
 // one panel at a time, so pressing the other's button switches straight across. Escape (unless a
 // dialog on top, like a confirmation, is open), tapping the dimmed sheet, or switching character
 // close it; focus goes back to its button. The page behind doesn't scroll.
 
 const PANELS = {
-  notes: { el: () => $("#notes-dialog"), trigger: "[data-notes-trigger]", label: "Character notes", close: "Close character notes" },
+  notes: { el: () => $("#notes-dialog"), trigger: "[data-notes-trigger]", label: "Game notes", close: "Close game notes" },
   dice: { el: () => $("#roller"), trigger: "[data-roll-trigger]", label: "Roll dice", close: "Close dice" },
 };
 const openPanel = () => Object.keys(PANELS).find((k) => PANELS[k].el().open) ?? null;

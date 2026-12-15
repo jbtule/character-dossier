@@ -133,7 +133,7 @@ export function cleanCharacter(spec, ch, isValidPortrait = () => true, isValidCo
     });
   }
   ch.lists = lists;
-  // Character notes
+  // Game notes
   ch.journal = Array.isArray(ch.journal) ? ch.journal.filter((n) => isObject(n) && typeof n.text === "string") : [];
   // Look: only valid values stay
   if (!isValidPortrait(ch.portrait)) delete ch.portrait;
