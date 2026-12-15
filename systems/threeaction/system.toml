@@ -1,4 +1,4 @@
-# Three-Action Fantasy (ORC): system spec for Character Dossier.
+# Three-Action Fantasy 2e (ORC): system spec for Character Dossier.
 # The build turns this file into the JSON the app loads. See docs/DESIGN.md for the format.
 # Spec files are CC0 (systems/LICENSE.md). The rules come from Paizo's Player Core, which is open under
 # the ORC License (see the disclaimer). The game's own name is Paizo's trademark (ORC Reserved
@@ -10,8 +10,8 @@
 # d20 + the attribute modifier + the proficiency bonus (2 × rank + level once trained).
 
 id = "threeaction"              # must match the folder name
-name = "Three-Action Fantasy (ORC)"
-forUseWith = "three-action fantasy (ORC)"  # the picker shows "For use with …"; the trademarked game name isn't used
+name = "Three-Action Fantasy 2e (ORC)"
+forUseWith = "three-action fantasy 2e (ORC)"  # the picker shows "For use with …"; the trademarked game name isn't used
 specVersion = 1
 version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)
 theme = "castle"                # sheet look: see src/themes.js
