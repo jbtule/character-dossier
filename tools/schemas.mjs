@@ -2,9 +2,7 @@
 // they always match: one character file schema per game (Export writes it, Import reads it), and
 // the Broadcast JSON event schema. Also a readable reference page. The build publishes all three
 // under /schemas/ on the site; tests validate real characters and events against them.
-import fs from "node:fs";
 import { THEMES } from "../src/themes.js";
-import { findSpecFile, loadSpecFile } from "./spec-file.mjs";
 import { SCHEMA as EVENT_SCHEMA, VERSION as EVENT_VERSION } from "../src/broadcast.js";
 
 const DRAFT = "https://json-schema.org/draft/2020-12/schema";
@@ -32,10 +30,12 @@ export function characterSchema(spec, base = "") {
     // No game name or id in the title: some games' licenses keep their name out of titles (Daggerheart).
     title: "Character Dossier character file",
     description: `A ${spec.name} character file, as Export writes it and Import reads it (format ${FORMAT}, sheet version ${Number(spec.version) || 1}). Import also upgrades older files: format 1, and earlier sheet versions through the spec's updates.`,
-    // The versions this schema describes, for the compatibility check (tests/schema-snapshot.test.js):
-    // a breaking change needs one of them to go up.
+    // The versions this schema describes, for the compatibility check on pull requests
+    // (tools/check-schemas.mjs): a breaking change needs one of them to go up. And the game's former
+    // ids, so a renamed game isn't read as a removed one.
     "x-format": FORMAT,
     "x-sheet-version": Number(spec.version) || 1,
+    ...(spec.formerIds?.length ? { "x-former-ids": spec.formerIds } : {}),
     type: "object",
     required: ["format", "system"],
     properties: {
@@ -241,18 +241,4 @@ ${specs.map(game).join("\n")}
 </body>
 </html>
 `;
-}
-
-/** Every schema the specs generate, by file name, without a site URL (the snapshot's form). */
-export function generatedSchemas(base = "") {
-  const root = new URL("..", import.meta.url).pathname;
-  const out = {};
-  for (const id of fs.readdirSync(`${root}systems`).sort()) {
-    const file = findSpecFile(`${root}systems/${id}`);
-    if (!file) continue;
-    const spec = loadSpecFile(file);
-    out[`character-${spec.id}.schema.json`] = characterSchema(spec, base);
-  }
-  out["broadcast.schema.json"] = broadcastSchema(base);
-  return out;
 }

@@ -1,8 +1,8 @@
 // Is a schema change compatible? `breakingChanges(old, next)` lists what in `next` would reject a
 // document `old` accepted, or drop an id readers rely on: a property removed or renamed, a type narrowed, a const changed, an enum value
 // dropped, a range tightened, a pattern changed, a new required key, extra keys no longer allowed.
-// Additions (a new optional property, a looser rule) aren't breaking. Used by
-// tests/schema-snapshot.test.js against the committed snapshot in schemas/.
+// Additions (a new optional property, a looser rule) aren't breaking. Used by tools/check-schemas.mjs,
+// which a pull request's check runs against the schemas main publishes.
 
 const types = (s) => (s?.type == null ? null : [].concat(s.type));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
