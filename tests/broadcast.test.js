@@ -31,7 +31,7 @@ test("every event carries the schema, version, a unique id, its sequence number,
   assert.equal(e.event, "status");
   assert.deepEqual([e.id, e.seq, e.time], ["e-1", 7, "1970-01-01T00:00:00.000Z"]);
   assert.deepEqual(e.app, { name: "Character Dossier", version: "v-test" });
-  assert.deepEqual(e.character, { id: "c-1", name: otto.fields.name, system: "deadlands", systemName: dl.name });
+  assert.deepEqual(e.character, { id: "c-1", name: otto.fields.name, system: "deadlands", systemName: dl.name, systemVersion: Number(dl.version) || 1 });
   // Without an id, each event makes its own.
   assert.notEqual(statusEvent(dl, otto).id, statusEvent(dl, otto).id);
 });

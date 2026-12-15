@@ -6,7 +6,7 @@
 //   { schema: "character-dossier.broadcast", version: 1, event: "roll" | "status",
 //     id: "<unique per event>", seq: <1, 2, 3… per character on this device>, time: "<ISO 8601>",
 //     app: { name: "Character Dossier", version: "<build>" },
-//     character: { id, name, system, systemName },
+//     character: { id, name, system, systemName, systemVersion },
 //     roll: {…} or status: {…} }
 // A roll whose modifier changes afterwards is sent again with the same roll.id and a higher
 // roll.revision: keep the latest revision of each roll, or ignore revisions above 1. Order events by
@@ -49,6 +49,8 @@ function envelope(event, spec, character, ctx = {}) {
       name: characterName(character).trim(),
       system: spec.id,
       systemName: spec.name,
+      // The game's sheet version (its spec's `version`): ids can change between versions.
+      systemVersion: Number(spec.version) || 1,
     },
   };
 }
