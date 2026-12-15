@@ -1321,7 +1321,8 @@ function showCharacters() {
   $("#chars-list").innerHTML = all.map((c) => {
     const ch = c.character;
     const pic = validPortrait(ch.portrait) ? `<img src="${esc(ch.portrait)}" alt="">` : `<span class="initial" aria-hidden="true">${esc((nameOf(ch) || "?").trim().charAt(0).toUpperCase())}</span>`;
-    return `<button class="char-item" data-switch="${esc(c.id)}" ${c.id === state.currentId ? 'aria-current="true"' : ""}>${pic}<span><b>${esc(nameOf(ch) || "Unnamed")}</b><small>${esc(systemName(ch.system))}</small></span>${c.id === state.currentId ? '<span class="tick" aria-label="open now">✓</span>' : ""}</button>`;
+    // The open character takes the focus when the list opens, so its focus ring and ✓ are the same row.
+    return `<button class="char-item" data-switch="${esc(c.id)}" ${c.id === state.currentId ? 'aria-current="true" autofocus' : ""}>${pic}<span><b>${esc(nameOf(ch) || "Unnamed")}</b><small>${esc(systemName(ch.system))}</small></span>${c.id === state.currentId ? '<span class="tick" aria-label="open now">✓</span>' : ""}</button>`;
   }).join("");
   $("#chars-dialog").showModal();
 }
