@@ -8,7 +8,7 @@ import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
 import { roll, rollableDice, dieFaces, poolDice, isNumeric, canReroll } from "./engine/dice.js";
 import { normalizeLog, record, setModifier, setLabel, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
-import { trayHtml, traitsHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
+import { trayHtml, traitsHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels, aceSoFar } from "./roller.js";
 import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
 import { notesHtml } from "./notes.js";
 import { solid } from "./dice3d/solids.js";
@@ -766,11 +766,25 @@ async function show3d(spec, result) {
     return;
   }
   await t.roll(dice, { motion: !reducedMotion(), sound: soundOn() });
-  // Aces: a pause on the top face, then those dice are thrown again, as at the table.
+  // Aces: a pause on the top face, then those dice are thrown again, as at the table. Under each
+  // die still being thrown, its throws so far show as they land ("Ace 6 +", then "Ace 6 + 6 +"),
+  // so it's clear what's being added; the total stays hidden until the dice stop.
   const most = Math.max(0, ...result.dice.map((d) => d.aces?.length ?? 0));
+  const soFar = (landed) => {
+    const items = document.querySelectorAll("#roll-result .rolled-dice li");
+    result.dice.forEach((d, i) => {
+      const el = (d.aces?.length ?? 0) > landed && items[i]?.querySelector(".ace");
+      if (!el) return;
+      // Keep the room laid out for the full line, so the die's box doesn't grow as throws land.
+      if (!el.style.minWidth) el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+      el.textContent = aceSoFar(spec, d, landed);
+      el.classList.add("live");
+    });
+  };
   for (let k = 1; k <= most; k++) {
     const again = dice3d(spec, result, k);
     if (!again.length) break;
+    soFar(k - 1);
     await new Promise((r) => setTimeout(r, reducedMotion() ? 150 : 650));
     await t.roll(again, { motion: !reducedMotion(), sound: soundOn() });
   }

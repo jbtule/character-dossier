@@ -226,3 +226,13 @@ test("a resource tracker (Bennies) fills with the highlight; harm (Wounds) stays
   assert.match(out, /data-out="tracker:bennies" class="tw"><div class="bar resource"/);
   assert.match(out, /data-out="tracker:wounds" class="tw"><div class="bar"/);
 });
+
+test("an ace's throws so far read with a trailing + (or − for a critical failure)", async () => {
+  const { aceSoFar } = await import("../src/roller.js");
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const d = { die: "d6", face: 5, aces: [5, 1] };
+  assert.equal(aceSoFar(dl, d, 0), "Ace 6 +");
+  assert.equal(aceSoFar(dl, d, 1), "Ace 6 + 6 +");
+  const cpr = loadSpecFile(fileURLToPath(new URL("../systems/cyberpunkred/system.toml", import.meta.url)));
+  assert.equal(aceSoFar(cpr, { die: "d10", face: 0, aces: [6] }, 0), "Critical failure 1 −");
+});
