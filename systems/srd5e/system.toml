@@ -172,6 +172,22 @@ fields = [
   { id = "left",   label = "Left",       type = "counter", max = "ammo", refillLabel = "Recover" },
 ]
 
+# Look up a weapon in the SRD 5.2 (dnd5eapi.co), only when asked: fills the empty columns.
+[lists.attacks.lookup]
+label = "dnd5eapi.co"
+endpoint = "https://www.dnd5eapi.co/graphql/2024"
+query = '''query ($name: String) { equipments(name: $name, equipment_category: "weapons", limit: 25) { ... on IEquipment { name } ... on Weapon { damage { damage_dice damage_type { name } } two_handed_damage { damage_dice } range { normal long } properties { name } } } }'''
+results = "equipments"
+match = "name"
+show = "{damage.damage_dice} {damage.damage_type.name} · {properties.name}"
+
+[lists.attacks.lookup.fill]
+name = "{name}"
+damage = "{damage.damage_dice}"
+type = "{damage.damage_type.name}"
+range = { parts = ["{range.normal}", "/{range.long}", " ft"], join = "" }
+props = "{properties.name}"
+
 [lists.features]
 label = "Features & traits"
 short = "Features"
@@ -208,6 +224,25 @@ fields = [
   { id = "effect",   label = "Effect", type = "longtext", optional = true, roll = true },
 ]
 
+# Look up a spell in the SRD 5.2 (dnd5eapi.co), only when asked: fills the empty columns.
+[lists.spells.lookup]
+label = "dnd5eapi.co"
+endpoint = "https://www.dnd5eapi.co/graphql/2024"
+query = '''query ($name: String) { spells(name: $name, limit: 25) { name level casting_time range duration school { name } description higher_level } }'''
+results = "spells"
+match = "name"
+show = "Level {level} · {school.name} · {casting_time} · {range}"
+
+[lists.spells.lookup.fill]
+name = "{name}"
+level = "{level}"
+time = "{casting_time}"
+range = "{range}"
+effect = ["{description}", "At higher levels. {higher_level}"]
+
+[lists.spells.lookup.map.level]
+"0" = "Cantrip"
+
 [lists.equipment]
 label = "Equipment"
 itemLabel = "Item"
@@ -218,6 +253,19 @@ fields = [
   { id = "weight",   label = "Wt. (lb)", type = "number" },
   { id = "attuned",  label = "Attuned", type = "bool", optional = true },
 ]
+
+# Look up an item in the SRD 5.2 (dnd5eapi.co), only when asked: fills the empty columns.
+[lists.equipment.lookup]
+label = "dnd5eapi.co"
+endpoint = "https://www.dnd5eapi.co/graphql/2024"
+query = '''query ($name: String) { equipments(name: $name, limit: 25) { ... on IEquipment { name weight cost { quantity unit } } } }'''
+results = "equipments"
+match = "name"
+show = "{weight} lb · {cost.quantity} {cost.unit}"
+
+[lists.equipment.lookup.fill]
+name = "{name}"
+weight = "{weight}"
 
 [lists.equipment.itemFormulas]
 totalWeight = "(if qty > 0 then qty else 1) * weight"

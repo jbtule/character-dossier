@@ -13,6 +13,7 @@ import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
 import { notesHtml } from "./notes.js";
 import { solid } from "./dice3d/solids.js";
 import { webhookUrl, statusMessage, statusKey, rollMessage, Webhook, failureText } from "./discord.js";
+import { request as lookupRequest, results as lookupResults, showLine as lookupShow, fillFor as lookupFill, applyFill as lookupApply } from "./engine/lookup.js";
 import { endpointUrl, rollEvent, statusEvent, statusKey as eventKey, JsonEndpoint, EndpointError, failureText as endpointFailure } from "./broadcast.js";
 
 const $ = (s) => document.querySelector(s);
@@ -516,6 +517,7 @@ function onClick(e) {
   const b = e.target.closest("button");
   if (!b || !state.ctx) return;
   if ("portraitView" in b.dataset) return showPortrait();
+  if ("lookup" in b.dataset) return openLookup(b.dataset.lookup, +b.dataset.i);
   const ch = state.ctx.character;
   const d = b.dataset;
   if ("ctr" in d) {
@@ -1573,6 +1575,99 @@ function appZoom() {
   for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 }
 
+// ---------- look up ----------
+// A row's Look up button (a list whose spec declares `lookup`: Fifth Edition's spells, weapons and
+// equipment from dnd5eapi.co). Searches only when asked, sending only the typed text; picking a
+// match fills the row's empty columns and its name. See src/engine/lookup.js.
+
+const looking = { list: null, i: -1, timer: 0, abort: null, matches: [] };
+const LOOKUP_WAIT = 300; // ms after the last keystroke
+const LOOKUP_TIMEOUT = 8000;
+
+function openLookup(listId, i) {
+  const def = state.ctx?.spec.lists?.[listId];
+  const item = state.ctx?.character.lists?.[listId]?.[i];
+  if (!def?.lookup || !item) return;
+  Object.assign(looking, { list: listId, i, matches: [] });
+  const what = (def.itemLabel ?? "item").toLowerCase();
+  $("#lookup-title").textContent = `Look up ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}`;
+  $("#lookup-where").textContent = `Searches ${def.lookup.label} for the name you type; only that text is sent. Picking a match fills this row's empty columns.`;
+  $("#lookup-q").value = String(item[def.lookup.match] ?? "");
+  $("#lookup-results").innerHTML = "";
+  lookupMsg("");
+  $("#lookup-dialog").showModal();
+  $("#lookup-q").focus();
+  if ($("#lookup-q").value.trim().length >= 2) searchLookup();
+}
+
+const lookupMsg = (text) => { $("#lookup-msg").textContent = text; };
+
+/** Search after a pause in typing; a newer search cancels the one still running. */
+function queueLookup() {
+  clearTimeout(looking.timer);
+  looking.timer = setTimeout(searchLookup, LOOKUP_WAIT);
+}
+
+async function searchLookup() {
+  clearTimeout(looking.timer);
+  const def = state.ctx?.spec.lists?.[looking.list];
+  if (!def?.lookup) return;
+  const text = $("#lookup-q").value.trim();
+  looking.abort?.abort();
+  if (text.length < 2) {
+    $("#lookup-results").innerHTML = "";
+    lookupMsg(text ? "Type at least two letters." : "");
+    return;
+  }
+  const ctl = new AbortController();
+  looking.abort = ctl;
+  const timeout = setTimeout(() => ctl.abort(), LOOKUP_TIMEOUT);
+  lookupMsg("Searching…");
+  try {
+    const { url, init } = lookupRequest(def.lookup, text);
+    const res = await fetch(url, { ...init, signal: ctl.signal });
+    if (!res.ok) throw new Error(`answered ${res.status}`);
+    const found = lookupResults(def.lookup, await res.json(), text);
+    if (ctl !== looking.abort) return; // a newer search took over
+    looking.matches = found;
+    const what = (def.itemLabel ?? "item").toLowerCase();
+    lookupMsg(found.length ? "" : `No ${what} named like “${text}”. You can type it in yourself.`);
+    $("#lookup-results").innerHTML = found.map((m, k) =>
+      `<li><button type="button" data-pick="${k}"><b>${esc(String(m.name))}</b>${lookupShow(def.lookup, m) ? `<small>${esc(lookupShow(def.lookup, m))}</small>` : ""}</button></li>`).join("");
+  } catch (err) {
+    if (ctl !== looking.abort) return;
+    $("#lookup-results").innerHTML = "";
+    lookupMsg(`Couldn't reach ${def.lookup.label}. You can type it in yourself.`);
+    console.warn("Look up:", err);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/** Fill the row from a picked match: its name always, every other column only if empty. */
+function pickLookup(k) {
+  const def = state.ctx?.spec.lists?.[looking.list];
+  const items = state.ctx?.character.lists?.[looking.list];
+  const match = looking.matches[k];
+  if (!def?.lookup || !items?.[looking.i] || !match) return;
+  items[looking.i] = lookupApply(def.lookup, items[looking.i], lookupFill(def.lookup, def, match));
+  $("#lookup-dialog").close();
+  save();
+  render();
+}
+
+function wireLookup() {
+  $("#lookup-q").addEventListener("input", queueLookup);
+  $("#lookup-q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); searchLookup(); } });
+  $("#lookup-results").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pick]");
+    if (b) pickLookup(+b.dataset.pick);
+  });
+  $("#lookup-close").addEventListener("click", () => $("#lookup-dialog").close());
+  $("#lookup-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  $("#lookup-dialog").addEventListener("close", () => { looking.abort?.abort(); clearTimeout(looking.timer); });
+}
+
 // ---------- Broadcast ----------
 // ⋯ → Broadcast…: a URL per character (kept on this device, never exported), of one of two kinds
 // (`kind`): a Discord webhook (the default), or a JSON endpoint the player runs.
@@ -1847,6 +1942,7 @@ function wireDiscord() {
 
 function wire() {
   wireDiscord();
+  wireLookup();
   appZoom();
   document.addEventListener("input", onInput);
   document.addEventListener("click", onClick);

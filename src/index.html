@@ -152,6 +152,15 @@
   <div class="dlg-actions"><button class="btn primary" id="style-close">Done</button></div>
 </dialog>
 
+<dialog id="lookup-dialog" aria-labelledby="lookup-title">
+  <h2 id="lookup-title">Look up</h2>
+  <p class="note" id="lookup-where"></p>
+  <input id="lookup-q" type="search" placeholder="Name" aria-label="Name to look up" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+  <p class="note" id="lookup-msg" role="status"></p>
+  <ul class="lookup-results" id="lookup-results"></ul>
+  <div class="dlg-actions"><button class="btn" id="lookup-close">Cancel</button></div>
+</dialog>
+
 <dialog id="discord-dialog" aria-labelledby="discord-title">
   <h2 id="discord-title">Broadcast</h2>
   <p class="note">Send this character's dice rolls and status to a webhook as they change: a Discord channel's, or your own that takes JSON.</p>

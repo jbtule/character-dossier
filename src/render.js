@@ -304,6 +304,9 @@ const WIDGETS = {
   },
 };
 
+// A list with a spec look-up (dnd5eapi.co for Fifth Edition) gets a Look up button on each row.
+const lookupBtn = (def, listId, i, name) => (def.lookup ? `<button class="lookup-btn" ${attrs({ "data-lookup": listId, "data-i": i, "aria-label": `Look up ${name} on ${def.lookup.label ?? "the catalog"}`, title: `Look up on ${def.lookup.label ?? "the catalog"}` })}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>` : "");
+
 // A counter (e.g. shots left): one pip per point, tap the last full pip to spend one, Reload to refill.
 function counter(ctx, listId, i, f, item) {
   const max = counterMax(f, item);
@@ -367,7 +370,7 @@ function cards(ctx, listId, def, items) {
     const badges = fields.filter((f) => f.role === "badge");
     const stats = fields.filter((f) => f.role === "stat");
     const rest = fields.filter((f) => !f.role);
-    const head = `<div class="th">${title ? itemInput(ctx, listId, i, title, item, { class: "tn", placeholder: title.label, wrap: true }) : ""}${badges.map((f) => `<label>${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { class: "num" })}</label>`).join("")}<button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove ${item[title?.id] || `${title?.label ?? "item"} ${i + 1}`}` })}>×</button></div>`;
+    const head = `<div class="th">${title ? itemInput(ctx, listId, i, title, item, { class: "tn", placeholder: title.label, wrap: true }) : ""}${badges.map((f) => `<label>${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { class: "num" })}</label>`).join("")}${lookupBtn(def, listId, i, item[title?.id] || (def.itemLabel ?? "item").toLowerCase())}<button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove ${item[title?.id] || `${title?.label ?? "item"} ${i + 1}`}` })}>×</button></div>`;
     const restHtml = rest.map((f) => {
       if (f.type === "longtext") return itemInput(ctx, listId, i, f, item);
       if (f.type === "counter") return counterMax(f, item) ? `<div class="row">${esc(f.label)} ${counter(ctx, listId, i, f, item)}</div>` : "";
@@ -397,7 +400,7 @@ function table(ctx, listId, def, items) {
   const subs = (def.fields ?? []).filter((f) => f.type === "longtext");
   if (!items.length) return `<p class="empty">None yet.</p>${datalists(listId, def)}`;
   const rows = items.map((item, i) => {
-    const main = `<tr class="${subs.length ? "has-sub" : ""}">${cols.map((f) => `<td>${itemInput(ctx, listId, i, f, item, { class: f.type === "number" ? "num" : null, wrap: true, style: suggestWidth(f) })}</td>`).join("")}<td><button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove row ${i + 1}` })}>×</button></td></tr>`;
+    const main = `<tr class="${subs.length ? "has-sub" : ""}">${cols.map((f) => `<td>${itemInput(ctx, listId, i, f, item, { class: f.type === "number" ? "num" : null, wrap: true, style: suggestWidth(f) })}</td>`).join("")}<td>${lookupBtn(def, listId, i, item.name || `row ${i + 1}`)}<button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove row ${i + 1}` })}>×</button></td></tr>`;
     const sub = subs.map((f) => `<tr class="sub"><td colspan="${cols.length + 1}">${itemInput(ctx, listId, i, f, item)}</td></tr>`).join("");
     return main + sub;
   }).join("");
