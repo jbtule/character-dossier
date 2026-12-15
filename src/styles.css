@@ -348,6 +348,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .char-item>span:not(.initial):not(.tick){flex:1;min-width:0}
 .char-item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .char-item small{display:block;font-size:13px;color:var(--mute)}
+.char-item .cid{font:500 12px ui-monospace,monospace;color:var(--mute);letter-spacing:.02em}
 .char-item .tick{flex:none;font-weight:700;color:var(--lead)}
 .menu hr{border:0;border-top:1px solid #3b4247;margin:4px 2px}
 .menu .danger{color:#f08a74}

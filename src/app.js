@@ -1316,13 +1316,32 @@ function showPortrait() {
 // ---------- characters panel ----------
 // ⋯ → Switch character… opens a scrollable list of saved characters (portrait, name, game).
 
+// Characters that share a name ("Unnamed" too) get a short tag from their id, long enough to differ.
+function idTags(all) {
+  const groups = new Map();
+  for (const c of all) {
+    const name = (nameOf(c.character) || "Unnamed").trim().toLowerCase();
+    groups.set(name, [...(groups.get(name) ?? []), c.id]);
+  }
+  const tags = new Map();
+  for (const ids of groups.values()) {
+    if (ids.length < 2) continue;
+    const plain = ids.map((id) => id.replace(/[^a-z0-9]/gi, ""));
+    let n = 4;
+    while (n < 32 && new Set(plain.map((p) => p.slice(0, n))).size < plain.length) n++;
+    ids.forEach((id, i) => tags.set(id, plain[i].slice(0, n)));
+  }
+  return tags;
+}
+
 function showCharacters() {
   const all = store.list();
+  const tags = idTags(all);
   $("#chars-list").innerHTML = all.map((c) => {
     const ch = c.character;
     const pic = validPortrait(ch.portrait) ? `<img src="${esc(ch.portrait)}" alt="">` : `<span class="initial" aria-hidden="true">${esc((nameOf(ch) || "?").trim().charAt(0).toUpperCase())}</span>`;
     // The open character takes the focus when the list opens, so its focus ring and ✓ are the same row.
-    return `<button class="char-item" data-switch="${esc(c.id)}" ${c.id === state.currentId ? 'aria-current="true" autofocus' : ""}>${pic}<span><b>${esc(nameOf(ch) || "Unnamed")}</b><small>${esc(systemName(ch.system))}</small></span>${c.id === state.currentId ? '<span class="tick" aria-label="open now">✓</span>' : ""}</button>`;
+    return `<button class="char-item" data-switch="${esc(c.id)}" ${c.id === state.currentId ? 'aria-current="true" autofocus' : ""}>${pic}<span><b>${esc(nameOf(ch) || "Unnamed")}${tags.has(c.id) ? ` <span class="cid">#${esc(tags.get(c.id))}</span>` : ""}</b><small>${esc(systemName(ch.system))}</small></span>${c.id === state.currentId ? '<span class="tick" aria-label="open now">✓</span>' : ""}</button>`;
   }).join("");
   $("#chars-dialog").showModal();
 }
