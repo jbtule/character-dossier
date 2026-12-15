@@ -126,12 +126,17 @@ export function roll(spec, pool, next = cryptoSource(), { rules = true } = {}) {
     const faces = facesFor(spec, id);
     const face = uniformInt(faces.length, next);
     const d = { die: id, face, ...faces[face], symbols: { ...faces[face].symbols } };
-    // An exploding die (Savage Worlds "Aces") that lands on its top face is rolled again and added.
-    if (rules && explodes(spec, id)) {
-      const top = faces.length - 1;
+    // An exploding die (Savage Worlds "Aces") that lands on its top face is rolled again and added;
+    // `explode = "once"` adds one more roll and stops (Cyberpunk RED's critical success).
+    // `implode = "once"`: on its lowest face, one more roll is subtracted (a critical failure).
+    if (rules && explodes(spec, id) && face === faces.length - 1) {
+      const top = faces.length - 1, limit = spec.dice[id].explode === "once" ? 1 : MAX_ACES;
       const aces = [];
-      for (let f = face; f === top && aces.length < MAX_ACES; ) aces.push((f = uniformInt(faces.length, next)));
-      if (aces.length) Object.assign(d, { aces, value: aceValue(spec, id, face, aces) });
+      for (let f = face; f === top && aces.length < limit; ) aces.push((f = uniformInt(faces.length, next)));
+      Object.assign(d, { aces, value: aceValue(spec, id, face, aces) });
+    } else if (rules && implodes(spec, id) && face === 0) {
+      const aces = [uniformInt(faces.length, next)];
+      Object.assign(d, { aces, value: aceValue(spec, id, face, aces) });
     }
     return d;
   });
@@ -144,10 +149,20 @@ const MAX_ACES = 20;
 /** Does this die explode (roll again and add on its top face)? Only numbered dice can. */
 export const explodes = (spec, id) => !!spec.dice?.[id]?.explode && spec.dice[id].sides != null;
 
-/** An exploding die's value: every throw's number added, its modifier counted once. */
+/** Does this die implode (on its lowest face, roll once more and subtract)? */
+export const implodes = (spec, id) => spec.dice?.[id]?.implode === "once" && spec.dice[id].sides != null;
+
+/** Did this die's extra throws subtract (an implode) rather than add? Known from the first face. */
+export const imploded = (spec, d) => d.face === 0 && implodes(spec, d.die) && !!d.aces?.length;
+
+/**
+ * An exploding die's value: every throw's number added, its modifier counted once. An imploding
+ * die (lowest face first) subtracts its extra throw instead.
+ */
 export function aceValue(spec, id, face, aces) {
   const d = spec.dice[id];
-  return [face, ...aces].reduce((t, f) => t + f + 1, 0) + (d.modifier ?? 0);
+  const sign = face === 0 && implodes(spec, id) ? -1 : 1;
+  return face + 1 + sign * aces.reduce((t, f) => t + f + 1, 0) + (d.modifier ?? 0);
 }
 
 /**
@@ -171,14 +186,18 @@ export function readRoll(spec, dice, rules = true) {
 /**
  * The spec's `rollWarnings` a rolled result matches, as text. A warning can ask for:
  *   ones = "all"    every numbered die's first throw is a 1 (snake eyes)
+ *   tops = N        at least N dice (of die `of`, if given) show their top face first throw
  *   needs = "<die>" the roll includes that die
  */
 export function rollWarnings(spec, result) {
   const numbered = result.dice.filter((d) => isNumeric(spec.dice?.[d.die]));
   const one = (d) => d.face === 0; // a first throw of 1 (a 1 never aces)
+  const top = (d) => d.face === dieFaces(spec.dice[d.die]).length - 1; // a first throw on the top face
   return (spec.rollWarnings ?? []).filter((w) => {
     if (w.needs && !result.dice.some((d) => d.die === w.needs)) return false;
     if (w.ones === "all") return numbered.length > 0 && numbered.every(one);
+    // `tops = 2` (with `of = "d6"`): at least that many dice show their top face (two 6s on damage)
+    if (w.tops) return numbered.filter((d) => (!w.of || d.die === w.of) && top(d)).length >= w.tops;
     return true;
   }).map((w) => w.text);
 }

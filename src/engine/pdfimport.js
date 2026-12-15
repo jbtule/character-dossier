@@ -123,7 +123,11 @@ function write(spec, ch, rule, value, ctx, rows) {
   // `keys` picks by position: the `index` template (default $1; blank counts as the first), every
   // `per` fields one key, for rows of checkboxes like "RANK 1…5 = the first skill".
   let key = rest.length ? rest.join(".") : rule.key != null ? expand(rule.key, ctx).trim() : "";
-  if (Array.isArray(rule.keys)) {
+  // `keys` as a table renames: { "Concentration Level" = "concentration" } (a name not in it is skipped).
+  if (rule.keys && !Array.isArray(rule.keys) && typeof rule.keys === "object") {
+    key = rule.keys[key];
+    if (key == null) return false;
+  } else if (Array.isArray(rule.keys)) {
     // `start` is the number of the first field ("Check Box 23" → start = 23).
     const n = Number(expand(rule.index ?? "$1", ctx)) || (rule.start ?? 1);
     const i = Math.ceil((n - (rule.start ?? 1) + 1) / (rule.per ?? 1));

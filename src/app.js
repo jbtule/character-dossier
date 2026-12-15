@@ -565,7 +565,9 @@ function onClick(e) {
 // `label` is set when a pool is loaded from the sheet (a skill, or dice written in a field), and
 // `modifier` (added to the total) then too; the modifier stepper sets it as well, before or after a
 // roll. `last` is the roll on show, whose total and log entry follow the modifier when it changes.
-const roller = { pool: [], system: null, tab: "roll", rolling: false, label: null, modifier: 0, last: null };
+// `spent`: what the spec's spend button (LUCK) added to the modifier, for the next roll (`next`) or
+// the roll on show (`last`); a spend counts for one roll, so the roll after takes it off again.
+const roller = { pool: [], system: null, tab: "roll", rolling: false, label: null, modifier: 0, last: null, spent: { next: 0, last: 0 } };
 // Only numbered dice have a total for a modifier to change (EotE's symbol dice don't).
 const hasNumbers = (spec) => rollableDice(spec).some((id) => isNumeric(spec.dice[id]));
 const canRoll = () => !!state.ctx && rollableDice(state.ctx.spec).length > 0;
@@ -585,6 +587,7 @@ function openRoller() {
     roller.system = spec.id;
     roller.label = null;
     roller.modifier = 0;
+    roller.spent = { next: 0, last: 0 };
     roller.last = null;
     $("#roll-result").innerHTML = "";
   }
@@ -609,6 +612,7 @@ function loadRoller(pool, label, modifier) {
   roller.label = label;
   roller.previous = null;
   roller.modifier = modifier;
+  roller.spent = { next: 0, last: 0 };
   roller.last = null;
   $("#roll-result").innerHTML = ""; // the last result was for something else
   renderPool();
@@ -704,6 +708,7 @@ function renderPool() {
   $("#roll-mod-value").classList.toggle("zero", !m);
   $("#roll-mod-down").disabled = m <= -99;
   $("#roll-mod-up").disabled = m >= 99;
+  spendButton(spec);
   const n = roller.pool.length;
   $("#roll-go").textContent = n ? `Roll ${n} ${n === 1 ? "die" : "dice"}` : "Roll";
   $("#roll-go").setAttribute("aria-label", n ? `Roll ${poolText(spec, roller.pool)}` : "Roll");
@@ -791,6 +796,34 @@ function revealRoll() {
 }
 
 /**
+ * The spec's spend button in the modifier row (Cyberpunk RED: "Spend LUCK"): each tap takes one
+ * from the tracker and adds one to the modifier. Shown while the pool (or the roll on show) has the
+ * die it needs; it works before the roll or after, like the modifier.
+ */
+function spendButton(spec) {
+  const b = $("#roll-spend");
+  const t = spec.spend;
+  const dice = roller.rolling || !roller.last ? roller.pool : roller.last.result.dice.map((d) => d.die);
+  const tracker = t && spec.trackers?.find((x) => x.id === t.tracker);
+  b.hidden = !tracker || (t.needs && !dice.includes(t.needs));
+  if (b.hidden) return;
+  const left = +(state.ctx.character.trackers?.[tracker.id] ?? 0);
+  b.textContent = `${t.label ?? `Spend ${tracker.label}`} (${left} left)`;
+  b.disabled = left <= 0 || roller.modifier >= 99;
+}
+function spend() {
+  const { spec, character } = state.ctx;
+  const t = spec.spend;
+  if (!t?.tracker || !(+character.trackers?.[t.tracker] > 0)) return;
+  character.trackers[t.tracker] = +character.trackers[t.tracker] - 1;
+  save();
+  render();
+  // Before a roll it's for that roll; with a result on show (or the dice still rolling), for that one.
+  roller.spent[roller.last ? "last" : "next"]++;
+  changeModifier(Math.min(99, roller.modifier + 1));
+}
+
+/**
  * Show a finished result, with the spec's reroll button under it when it applies (Savage Worlds: a
  * Benny, not after a Critical Failure). A reroll notes the result it replaces, since the player
  * keeps the better one.
@@ -827,6 +860,9 @@ async function rerollLast() {
 async function rollPool() {
   if (!roller.pool.length || roller.rolling) return;
   const { spec } = state.ctx;
+  // A spend was for the roll before: take it off. One made since is for this roll.
+  roller.modifier -= roller.spent.last;
+  roller.spent = { next: 0, last: roller.spent.next };
   // The result is decided here, by the tested engine; the 3D dice only show it.
   const result = roll(spec, roller.pool);
   const sum = result.total;
@@ -1134,6 +1170,7 @@ function wireRoller() {
     roller.label = null;
     roller.previous = null;
     roller.modifier = 0;
+    roller.spent = { next: 0, last: 0 };
     roller.last = null;
     $("#roll-result").innerHTML = "";
     getTray().then((t) => t.clear()).catch(() => {});
@@ -1145,6 +1182,7 @@ function wireRoller() {
   wireRollLabel();
   $("#roll-mod-down").addEventListener("click", () => changeModifier(Math.max(-99, roller.modifier - 1)));
   $("#roll-mod-up").addEventListener("click", () => changeModifier(Math.min(99, roller.modifier + 1)));
+  $("#roll-spend").addEventListener("click", spend);
   $("#roll-sound").setAttribute("aria-pressed", String(soundOn()));
   $("#roll-sound").addEventListener("click", () => setSound(!soundOn()));
   const tabs = $("#roller .tabs");
