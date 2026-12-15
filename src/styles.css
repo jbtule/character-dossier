@@ -637,10 +637,9 @@ html.panel-open{overflow:hidden}
 html.panel-open .mini-head{transform:none;visibility:visible}
 html.panel-open .sec-strip{display:none}
 [data-notes-trigger][aria-pressed=true],[data-roll-trigger][aria-pressed=true]{background:var(--on-lead);color:var(--lead-fill)}
-/* Discord: filled while posting; dimmed and struck through while paused. */
+/* Discord: filled while posting; while paused, an ordinary button (still tappable) with the icon struck through. */
 [data-discord-trigger][aria-pressed=true]{background:var(--on-lead);color:var(--lead-fill)}
 [data-discord-trigger][aria-pressed=true] .off{display:none}
-[data-discord-trigger][aria-pressed=false]{opacity:.55;border-style:dashed}
 .notes-head{position:sticky;top:0;z-index:1;padding:14px 0 12px;background:var(--panel)}
 .notes-title-row{display:flex;align-items:center;gap:12px;padding-top:14px}
 .notes-title-row h2{margin:0;margin-right:auto;flex:none}
