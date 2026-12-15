@@ -109,7 +109,8 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .header-menu{position:absolute;top:0;right:0;z-index:2;display:flex;gap:8px}
 #header:has(.notes-trigger) .who-name{padding-right:100px}
 #header:has(.roll-trigger) .who-name{padding-right:148px}
-.roll-trigger svg,.notes-trigger svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.roll-trigger svg,.notes-trigger svg,.discord-trigger svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.discord-trigger circle{fill:currentColor}
 .who-name{padding-right:52px}
 .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Panel close buttons (roller, notes, big throws): round, filled with a tint of the theme's ink,
@@ -385,7 +386,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .style-color .btn{font-size:14px;padding:0 14px}
 
 /* Compact header: slides in at the top once the header band is scrolled past */
-.mini-head{position:fixed;left:0;right:0;top:0;z-index:25;display:grid;grid-template-columns:auto minmax(0,1fr) repeat(3,auto);align-items:start;gap:4px 10px;width:100%;margin:0;padding:6px max(4vw,12px);border:0;background:var(--lead-fill);color:var(--on-lead);text-align:left;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-110%);transition:transform .2s;visibility:hidden}
+.mini-head{position:fixed;left:0;right:0;top:0;z-index:25;display:grid;grid-template-columns:auto minmax(0,1fr) repeat(4,auto);align-items:start;gap:4px 10px;width:100%;margin:0;padding:6px max(4vw,12px);border:0;background:var(--lead-fill);color:var(--on-lead);text-align:left;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-110%);transition:transform .2s;visibility:hidden}
 .mini-jump{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .mini-head.show{transform:none;visibility:visible}
 /* Name and conditions share the top line with the buttons; the stats run the full width under
@@ -395,8 +396,9 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .mini-jump{grid-column:2/-1;grid-row:1}
 .mini-head:has(.mini-pic-slot:empty) .mini-jump{grid-column:1/-1} /* no portrait: no gap for one */
 .mini-head .notes-trigger{grid-column:3;grid-row:1;position:relative}
-.mini-head .roll-trigger{grid-column:4;grid-row:1;position:relative}
-.mini-head [data-menu-trigger]{grid-column:5;grid-row:1;position:relative}
+.mini-head .discord-trigger{grid-column:4;grid-row:1;position:relative}
+.mini-head .roll-trigger{grid-column:5;grid-row:1;position:relative}
+.mini-head [data-menu-trigger]{grid-column:6;grid-row:1;position:relative}
 .mini-top{min-height:40px;padding-right:calc(var(--mini-btns,140px) + 10px);box-sizing:border-box}
 .mini-pic-slot:empty{display:none}
 .mini-pic-btn{display:block;flex:none;padding:0;border:0;background:none;cursor:zoom-in;border-radius:6px}
@@ -635,6 +637,10 @@ html.panel-open{overflow:hidden}
 html.panel-open .mini-head{transform:none;visibility:visible}
 html.panel-open .sec-strip{display:none}
 [data-notes-trigger][aria-pressed=true],[data-roll-trigger][aria-pressed=true]{background:var(--on-lead);color:var(--lead-fill)}
+/* Discord: filled while posting; dimmed and struck through while paused. */
+[data-discord-trigger][aria-pressed=true]{background:var(--on-lead);color:var(--lead-fill)}
+[data-discord-trigger][aria-pressed=true] .off{display:none}
+[data-discord-trigger][aria-pressed=false]{opacity:.55;border-style:dashed}
 .notes-head{position:sticky;top:0;z-index:1;padding:14px 0 12px;background:var(--panel)}
 .notes-title-row{display:flex;align-items:center;gap:12px;padding-top:14px}
 .notes-title-row h2{margin:0;margin-right:auto;flex:none}

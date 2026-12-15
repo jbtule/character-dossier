@@ -130,6 +130,8 @@ function buildMini() {
   $("#mini-jump").innerHTML = miniSummary(state.ctx);
   trackMiniHeight();
   $("#mini-head [data-roll-trigger]").hidden = !canRoll();
+  $("#mini-head [data-discord-trigger]").hidden = discordOn() == null;
+  markDiscord();
   // The buttons' width, so the name and conditions stop short of them (styles.css --mini-btns).
   const btns = [...bar.querySelectorAll(":scope > .menu-trigger")].filter((b) => !b.hidden);
   bar.style.setProperty("--mini-btns", `${btns.length * 40 + (btns.length - 1) * 10}px`);
@@ -240,7 +242,8 @@ function renderToolbar() {
   $("#portrait-remove").hidden = !hasPortrait;
   $("#style").disabled = !state.ctx;
   $("#discord").disabled = !state.ctx;
-  $("#discord span").textContent = state.ctx && store.getDiscord(state.currentId)?.url ? "Discord (connected)…" : "Discord…";
+  const on = discordOn();
+  $("#discord span").textContent = on == null ? "Discord…" : on ? "Discord (posting)…" : "Discord (paused)…";
 }
 
 // ---------- style panel ----------
@@ -580,7 +583,8 @@ const ROLL_BUTTON = `<button class="menu-trigger roll-trigger" data-roll-trigger
 // The header band's top-right buttons: dice (when the game has rollable dice) and ⋯.
 const NOTES_BUTTON = `<button class="menu-trigger notes-trigger" data-notes-trigger aria-label="Game notes" title="Game notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></button>`;
 // The header band's top-right buttons: game notes and dice (with a character open), and ⋯.
-const headerActions = () => `<div class="header-menu">${state.ctx ? NOTES_BUTTON : ""}${canRoll() ? ROLL_BUTTON : ""}${MENU_BUTTON}</div>`;
+const DISCORD_BUTTON = `<button class="menu-trigger discord-trigger" data-discord-trigger aria-pressed="false" aria-label="Discord" title="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/><path class="off" d="M4 4l16 16"/></svg></button>`;
+const headerActions = () => `<div class="header-menu">${state.ctx ? NOTES_BUTTON : ""}${discordOn() != null ? DISCORD_BUTTON : ""}${canRoll() ? ROLL_BUTTON : ""}${MENU_BUTTON}</div>`;
 const rollLog = () => normalizeLog(store.getRollLog());
 
 function openRoller() {
@@ -1558,7 +1562,7 @@ function discordFailed(err) {
 /** After a save: refresh this character's status card soon, if it has one. */
 function queueStatus(id = state.currentId) {
   const cfg = id && store.getDiscord(id);
-  if (!cfg?.url || !cfg.status) return;
+  if (!cfg?.url || !cfg.status || cfg.paused) return;
   clearTimeout(discord.timers.get(id));
   discord.timers.set(id, setTimeout(() => pushStatus(id), STATUS_DELAY));
 }
@@ -1572,7 +1576,7 @@ async function pushStatus(id, { repost = false } = {}) {
   clearTimeout(discord.timers.get(id));
   const cfg = store.getDiscord(id);
   const saved = store.get(id);
-  if (!cfg?.url || !cfg.status || !saved) return false;
+  if (!cfg?.url || !cfg.status || cfg.paused || !saved) return false;
   const spec = await loadSpec(saved.system);
   const payload = statusMessage(spec, normalizeCharacter(spec, saved));
   const key = statusKey(payload);
@@ -1598,7 +1602,7 @@ async function pushStatus(id, { repost = false } = {}) {
 /** Post a finished roll, if this character posts rolls. Not the fairness throws: nobody rolled those. */
 function postRoll(last) {
   const cfg = last?.character && store.getDiscord(last.character);
-  if (!cfg?.url || !cfg.rolls || state.currentId !== last.character) return;
+  if (!cfg?.url || !cfg.rolls || cfg.paused || state.currentId !== last.character) return;
   const { spec, character } = state.ctx;
   last.hook = cfg.url;
   last.posted = hookFor(cfg.url).post(rollMessage(spec, character, last.result));
@@ -1626,7 +1630,7 @@ function showDiscord() {
   $("#discord-url").value = cfg?.url ?? "";
   $("#discord-rolls").checked = cfg?.rolls ?? true;
   $("#discord-status").checked = cfg?.status ?? true;
-  discordMessage(cfg?.url ? "Connected." : "");
+  discordMessage(!cfg?.url ? "" : cfg.paused ? "Paused: nothing is posted. The Discord button beside the dice turns it back on." : "Connected and posting.");
   syncDiscord();
   if (!$("#discord-dialog").open) $("#discord-dialog").showModal();
 }
@@ -1640,8 +1644,8 @@ function discordMessage(text, bad = false) {
 function syncDiscord() {
   const cfg = store.getDiscord(state.currentId);
   $("#discord-remove").disabled = !cfg?.url;
-  $("#discord-repost").disabled = !cfg?.url || !cfg.status;
-  renderToolbar();
+  $("#discord-repost").disabled = !cfg?.url || !cfg.status || !!cfg.paused;
+  render(); // the Discord button comes and goes with the URL
 }
 
 /** Save the dialog's setting. A new URL starts a new status card; turning the card on posts it. */
@@ -1664,17 +1668,48 @@ async function saveDiscord() {
   $("#discord-url").value = url;
   const next = { url, rolls: $("#discord-rolls").checked, status: $("#discord-status").checked };
   if (before?.url === url && before.card) next.card = before.card;
+  if (before?.url === url && before.paused) next.paused = true;
   store.setDiscord(id, next);
   syncDiscord();
-  if (!next.status) { discordMessage(before?.url === url ? "Saved." : "Connected."); return; }
+  if (!next.status || next.paused) { discordMessage(before?.url === url ? "Saved." : "Connected."); return; }
   if (before?.url === url && before.status && next.card) { discordMessage("Saved."); return; }
   discordMessage("Posting the status card…");
   const ok = await pushStatus(id);
   if (id === state.currentId) discordMessage(ok ? "Connected. The status card is in the channel." : "Couldn't post the status card. Check the URL.", !ok);
 }
 
+/** This character's Discord state: null (not set up), true (posting) or false (paused). */
+function discordOn() {
+  const cfg = state.ctx && store.getDiscord(state.currentId);
+  return cfg?.url ? !cfg.paused : null;
+}
+
+/** The Discord buttons (header and compact bar): pressed while posting, with a label that says so. */
+function markDiscord() {
+  const on = discordOn();
+  const text = on ? "Posting to Discord. Tap to pause" : "Discord paused. Tap to post again";
+  for (const b of document.querySelectorAll("[data-discord-trigger]")) {
+    b.setAttribute("aria-pressed", String(!!on));
+    b.setAttribute("aria-label", text);
+    b.title = text;
+  }
+}
+
+/** Pause or resume posting. Resuming brings the status card up to date. */
+function toggleDiscord() {
+  const id = state.currentId;
+  const cfg = id && store.getDiscord(id);
+  if (!cfg?.url) return;
+  const paused = !cfg.paused;
+  store.setDiscord(id, paused ? { ...cfg, paused } : (({ paused: _, ...rest }) => rest)(cfg));
+  markDiscord();
+  toast(paused ? "Discord paused: rolls and status won't post." : "Posting to Discord again.");
+  if (!paused) pushStatus(id);
+}
+
 function wireDiscord() {
   $("#discord").addEventListener("click", showDiscord);
+  document.addEventListener("click", (e) => { if (e.target.closest?.("[data-discord-trigger]")) toggleDiscord(); });
   $("#discord-url").addEventListener("change", saveDiscord);
   $("#discord-url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
   for (const b of ["#discord-rolls", "#discord-status"]) $(b).addEventListener("change", saveDiscord);

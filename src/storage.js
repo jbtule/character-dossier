@@ -57,7 +57,7 @@ export function setHistory(id, history) {
 }
 
 /**
- * A character's Discord setting: { url, rolls, status, card } (card: the status message's id).
+ * A character's Discord setting: { url, rolls, status, card, paused } (card: the status message's id).
  * Kept beside the character, never in it, so it isn't exported: the URL lets anyone post.
  */
 export const getDiscord = (id) => memory.characters[id]?.discord ?? null;
