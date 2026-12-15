@@ -80,7 +80,7 @@ hopeFeature = { label = "Hope feature", type = "longtext" }
 classFeatures = { label = "Class features", type = "longtext" }
 inventory   = { label = "Inventory",  type = "longtext" }
 background  = { label = "Background & connections", type = "longtext", private = true }
-notes       = { label = "Notes",      type = "longtext", private = true }
+notes       = { label = "Character notes", short = "Notes",      type = "longtext", private = true }
 
 # The Duality Dice: Hope (light) and Fear (dark). Damage dice by size; the d6 is also advantage.
 [dice]

@@ -296,7 +296,7 @@ const WIDGETS = {
     const ids = sec.fields ?? ["notes"];
     // With several fields (Deadlands: Background and Notes), each is its own jump point.
     const own = ids.length > 1;
-    const navOf = (id) => (own ? attrs({ id: `sec-note-${id}`, "data-nav": label(ctx, id), "data-nav-short": shortLabel(label(ctx, id)) }) : "");
+    const navOf = (id) => (own ? attrs({ id: `sec-note-${id}`, "data-nav": label(ctx, id), "data-nav-short": ctx.spec.fields?.[id]?.short ?? shortLabel(label(ctx, id)) }) : "");
     // Long text gets a tall box; a one-line field (Size, Armor) stays one full-width line.
     const cls = (id) => (ctx.spec.fields?.[id]?.type === "longtext" ? "big" : "line");
     const inner = `<div class="notes">${ids.map((id) => `<div ${navOf(id)}>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { class: cls(id) })}</div>`).join("")}</div>`;
