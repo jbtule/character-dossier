@@ -58,8 +58,8 @@ test("free-text table cells wrap; cells with suggestions stay inputs", () => {
 test("privateSections lists private fields and lists in layout order", async () => {
   const { privateSections } = await import("../src/render.js");
   const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
-  assert.deepEqual(privateSections(dl), ["Background", "Notes"]);
-  assert.deepEqual(privateSections(spec), ["Obligations", "Motivation", "Notes"]);
+  assert.deepEqual(privateSections(dl), ["Background", "Character notes"]);
+  assert.deepEqual(privateSections(spec), ["Obligations", "Motivation", "Character notes"]);
 });
 
 test("header fields, card titles and card lines wrap; suggestion cells get room", () => {
