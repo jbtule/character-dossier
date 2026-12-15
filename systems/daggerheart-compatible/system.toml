@@ -1,0 +1,309 @@
+# Daggerheart™ Compatible: system spec for Character Dossier.
+# The build turns this file into the JSON the app loads. See docs/DESIGN.md for the format.
+# Spec files are CC0 (systems/LICENSE.md). The game belongs to Darrington Press; its rules terms come
+# from the Daggerheart SRD 2.0 under the Darrington Press Community Gaming License (DPCGL 2.0), with
+# its attribution in the disclaimer. "Daggerheart" is a Name Mark: never in a title, and always with
+# "Compatible" beside it in descriptive text (DPCGL 2.5). Notes are short reminders in our own words.
+#
+# Traits are modifiers. An action roll is the two Duality Dice, a Hope d12 and a Fear d12, added
+# together plus the trait: the higher die says whether it's "with Hope" or "with Fear", and
+# matching dice are a critical success.
+
+id = "daggerheart-compatible"   # must match the folder name. The name is a mark: always with "Compatible"
+formerIds = ["daggerheart"]     # beside it (DPCGL 2.5). Characters saved under the old id open as this one.
+name = "Daggerheart™ Compatible" # the picker shows this as is: the DPCGL wants "Compatible" beside the name, not "For use with"
+specVersion = 1
+version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)
+theme = "dusk"                  # sheet look: see src/themes.js
+
+disclaimer = """
+Daggerheart™ Compatible. This product includes materials from the Daggerheart System Reference Document 2.0, \
+© Critical Role, LLC. under the terms of the Darrington Press Community Gaming (DPCGL) License. More information \
+can be found at https://www.daggerheart.com. There are no previous modifications by others. The license is at \
+https://darringtonpress.com/license/. This sheet sums up some rules in its own words. It is a free fan tool, \
+not official and not endorsed by Darrington Press or Critical Role."""
+
+characteristics = [
+  { id = "agility",   label = "Agility",   abbr = "Agi", start = 0 },
+  { id = "strength",  label = "Strength",  abbr = "Str", start = 0 },
+  { id = "finesse",   label = "Finesse",   abbr = "Fin", start = 0 },
+  { id = "instinct",  label = "Instinct",  abbr = "Ins", start = 0 },
+  { id = "presence",  label = "Presence",  abbr = "Pre", start = 0 },
+  { id = "knowledge", label = "Knowledge", abbr = "Kno", start = 0 },
+]
+
+characteristicValues = [
+  { value = -3, label = "−3" }, { value = -2, label = "−2" }, { value = -1, label = "−1" },
+  { value = 0, label = "0" }, { value = 1, label = "+1" }, { value = 2, label = "+2" },
+  { value = 3, label = "+3" }, { value = 4, label = "+4" }, { value = 5, label = "+5" },
+  { value = 6, label = "+6" },
+]
+
+# A trait roll (the roller's trait buttons): both Duality Dice plus the trait.
+characteristicRollModifier = "value"
+
+conditions = [
+  { id = "hidden",     label = "Hidden",     note = "Out of sight: rolls against you have disadvantage." },
+  { id = "restrained", label = "Restrained", note = "Can't move, but can still act." },
+  { id = "vulnerable", label = "Vulnerable", note = "Rolls against you have advantage." },
+]
+
+summary = ["evasion", "majorDamage", "severeDamage"]
+
+trackers = [
+  { id = "hope",   label = "Hope",   max = "6", kind = "resource", note = "{n} Hope: spend one to add an Experience or help an ally." },
+  { id = "hp",     label = "HP marked", short = "HP", max = "if hpMax > 0 then hpMax else 6", note = "{n} Hit Points marked. Mark the last one and you face death." },
+  { id = "stress", label = "Stress marked", short = "Stress", max = "if stressMax > 0 then stressMax else 6", note = "{n} Stress marked. With all of it marked you're Vulnerable." },
+  { id = "armorSlots", label = "Armor slots marked", short = "Armor", max = "armor", compact = false, note = "{n} armor slots used: each one marked lowers a hit's damage by one threshold." },
+  { id = "handfuls", label = "Gold: handfuls", short = "Handfuls", max = "9", compact = false },
+  { id = "bags",   label = "Gold: bags", short = "Bags", max = "9", compact = false },
+  { id = "chest",  label = "Gold: chest", short = "Chest", max = "1", compact = false },
+]
+
+[fields]
+name        = { label = "Name",       type = "text" }
+pronouns    = { label = "Pronouns",   type = "text" }
+heritage    = { label = "Heritage",   type = "text" }
+class       = { label = "Class & subclass", type = "text" }
+level       = { label = "Level",      type = "number" }
+evasion     = { label = "Evasion",    type = "number" }
+armor       = { label = "Armor",      type = "number" }
+majorDamage = { label = "Major threshold",  type = "number" }
+severeDamage = { label = "Severe threshold", type = "number" }
+hpMax       = { label = "HP slots",   type = "number" }     # 6 until set
+stressMax   = { label = "Stress slots", type = "number" } # 6 until set
+proficiency = { label = "Proficiency", type = "number" }
+armorName   = { label = "Armor worn", type = "text" }
+armorThresholds = { label = "Base thresholds", type = "text" }
+armorFeature = { label = "Armor feature", type = "text" }
+markedTraits = { label = "Marked traits", type = "text" }
+hopeFeature = { label = "Hope feature", type = "longtext" }
+classFeatures = { label = "Class features", type = "longtext" }
+inventory   = { label = "Inventory",  type = "longtext" }
+background  = { label = "Background & connections", type = "longtext", private = true }
+notes       = { label = "Character notes", short = "Notes",      type = "longtext", private = true }
+
+# The Duality Dice: Hope (light) and Fear (dark). Damage dice by size; the d6 is also advantage.
+[dice]
+hope = { label = "Hope d12", text = "Hope", color = "#e9e2cf", sides = 12 }
+fear = { label = "Fear d12", text = "Fear", color = "#1d1b22", sides = 12 }
+d4   = { label = "d4",  text = "d4",  color = "#3f6e6b", sides = 4 }
+d6   = { label = "d6",  text = "d6",  color = "#3f6e6b", sides = 6 }
+d8   = { label = "d8",  text = "d8",  color = "#3f6e6b", sides = 8 }
+d10  = { label = "d10", text = "d10", color = "#3f6e6b", sides = 10 }
+d12  = { label = "d12", text = "d12", color = "#3f6e6b", sides = 12 }
+d20  = { label = "d20", text = "d20", color = "#3f6e6b", sides = 20 }
+
+[characteristicRoll]
+hope = "1"
+fear = "1"
+
+[[rollWarnings]]
+same = ["hope", "fear"]
+icon = "✦"
+text = "Critical success: the Duality Dice match. Gain a Hope and clear a Stress."
+
+[[rollWarnings]]
+higher = "hope"
+than = "fear"
+icon = "✦"
+text = "With Hope: gain a Hope."
+
+[[rollWarnings]]
+higher = "fear"
+than = "hope"
+icon = "◆"
+text = "With Fear: the GM gains a Fear."
+
+# ---------- Lists ----------
+
+[lists.weapons]
+label = "Weapons"
+itemLabel = "Weapon"
+display = "cards"
+fields = [
+  { id = "name",    label = "Weapon",  type = "text", role = "title" },
+  { id = "slot",    label = "Carried", type = "text", role = "stat", options = ["Primary", "Secondary", "Inventory"] },
+  { id = "trait",   label = "Trait & range", type = "text", role = "stat" },
+  { id = "damage",  label = "Damage",  type = "text", role = "stat", roll = true },
+  { id = "feature", label = "Feature", type = "text" },
+]
+
+[lists.experiences]
+label = "Experiences"
+itemLabel = "Experience"
+display = "table"
+fields = [
+  { id = "name",  label = "Experience", type = "text" },
+  { id = "bonus", label = "Bonus", type = "number" },
+]
+
+[lists.cards]
+label = "Domain cards"
+short = "Cards"
+itemLabel = "Card"
+display = "table"
+fields = [
+  { id = "name",   label = "Card",   type = "text" },
+  { id = "domain", label = "Domain", type = "text", options = ["Arcana", "Blade", "Bone", "Codex", "Grace", "Midnight", "Sage", "Splendor", "Valor"] },
+  { id = "level",  label = "Level",  type = "number" },
+  { id = "where",  label = "Where",  type = "text", options = ["Loadout", "Vault"] },
+  { id = "effect", label = "Effect", type = "longtext", optional = true, roll = true },
+]
+
+# ---------- Layout ----------
+
+[[layout]]
+type = "header"
+fields = ["name", "pronouns", "heritage", "class"]
+badges = ["level", "proficiency"]
+
+[[layout]]
+type = "characteristics"
+locked = true # set at character creation and advancement: unlock to edit
+label = "Traits"
+display = "dials"
+span = "full"
+
+[[layout]]
+type = "trackers"
+label = "Damage & health"
+extra = ["evasion", "armor", "majorDamage", "severeDamage", "hpMax", "stressMax"]
+span = "half"
+
+[[layout]]
+type = "list"
+list = "weapons"
+locked = true # set when gear changes: unlock to edit
+span = "half"
+
+[[layout]]
+type = "list"
+list = "experiences"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "cards"
+span = "half"
+
+[[layout]]
+type = "notes"
+fields = ["armorName", "armorThresholds", "armorFeature", "markedTraits", "hopeFeature", "classFeatures", "inventory", "background", "notes"]
+span = "full"
+
+# ---------- Import from a filled-in PDF ----------
+# Import… also takes Demiplane's editable Daggerheart sheet (its PDF export), with fields named like
+# "agility", "hp.0"…"hp.11", "hope.0"…"hope.5" and "armor_slot.2.1". Each ticked box counts one.
+[pdfImport]
+label = "Demiplane editable sheet"
+detect = ["agility_marked", "hope.0", "experience_name.0"]
+leftovers = "notes"
+ignore = ['/^active_hand_\d$/', '/^inventory_\d_(hand_\d|primary|secondary)$/', '/^inventory_weapon_damage\.\d$/']
+
+[[pdfImport.rules]]
+field = '/^(name|pronouns|heritage|class|level|evasion|armor|majorDamage|severeDamage)$/'
+to = "$1"
+[[pdfImport.rules]]
+field = '/^(agility|strength|finesse|instinct|presence|knowledge)$/'
+to = "characteristics"
+key = "$1"
+[[pdfImport.rules]]
+field = '/^(agility|strength|finesse|instinct|presence|knowledge)_marked$/'
+value = "$1"
+map = { agility = "Agility", strength = "Strength", finesse = "Finesse", instinct = "Instinct", presence = "Presence", knowledge = "Knowledge" }
+to = "markedTraits"
+append = ", "
+[[pdfImport.rules]]
+field = '/^proficiency\.\d$/'
+value = "1"
+to = "proficiency"
+append = ""
+[[pdfImport.rules]]
+field = '/^hope\.\d$/'
+value = "1"
+to = "trackers.hope"
+append = ""
+[[pdfImport.rules]]
+field = '/^hp\.\d+$/'
+value = "1"
+to = "trackers.hp"
+append = ""
+[[pdfImport.rules]]
+field = '/^stress\.\d+$/'
+value = "1"
+to = "trackers.stress"
+append = ""
+[[pdfImport.rules]]
+field = '/^armor_slot\.\d\.\d$/'
+value = "1"
+to = "trackers.armorSlots"
+append = ""
+[[pdfImport.rules]]
+field = '/^gold_handful\.\d$/'
+value = "1"
+to = "trackers.handfuls"
+append = ""
+[[pdfImport.rules]]
+field = '/^gold_bag\.\d$/'
+value = "1"
+to = "trackers.bags"
+append = ""
+[[pdfImport.rules]]
+field = "gold_chest"
+value = "1"
+to = "trackers.chest"
+
+# Weapons: primary, secondary and two in the inventory
+[[pdfImport.rules]]
+field = '/^(primary|secondary)_weapon_(name|trait|damage|feature)$/'
+to = "lists.weapons.$2"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^(primary|secondary)_weapon_name$/'
+value = "$1"
+map = { primary = "Primary", secondary = "Secondary" }
+to = "lists.weapons.slot"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^inventory_weapon_(name|trait|feature)\.(\d)$/'
+to = "lists.weapons.$1"
+row = "z$2"
+[[pdfImport.rules]]
+field = '/^inventory_weapon_damage\.(\d)$/'
+match = '\d'
+to = "lists.weapons.damage"
+row = "z$1"
+[[pdfImport.rules]]
+field = '/^inventory_weapon_name\.(\d)$/'
+value = "Inventory"
+to = "lists.weapons.slot"
+row = "z$1"
+
+# Armor, experiences and features
+[[pdfImport.rules]]
+field = '/^armor_(name|thresholds|feature)$/'
+to = "fields"
+key = "$1"
+keys = { name = "armorName", thresholds = "armorThresholds", feature = "armorFeature" }
+[[pdfImport.rules]]
+field = "armor_score"
+to = "armor"
+[[pdfImport.rules]]
+field = '/^experience_name\.(\d)$/'
+to = "lists.experiences.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^experience_bonus\.(\d)$/'
+to = "lists.experiences.bonus"
+row = "$1"
+[[pdfImport.rules]]
+field = "hope_feature"
+to = "hopeFeature"
+[[pdfImport.rules]]
+field = '/^classfeature\.\d$/'
+to = "classFeatures"
+append = "\n\n"
+[[pdfImport.rules]]
+field = "inventory"
+to = "inventory"

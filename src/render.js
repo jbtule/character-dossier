@@ -5,7 +5,8 @@ import {
   computeSheet, evaluateInSheet, trackerMax, skillPool, isCareerSkill, interpolate, counterMax, counterValue,
   validPortrait, characteristicModifier, skillModifier, signed,
 } from "./engine/sheet.js";
-import { dieEdges } from "./color.js";
+import { findDice } from "./engine/dice.js";
+import { dieEdges, textOn } from "./color.js";
 import { themeFor } from "./themes.js";
 
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -19,7 +20,7 @@ export function renderSheet(ctx) {
   const sections = (spec.layout ?? []).map((sec) => {
     const fn = WIDGETS[sec.type];
     if (!fn) return panel(sec, `<p class="error">Unknown section type “${esc(sec.type)}”.</p>`);
-    return fn(ctx, sec);
+    return sec.locked ? withLock(ctx, sec, fn(ctx, sec)) : fn(ctx, sec);
   });
   const header = sections.shift() ?? "";
   return { header, body: sections.join("") + problems(ctx) };
@@ -44,12 +45,13 @@ export function miniSummary(ctx) {
   const stats = (spec.summary ?? []).map((id) => {
     const d = ctx.sheet.derived[id];
     const f = spec.fields?.[id];
-    const v = d ? show(d) : esc(character[id] ?? "—");
+    const v = d ? show(d) : esc(character.fields?.[id] ?? "—");
     const name = spec.derived?.[id]?.label ?? f?.label ?? id;
     return chip(v, short(name), name);
   });
   const conds = (spec.conditions ?? []).filter((c) => character.conditions?.[c.id]).map((c) => `<span class="mini-cond">${esc(c.label)}</span>`);
-  return `<span class="mini-main"><span class="mini-top"><span class="mini-name">${esc(nameId ? character[nameId] || "Unnamed" : "")}</span>${conds.join("")}</span><span class="mini-stats">${[...trackers, ...stats].join("")}</span></span>`;
+  // Name beside the buttons; active conditions and stats under them, the bar's full width.
+  return `<span class="mini-main"><span class="mini-top"><span class="mini-name">${esc(nameId ? character.fields?.[nameId] || "Unnamed" : "")}</span></span>${conds.length ? `<span class="mini-conds">${conds.join("")}</span>` : ""}<span class="mini-stats">${[...trackers, ...stats].join("")}</span></span>`;
 }
 
 /** The compact bar's portrait: a button that opens the full-size picture (app.js), or "". */
@@ -76,10 +78,11 @@ export function refreshOutputs(ctx, root) {
 const NAV_DEFAULTS = { skills: "Skills", notes: "Notes", characteristics: "Characteristics", trackers: "Trackers" };
 const shortLabel = (name) => (name.length <= 8 ? name : name.split(" ")[0].length <= 8 ? name.split(" ")[0] : `${name.slice(0, 6)}.`);
 
-function panel(sec, inner, title, tools = "") {
+function panel(sec, inner, title, tools = "", { nav: navigable = true } = {}) {
   const span = sec.span ?? (sec.type === "skills" || sec.type === "header" ? "full" : "half");
   const name = sec.label ?? title ?? NAV_DEFAULTS[sec.type] ?? sec.type;
-  const nav = { id: `sec-${sec.list ?? sec.type}`, "data-nav": name, "data-nav-short": sec.short ?? shortLabel(name) };
+  // A section is a jump point (the section strip and its menu), unless its parts are (notes).
+  const nav = navigable ? { id: `sec-${sec.list ?? sec.type}`, "data-nav": name, "data-nav-short": sec.short ?? shortLabel(name) } : { id: `sec-${sec.list ?? sec.type}` };
   return `<section ${attrs({ class: `panel span-${span}`, ...nav })}>${title ? `<h2>${esc(title)}${tools}</h2>` : ""}${inner}</section>`;
 }
 
@@ -88,7 +91,7 @@ function panel(sec, inner, title, tools = "") {
 /** A tracker's reminder, shown while it's above 0 ("-{n} to all Trait rolls"). */
 function trackerNote(ctx, t) {
   const n = +(ctx.character.trackers?.[t.id] ?? 0);
-  return t.note && n > 0 ? `<p class="tnote">${esc(t.note.replaceAll("{n}", n))}</p>` : "";
+  return t.note && n > 0 ? `<p class="tnote${t.kind === "resource" ? " resource" : ""}">${esc(t.note.replaceAll("{n}", n))}</p>` : "";
 }
 
 // ---------- conditions ----------
@@ -102,6 +105,29 @@ function conditions(ctx) {
   const chips = list.map((c) => `<button ${attrs({ class: on[c.id] ? "cond on" : "cond", "data-cond": c.id, "aria-pressed": String(!!on[c.id]), title: c.note ?? null })}>${esc(c.label)}</button>`).join("");
   const notes = list.filter((c) => on[c.id] && c.note).map((c) => `<li><b>${esc(c.label)}:</b> ${esc(c.note)}</li>`).join("");
   return `<div class="conds" role="group" aria-label="Conditions">${chips}</div>${notes ? `<ul class="cond-notes">${notes}</ul>` : ""}`;
+}
+
+// ---------- locked sections ----------
+// A layout section with `locked = true` holds what's set at character creation and changes only
+// at certain times (advancement): characteristics, skills, talents. It shows normally but can't be
+// edited until its lock button (in its heading) is pressed. ctx.unlocked is a Set of unlocked
+// sections' keys; app.js keeps it only until the page reloads or the character changes, and makes
+// a locked section's inputs read-only (rolling its skills still works).
+
+/** The key that names a locked section: its list, or its type. */
+export const lockKey = (sec) => (sec.list ? `l:${sec.list}` : `s:${sec.type}`);
+
+const LOCK_SHUT = '<svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const LOCK_OPEN = '<svg class="open" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/></svg>';
+
+function withLock(ctx, sec, html) {
+  const key = lockKey(sec);
+  const open = !!ctx.unlocked?.has(key);
+  const name = sec.label ?? (sec.list ? ctx.spec.lists?.[sec.list]?.label : null) ?? NAV_DEFAULTS[sec.type] ?? sec.type;
+  const button = `<button ${attrs({ class: "lock", "data-lock": key, "aria-pressed": String(open), "aria-label": open ? `Lock ${name}` : `Unlock ${name} to edit`, title: open ? `Done: lock ${name}` : `Unlock ${name} to edit` })}>${LOCK_SHUT}${LOCK_OPEN}</button>`;
+  const marked = html.replace("<section ", `<section ${open ? "data-unlocked" : "data-locked"} `);
+  // The lock goes at the end of the heading, after any eye; a section without one gets it first.
+  return marked.includes("</h2>") ? marked.replace("</h2>", `${button}</h2>`) : marked.replace(/(<section [^>]*>)/, `$1<div class="lock-row">${button}</div>`);
 }
 
 // ---------- privacy ----------
@@ -144,7 +170,7 @@ const wrapBox = (a, value) => `<textarea rows="1" ${attrs({ ...a, class: ["wrap"
 
 function fieldInput(ctx, fieldId, { wrap = false, ...extra } = {}) {
   const f = ctx.spec.fields?.[fieldId] ?? { type: "text", label: fieldId };
-  const v = ctx.character[fieldId];
+  const v = ctx.character.fields?.[fieldId];
   extra = { ...extra, ...privacy(ctx, f.private && fieldKey(fieldId)) };
   if (wrap && f.type === "text") return wrapBox({ "data-field": fieldId, id: `f-${fieldId}`, ...extra }, v);
   if (f.type === "longtext") return `<textarea ${attrs({ "data-field": fieldId, id: `f-${fieldId}`, ...extra })}>${esc(v)}</textarea>`;
@@ -156,7 +182,9 @@ const label = (ctx, id) => ctx.spec.fields?.[id]?.label ?? ctx.spec.derived?.[id
 /** A small stat box: derived values are read-only outputs, fields are inputs. */
 function statBox(ctx, id) {
   if (ctx.spec.derived?.[id]) return `<div><output data-out="derived:${esc(id)}">${show(ctx.sheet.derived[id])}</output><small>${esc(label(ctx, id))}</small></div>`;
-  return `<div>${fieldInput(ctx, id, { "aria-label": label(ctx, id) })}<small>${esc(label(ctx, id))}</small></div>`;
+  // Typed in, not worked out: drawn as a field (styles.css), with a faint 0 when it's empty.
+  const zero = ctx.spec.fields?.[id]?.type === "number" ? { placeholder: "0" } : {};
+  return `<div class="typed">${fieldInput(ctx, id, { "aria-label": label(ctx, id), ...zero })}<small>${esc(label(ctx, id))}</small></div>`;
 }
 
 // ---------- dice ----------
@@ -168,7 +196,8 @@ export function dieIcon(d, die, spec) {
   const edge = dieEdges(color, themeFor(spec).surfaces);
   const ring = (need) => (need ? "var(--mute)" : "var(--die)");
   const style = `--die:${esc(color)}${edge.light || edge.dark ? `;--die-edge:light-dark(${ring(edge.light)},${ring(edge.dark)})` : ""}`;
-  if (d.text != null) return `<i class="die die-text" style="${style}" title="${esc(d.label ?? die)}">${esc(d.text)}</i>`;
+  // A labelled die's text is white or dark ink, whichever reads better on its color (a pale Hope die).
+  if (d.text != null) return `<i class="die die-text" style="${style};--die-ink:${esc(textOn(color, "#1b1915"))}" title="${esc(d.label ?? die)}">${esc(d.text)}</i>`;
   return `<i class="die die-${esc(d.shape ?? "circle")}" style="${style}" title="${esc(d.label ?? die)}"></i>`;
 }
 
@@ -198,7 +227,7 @@ const WIDGETS = {
     const ids = rest.map((id) => `<span>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { wrap: true })}</span>`).join("");
     const badges = (sec.badges ?? []).map((id) => statBox(ctx, id)).join("");
     const pic = ctx.character.portrait;
-    const who = ctx.character[nameId] || "this character";
+    const who = ctx.character.fields?.[nameId] || "this character";
     // The portrait is a button: tapping it opens the full-size picture (app.js).
     const portrait = validPortrait(pic) ? `<button class="portrait-btn" data-portrait-view aria-label="View the portrait of ${esc(who)} full size"><img class="portrait" ${attrs({ src: pic, alt: `Portrait of ${who}` })}></button>` : "";
     return `<div class="who">${portrait}<div class="who-name">${name}</div><div class="ids">${ids}</div></div><div class="xp">${badges}</div>`;
@@ -233,7 +262,7 @@ const WIDGETS = {
     const row = (s) => {
       const r = character.skills?.[s.id] ?? 0;
       const max = s.maxRank ?? spec.skillMaxRank ?? 5; // a skill's own `maxRank` (e.g. saves: proficient only)
-      const car = sec.careerSkills ? `<input type="checkbox" class="car" ${attrs({ "data-career": s.id, checked: isCareerSkill(character, s.id), "aria-label": `${s.label} is a career skill` })}>` : "<span></span>";
+      const car = sec.careerSkills ? `<input type="checkbox" class="car" ${attrs({ "data-career": s.id, checked: isCareerSkill(character, s.id), "aria-label": `${s.label}: ${sec.careerLabel ?? "career skill"}` })}>` : "<span></span>";
       return `<div class="sk">${car}
         <span class="nm">${esc(s.label)}<em>${esc(abbr[s.characteristic] ?? "")}</em></span>
         <span class="pips">${Array.from({ length: max }, (_, i) => `<button ${attrs({ "data-rank": s.id, "data-r": i + 1, class: i < r ? "on" : null, "aria-label": `${s.label} ${rankLabel(i + 1)}`, title: spec.skillRankLabels ? rankLabel(i + 1) : null, "aria-pressed": String(i < r) })}></button>`).join("")}</span>
@@ -242,7 +271,7 @@ const WIDGETS = {
     const groupHtml = (g) => `<div class="grp">${esc(g)}</div>` + (spec.skills ?? []).filter((s) => s.group === g).map(row).join("");
     const columns = sec.columns ?? [spec.skillGroups ?? []];
     const usedDice = Object.keys(spec.skillRoll ?? {}).filter((d) => spec.dice?.[d]?.text == null && !spec.dice?.[d]?.hideInKey);
-    const key = `<div class="key">${sec.careerSkills ? '<span><input type="checkbox" class="car" checked disabled aria-hidden="true">career skill</span>' : ""}${usedDice.map((d) => `<span>${dice(ctx, { [d]: 1 }).replace(/<span class="sr">.*?<\/span>/, "")}${esc(spec.dice?.[d]?.label ?? d)}</span>`).join("")}</div>`;
+    const key = `<div class="key">${sec.careerSkills ? `<span><input type="checkbox" class="car" checked disabled aria-hidden="true">${esc(sec.careerLabel ?? "career skill")}</span>` : ""}${usedDice.map((d) => `<span>${dice(ctx, { [d]: 1 }).replace(/<span class="sr">.*?<\/span>/, "")}${esc(spec.dice?.[d]?.label ?? d)}</span>`).join("")}</div>`;
     const inner = `<div class="head"><h2>${esc(sec.label ?? "Skills")}</h2>${key}</div><div class="skills" style="--cols:${columns.length}">${columns.map((col) => `<div>${col.map(groupHtml).join("")}</div>`).join("")}</div>`;
     return panel(sec, inner);
   },
@@ -265,10 +294,18 @@ const WIDGETS = {
 
   notes(ctx, sec) {
     const ids = sec.fields ?? ["notes"];
-    const inner = `<div class="notes">${ids.map((id) => `<div>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { class: "big" })}</div>`).join("")}</div>`;
-    return panel(sec, inner);
+    // With several fields (Deadlands: Background and Notes), each is its own jump point.
+    const own = ids.length > 1;
+    const navOf = (id) => (own ? attrs({ id: `sec-note-${id}`, "data-nav": label(ctx, id), "data-nav-short": ctx.spec.fields?.[id]?.short ?? shortLabel(label(ctx, id)) }) : "");
+    // Long text gets a tall box; a one-line field (Size, Armor) stays one full-width line.
+    const cls = (id) => (ctx.spec.fields?.[id]?.type === "longtext" ? "big" : "line");
+    const inner = `<div class="notes">${ids.map((id) => `<div ${navOf(id)}>${fieldLabel(ctx, id)}${fieldInput(ctx, id, { class: cls(id) })}</div>`).join("")}</div>`;
+    return panel(sec, inner, undefined, "", { nav: !own });
   },
 };
+
+// A list with a spec look-up (dnd5eapi.co for Fifth Edition) gets a Look up button on each row.
+const lookupBtn = (def, listId, i, name) => (def.lookup ? `<button class="lookup-btn" ${attrs({ "data-lookup": listId, "data-i": i, "aria-label": `Look up ${name} on ${def.lookup.label ?? "the catalog"}`, title: `Look up on ${def.lookup.label ?? "the catalog"}` })}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>` : "");
 
 // A counter (e.g. shots left): one pip per point, tap the last full pip to spend one, Reload to refill.
 function counter(ctx, listId, i, f, item) {
@@ -282,7 +319,30 @@ function counter(ctx, listId, i, f, item) {
   return `<span class="ctr"><span class="pips-row">${pips}</span><b>${cur}/${max}</b><button ${attrs({ ...ids, "data-reload": true, class: "btn reload", "aria-label": `Refill ${name}`, ...priv })}>${esc(f.refillLabel ?? "Reload")}</button></span>`;
 }
 
-function itemInput(ctx, listId, i, f, item, { wrap = false, ...extra } = {}) {
+// Dice written in a field marked `roll = true` ("2d6+1 damage"): a chip for each, beside the field,
+// that opens the roller with them loaded (app.js). Updated as the text is typed (data-out).
+const DIE_GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="15" r="1.3"/><circle cx="15" cy="9" r="1.3"/><circle cx="9" cy="15" r="1.3"/></svg>';
+function diceChips(ctx, listId, i, fieldId) {
+  const def = ctx.spec.lists?.[listId];
+  const f = def?.fields?.find((x) => x.id === fieldId);
+  const item = ctx.character.lists?.[listId]?.[i];
+  if (!f || !item) return "";
+  const found = findDice(ctx.spec, item[f.id]);
+  if (!found.length) return "";
+  const title = def.fields.find((x) => x.role === "title") ?? def.fields[0];
+  const name = String(item[title?.id] ?? "").trim();
+  const label = name ? `${name}: ${f.label}` : f.label;
+  return found.map((d) => `<button type="button" class="dice-chip" ${attrs({ "data-roll-dice": d.pool.join(" "), "data-roll-mod": d.modifier || null, "data-roll-label": label, "aria-label": `Roll ${d.text}${name ? ` for ${name}` : ""}`, title: `Roll ${d.text}` })}>${DIE_GLYPH}${esc(d.text)}</button>`).join("");
+}
+
+function itemInput(ctx, listId, i, f, item, opts = {}) {
+  const html = itemControl(ctx, listId, i, f, item, opts);
+  if (!f.roll) return html;
+  const priv = privacy(ctx, (f.private || ctx.spec.lists[listId].private) && listKey(listId));
+  return `${html}<span ${attrs({ class: "dice-chips", "data-out": `diceChips:${listId}:${i}:${f.id}`, ...priv })}>${diceChips(ctx, listId, i, f.id)}</span>`;
+}
+
+function itemControl(ctx, listId, i, f, item, { wrap = false, ...extra } = {}) {
   if (f.type === "counter") return counter(ctx, listId, i, f, item);
   const v = item[f.id];
   const base = { "data-list": listId, "data-i": i, "data-f": f.id, "aria-label": `${f.label} ${i + 1}`, ...extra, ...privacy(ctx, (f.private || ctx.spec.lists[listId].private) && listKey(listId)) };
@@ -310,7 +370,7 @@ function cards(ctx, listId, def, items) {
     const badges = fields.filter((f) => f.role === "badge");
     const stats = fields.filter((f) => f.role === "stat");
     const rest = fields.filter((f) => !f.role);
-    const head = `<div class="th">${title ? itemInput(ctx, listId, i, title, item, { class: "tn", placeholder: title.label, wrap: true }) : ""}${badges.map((f) => `<label>${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { class: "num" })}</label>`).join("")}<button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove ${item[title?.id] || `${title?.label ?? "item"} ${i + 1}`}` })}>×</button></div>`;
+    const head = `<div class="th">${title ? itemInput(ctx, listId, i, title, item, { class: "tn", placeholder: title.label, wrap: true }) : ""}${badges.map((f) => `<label>${esc(f.label)} ${itemInput(ctx, listId, i, f, item, { class: "num" })}</label>`).join("")}${lookupBtn(def, listId, i, item[title?.id] || (def.itemLabel ?? "item").toLowerCase())}<button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove ${item[title?.id] || `${title?.label ?? "item"} ${i + 1}`}` })}>×</button></div>`;
     const restHtml = rest.map((f) => {
       if (f.type === "longtext") return itemInput(ctx, listId, i, f, item);
       if (f.type === "counter") return counterMax(f, item) ? `<div class="row">${esc(f.label)} ${counter(ctx, listId, i, f, item)}</div>` : "";
@@ -340,7 +400,7 @@ function table(ctx, listId, def, items) {
   const subs = (def.fields ?? []).filter((f) => f.type === "longtext");
   if (!items.length) return `<p class="empty">None yet.</p>${datalists(listId, def)}`;
   const rows = items.map((item, i) => {
-    const main = `<tr class="${subs.length ? "has-sub" : ""}">${cols.map((f) => `<td>${itemInput(ctx, listId, i, f, item, { class: f.type === "number" ? "num" : null, wrap: true, style: suggestWidth(f) })}</td>`).join("")}<td><button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove row ${i + 1}` })}>×</button></td></tr>`;
+    const main = `<tr class="${subs.length ? "has-sub" : ""}">${cols.map((f) => `<td>${itemInput(ctx, listId, i, f, item, { class: f.type === "number" ? "num" : null, wrap: true, style: suggestWidth(f) })}</td>`).join("")}<td>${lookupBtn(def, listId, i, item.name || `row ${i + 1}`)}<button class="del" ${attrs({ "data-del": listId, "data-i": i, "aria-label": `Remove row ${i + 1}` })}>×</button></td></tr>`;
     const sub = subs.map((f) => `<tr class="sub"><td colspan="${cols.length + 1}">${itemInput(ctx, listId, i, f, item)}</td></tr>`).join("");
     return main + sub;
   }).join("");
@@ -352,6 +412,7 @@ function table(ctx, listId, def, items) {
 const OUTPUTS = {
   derived: (ctx, id) => show(ctx.sheet.derived[id]),
   pool: (ctx, skillId) => dice(ctx, skillPool(ctx.spec, ctx.character, skillId)) + bonus(ctx, skillId),
+  diceChips,
   charMod: (ctx, id) => esc(signed(characteristicModifier(ctx.spec, ctx.character.characteristics?.[id])) || "—"),
   itemPool(ctx, listId, i, fieldId) {
     const skillId = ctx.character.lists?.[listId]?.[i]?.[fieldId];
@@ -362,7 +423,8 @@ const OUTPUTS = {
     const max = trackerMax(ctx.spec, ctx.character, ctx.sheet, t);
     const cur = ctx.character.trackers?.[id] ?? 0;
     const n = max.status === "ok" && max.value > 0 ? Math.min(60, max.value) : 10;
-    return `<div class="bar" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < cur ? "on" : ""}"></i>`).join("")}</div>`;
+    // A resource (LUCK, Bennies) is something to spend, not harm: it fills with the highlight, not red.
+    return `<div class="bar${t.kind === "resource" ? " resource" : ""}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < cur ? "on" : ""}"></i>`).join("")}</div>`;
   },
   trackerN: (ctx, id) => esc(ctx.character.trackers?.[id] ?? 0),
   trackerMax(ctx, id) {

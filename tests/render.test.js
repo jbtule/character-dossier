@@ -58,8 +58,8 @@ test("free-text table cells wrap; cells with suggestions stay inputs", () => {
 test("privateSections lists private fields and lists in layout order", async () => {
   const { privateSections } = await import("../src/render.js");
   const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
-  assert.deepEqual(privateSections(dl), ["Background", "Notes"]);
-  assert.deepEqual(privateSections(spec), ["Obligations", "Motivation", "Notes"]);
+  assert.deepEqual(privateSections(dl), ["Background", "Character notes"]);
+  assert.deepEqual(privateSections(spec), ["Obligations", "Motivation", "Character notes"]);
 });
 
 test("header fields, card titles and card lines wrap; suggestion cells get room", () => {
@@ -124,11 +124,19 @@ test("tracker reminders show their count only while the tracker is above 0", () 
   assert.match(body({ fatigue: 1 }), /-1 to all Trait rolls\. A 3rd level/);
 });
 
-test("every sheet section carries its name and short label for the phone index", () => {
+test("every jump point carries its name and short label: sections, and each field of a notes section with several", () => {
   const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
   const body = renderSheet({ spec: dl, character: normalizeCharacter(dl, { system: "deadlands" }), shown: new Set() }).body;
-  const navs = [...body.matchAll(/<section [^>]*id="([^"]+)"[^>]*data-nav="([^"]+)"[^>]*data-nav-short="([^"]+)"/g)].map((m) => `${m[1]}:${m[3]}`);
-  assert.deepEqual(navs, ["sec-characteristics:Attrib", "sec-trackers:Cond.", "sec-skills:Skills", "sec-weapons:Weapons", "sec-edges:Edges", "sec-hindrances:Hindr.", "sec-gear:Gear", "sec-powers:Powers", "sec-advances:Adv.", "sec-notes:Notes"]);
+  const navs = [...body.matchAll(/<(?:section|div) [^>]*id="([^"]+)"[^>]*data-nav="([^"]+)"[^>]*data-nav-short="([^"]+)"/g)].map((m) => `${m[1]}:${m[3]}`);
+  assert.deepEqual(navs, ["sec-characteristics:Attrib", "sec-trackers:Cond.", "sec-skills:Skills", "sec-weapons:Weapons", "sec-edges:Edges", "sec-hindrances:Hindr.", "sec-gear:Gear", "sec-powers:Powers", "sec-advances:Adv.", "sec-note-background:Backgr.", "sec-note-notes:Notes"]);
+  // The notes section itself isn't a jump point when its fields are.
+  assert.doesNotMatch(body, /<section [^>]*id="sec-notes"[^>]*data-nav=/);
+  // EotE's notes split the same way: Motivation and Notes.
+  const eoteBody = renderSheet({ spec, character, shown: new Set() }).body;
+  assert.match(eoteBody, /id="sec-note-motivation" data-nav="Motivation"/);
+  // A notes section with one field stays a single jump point.
+  const one = { ...spec, layout: spec.layout.map((s) => (s.type === "notes" ? { ...s, fields: ["notes"] } : s)) };
+  assert.match(renderSheet({ spec: one, character, shown: new Set() }).body, /<section [^>]*id="sec-notes"[^>]*data-nav="Notes"/);
 });
 
 test("the compact bar lists trackers, summary stats and active conditions", async () => {
@@ -136,7 +144,7 @@ test("the compact bar lists trackers, summary stats and active conditions", asyn
   const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
   const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
   ch.conditions = { shaken: true };
-  ch.powerPoints = 20; ch.trackers.power = 18;
+  ch.fields.powerPoints = 20; ch.trackers.power = 18;
   const html = miniSummary({ spec: dl, character: ch });
   const stats = [...html.matchAll(/<b>([^<]*)<\/b><small>([^<]*)<\/small>/g)].map((m) => `${m[2]} ${m[1]}`);
   assert.deepEqual(stats, ["Wounds 1/3", "Fatigue 0/2", "Bennies 3/3", "Power 18/20", "Parry 6", "Toughness 9"]);
@@ -165,4 +173,66 @@ test("skill dice pools are buttons that roll the skill", () => {
   assert.match(all, new RegExp(`<button type="button" class="pool" data-roll-skill="${skill.id}" aria-label="Roll ${skill.label}"`));
   // The pool's dice still refresh through data-out, now inside the button.
   assert.match(all, new RegExp(`data-roll-skill="${skill.id}"[^>]*><span data-out="pool:${skill.id}">`));
+});
+
+test("locked sections: a lock in the heading, and unlocking marks them editable", () => {
+  const locked = spec.layout.filter((s) => s.locked);
+  assert.ok(locked.length >= 2, "EotE locks its build sections");
+  const shut = html();
+  // Skills: locked by default, its lock in its heading, its rolls still there.
+  assert.match(shut, /<section data-locked [^>]*id="sec-skills"/);
+  assert.match(shut, /<button class="lock" data-lock="s:skills" aria-pressed="false" aria-label="Unlock Skills to edit"/);
+  assert.match(shut, /data-roll-skill=/);
+  // Weapons lock too; gear (carried and used up in play) doesn't.
+  assert.match(tag(shut, /<section[^>]*id="sec-weapons"[^>]*>/), /data-locked/);
+  assert.doesNotMatch(tag(shut, /<section[^>]*id="sec-gear"[^>]*>/), /data-locked/);
+  // Unlocked: marked editable, the lock says Lock.
+  const r = renderSheet({ spec, character, shown: new Set(), unlocked: new Set(["s:skills"]) });
+  const open = r.header + r.body;
+  assert.match(open, /<section data-unlocked [^>]*id="sec-skills"/);
+  assert.match(open, /data-lock="s:skills" aria-pressed="true" aria-label="Lock Skills"/);
+  assert.match(tag(open, /<section[^>]*id="sec-talents"[^>]*>/), /data-locked/);
+});
+
+test("dice written in a roll field get chips that load the roller", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, { system: "deadlands", lists: { powers: [{ name: "Bolt", effect: "2d6 damage, 3d6 with a raise" }], weapons: [{ name: "Colt", damage: "2d6+1", range: "12/24/48" }] } });
+  const body = renderSheet({ spec: dl, character: ch, shown: new Set() }).body;
+  assert.match(body, /<button type="button" class="dice-chip" data-roll-dice="d6 d6" data-roll-label="Bolt: Effect" aria-label="Roll 2d6 for Bolt"/);
+  assert.match(body, /data-roll-dice="d6 d6 d6"/);
+  assert.match(body, /data-roll-dice="d6 d6" data-roll-mod="1" data-roll-label="Colt: Damage"/);
+  // Only fields marked roll = true: the weapon's range isn't read.
+  assert.equal(body.match(/class="dice-chip"/g).length, 3);
+  // The chips follow the text as it's typed.
+  assert.match(body, /<span class="dice-chips" data-out="diceChips:powers:0:effect">/);
+});
+
+test("text boxes are never under 16px on screen (iOS zooms the page into smaller ones)", () => {
+  const css = fs.readFileSync(new URL("../src/styles.css", import.meta.url), "utf8").replace(/@media print\{[\s\S]*$/, "");
+  const small = [];
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const [, selector, body] = m;
+    if (!/(^|[\s,>(])(input|textarea|select)\b|\.roll-for|\.for\b|\.te\b/.test(selector) || /print-text|checkbox|radio/.test(selector)) continue;
+    const size = body.match(/font(?:-size)?:[^;]*?\b(\d+(?:\.\d+)?)px/);
+    if (size && +size[1] < 16) small.push(`${selector.trim()} (${size[1]}px)`);
+  }
+  assert.deepEqual(small, []);
+});
+
+test("a resource tracker (Bennies) fills with the highlight; harm (Wounds) stays red", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
+  const out = renderSheet({ spec: dl, character: ch, shown: new Set() }).body;
+  assert.match(out, /data-out="tracker:bennies" class="tw"><div class="bar resource"/);
+  assert.match(out, /data-out="tracker:wounds" class="tw"><div class="bar"/);
+});
+
+test("an ace's throws so far read with a trailing + (or − for a critical failure)", async () => {
+  const { aceSoFar } = await import("../src/roller.js");
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const d = { die: "d6", face: 5, aces: [5, 1] };
+  assert.equal(aceSoFar(dl, d, 0), "Ace 6 +");
+  assert.equal(aceSoFar(dl, d, 1), "Ace 6 + 6 +");
+  const cpr = loadSpecFile(fileURLToPath(new URL("../systems/cyberpunkred/system.toml", import.meta.url)));
+  assert.equal(aceSoFar(cpr, { die: "d10", face: 0, aces: [6] }, 0), "Critical failure 1 −");
 });

@@ -4,14 +4,15 @@ import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 import { roll } from "../src/engine/dice.js";
 import {
-  emptyLog, normalizeLog, record, forgetCharacter, resetFaces, replay, history, dieStats, characterSummary,
+  emptyLog, normalizeLog, record, setModifier, setLabel, forgetCharacter, resetFaces, replay, history, dieStats, characterSummary,
   verdict, HISTORY_LIMIT, MIN_PER_FACE,
 } from "../src/engine/rolllog.js";
-import { trayHtml, poolHtml, resultHtml, historyHtml, statsHtml, faceShort, dieFaceLabels } from "../src/roller.js";
+import { trayHtml, traitsHtml, poolHtml, resultHtml, historyHtml, statsHtml, faceShort, dieFaceLabels } from "../src/roller.js";
 
 const spec = (id) => loadSpecFile(fileURLToPath(new URL(`../systems/${id}/system.toml`, import.meta.url)));
 const eote = spec("eote");
 const deadlands = spec("deadlands");
+const PLAIN = { rules: false }; // plain faces: these tests are about logging, not Aces
 
 // A source that returns the given values in order.
 const script = (...values) => {
@@ -21,9 +22,9 @@ const script = (...values) => {
 
 test("record counts faces per system and keeps each character's rolls, newest first", () => {
   const log = emptyLog();
-  record(log, deadlands, "a", roll(deadlands, ["d6", "wild"], script(5, 0)), 1000);
-  record(log, deadlands, "a", roll(deadlands, ["d6"], script(5)), 2000);
-  record(log, deadlands, "b", roll(deadlands, ["d8"], script(2)), 3000);
+  record(log, deadlands, "a", roll(deadlands, ["d6", "wild"], script(5, 0), PLAIN), 1000);
+  record(log, deadlands, "a", roll(deadlands, ["d6"], script(5), PLAIN), 2000);
+  record(log, deadlands, "b", roll(deadlands, ["d8"], script(2), PLAIN), 3000);
   assert.deepEqual(log.faces.deadlands.d6, [0, 0, 0, 0, 0, 2]);
   assert.deepEqual(log.faces.deadlands.wild, [1, 0, 0, 0, 0, 0]);
   assert.deepEqual(log.faces.deadlands.d8, [0, 0, 1, 0, 0, 0, 0, 0]);
@@ -34,7 +35,7 @@ test("record counts faces per system and keeps each character's rolls, newest fi
 
 test("history is capped; forgetting a character keeps the device's face counts", () => {
   const log = emptyLog();
-  for (let i = 0; i < HISTORY_LIMIT + 10; i++) record(log, deadlands, "a", roll(deadlands, ["d4"], script(i % 4)), i);
+  for (let i = 0; i < HISTORY_LIMIT + 10; i++) record(log, deadlands, "a", roll(deadlands, ["d4"], script(i % 4), PLAIN), i);
   assert.equal(log.characters.a.length, HISTORY_LIMIT);
   assert.equal(log.characters.a[0].t, HISTORY_LIMIT + 9);
   assert.equal(log.faces.deadlands.d4.reduce((a, b) => a + b), HISTORY_LIMIT + 10);
@@ -47,7 +48,7 @@ test("history is capped; forgetting a character keeps the device's face counts",
 
 test("a die whose faces changed starts counting again", () => {
   const log = { faces: { deadlands: { d6: [9, 9, 9, 9] } }, characters: {} };
-  record(log, deadlands, null, roll(deadlands, ["d6"], script(0)));
+  record(log, deadlands, null, roll(deadlands, ["d6"], script(0), PLAIN));
   assert.deepEqual(log.faces.deadlands.d6, [1, 0, 0, 0, 0, 0]);
   assert.deepEqual(log.characters, {});
 });
@@ -79,7 +80,7 @@ test("dieStats: counts, averages and verdicts", () => {
   assert.equal(stats().d6.verdict, "few");
 
   // Perfectly even d6 rolls: fair, average 3.5.
-  for (let i = 0; i < 60; i++) record(log, deadlands, null, roll(deadlands, ["d6"], script(i % 6)));
+  for (let i = 0; i < 60; i++) record(log, deadlands, null, roll(deadlands, ["d6"], script(i % 6), PLAIN));
   let d6 = stats().d6;
   assert.equal(d6.n, 60);
   assert.equal(d6.mean, 3.5);
@@ -87,7 +88,7 @@ test("dieStats: counts, averages and verdicts", () => {
   assert.equal(d6.verdict, "fair");
 
   // A d6 that only rolls 6s.
-  for (let i = 0; i < 60; i++) record(log, deadlands, null, roll(deadlands, ["d6"], script(5)));
+  for (let i = 0; i < 60; i++) record(log, deadlands, null, roll(deadlands, ["d6"], script(5), PLAIN));
   d6 = stats().d6;
   assert.equal(d6.verdict, "unlikely");
 
@@ -116,7 +117,7 @@ test("the tray offers every rollable die; the pool removes by position", () => {
 });
 
 test("results show faces, totals and symbol tallies", () => {
-  const dl = resultHtml(deadlands, roll(deadlands, ["d8", "unskilled"], script(7, 0)));
+  const dl = resultHtml(deadlands, roll(deadlands, ["d8", "unskilled"], script(7, 0), PLAIN));
   assert.match(dl, /<b>8<\/b>/);
   assert.match(dl, /<b>−1<\/b>/); // unskilled rolled 1, minus 2
   assert.match(dl, /Unskilled \(d4−2\): −1 \(1 − 2\)/);
@@ -165,7 +166,7 @@ test("3D dice print the physical die's faces", () => {
 });
 
 test("a concealed result has the same layout, with faces, totals and tooltips hidden", () => {
-  const r = roll(deadlands, ["d8", "d6"], script(7, 2));
+  const r = roll(deadlands, ["d8", "d6"], script(7, 2), PLAIN);
   const shown = resultHtml(deadlands, r);
   const hidden = resultHtml(deadlands, r, { concealed: true });
   assert.match(hidden, /class="rolled-dice concealed" aria-hidden="true"/);
@@ -198,7 +199,7 @@ test("stats offer to roll what a fairness check still needs", () => {
 });
 
 test("a roll from a skill keeps its name and modifier: logged, totalled and shown", () => {
-  const r = roll(deadlands, ["d8"], script(4)); // rolls a 5
+  const r = roll(deadlands, ["d8"], script(4), PLAIN); // rolls a 5
   r.label = "Shooting";
   r.modifier = 2;
   r.total += 2;
@@ -208,8 +209,82 @@ test("a roll from a skill keeps its name and modifier: logged, totalled and show
   assert.equal(back.total, 7);
   assert.equal(back.label, "Shooting");
   assert.match(resultHtml(deadlands, r), /Total<\/small> <b>7<\/b> <small>\(5 \+ 2\)<\/small>/);
-  assert.match(historyHtml(deadlands, [back]), /<b class="for">Shooting<\/b>/);
+  assert.match(historyHtml(deadlands, [back]), /<input class="for" type="text" maxlength="60" data-roll-time="1000" value="Shooting" placeholder="Add label"/);
   // Plain rolls are unchanged.
-  const plain = record(emptyLog(), deadlands, "a", roll(deadlands, ["d8"], script(4)), 1);
+  const plain = record(emptyLog(), deadlands, "a", roll(deadlands, ["d8"], script(4), PLAIN), 1);
   assert.deepEqual(plain.characters.a[0], { t: 1, d: [["d8", 4]] });
+});
+
+test("a logged roll's modifier can change after the roll; its faces can't", () => {
+  const r = roll(deadlands, ["d6", "d6"], script(3, 5), PLAIN);
+  const log = record(emptyLog(), deadlands, "c1", { ...r, label: "Bolt", modifier: 1, total: r.total + 1 }, 1000);
+  setModifier(log, "c1", 1000, -2);
+  const [h] = history(deadlands, log, "c1");
+  assert.equal(h.modifier, -2);
+  assert.equal(h.total, r.total - 2);
+  assert.deepEqual(h.dice.map((d) => d.face), r.dice.map((d) => d.face));
+  setModifier(log, "c1", 1000, 0);
+  assert.equal(history(deadlands, log, "c1")[0].modifier, undefined);
+  // Face counts are untouched; an unknown roll is ignored.
+  assert.deepEqual(setModifier(log, "c1", 5, 3), log);
+});
+
+test("a result shows the highest and lowest numbered die when there are several", () => {
+  const two = resultHtml(deadlands, roll(deadlands, ["d6", "d8"], script(1, 6), PLAIN));
+  assert.match(two, /Highest<\/small> <b>7<\/b>.*Lowest<\/small> <b>2<\/b>/);
+  assert.doesNotMatch(resultHtml(deadlands, roll(deadlands, ["d6"], script(1), PLAIN)), /Highest/);
+  assert.doesNotMatch(resultHtml(eote, roll(eote, ["ability", "ability"], script(1, 2))), /Highest/);
+});
+
+test("characteristic roll buttons show their dice and modifier, and carry the full name", () => {
+  const html = traitsHtml(deadlands, "Attributes", [{ id: "vigor", label: "Vigor", short: "Vig", pool: ["d12", "wild"], modifier: 1 }]);
+  assert.match(html, /<span class="traits-title">Attributes<\/span>/);
+  assert.match(html, /data-roll-char="vigor" aria-label="Roll Vigor: 1 d12, 1 Wild die \+1" title="Vigor"><span>Vig<\/span>/);
+  assert.match(html, /<small>\+1<\/small>/);
+  assert.equal(traitsHtml(deadlands, "Attributes", []), "");
+});
+
+test("a logged roll's label can be added, changed or cleared later", () => {
+  const r = roll(deadlands, ["d6"], script(3), PLAIN);
+  const log = record(emptyLog(), deadlands, "c1", r, 1000);
+  assert.equal(history(deadlands, log, "c1")[0].label, undefined);
+  setLabel(log, "c1", 1000, "  vs. the bandit  ");
+  assert.equal(history(deadlands, log, "c1")[0].label, "vs. the bandit");
+  setLabel(log, "c1", 1000, "x".repeat(80));
+  assert.equal(history(deadlands, log, "c1")[0].label.length, 60);
+  setLabel(log, "c1", 1000, "");
+  assert.equal(history(deadlands, log, "c1")[0].label, undefined);
+  // Every roll in History has a label box, empty or not.
+  assert.match(historyHtml(deadlands, history(deadlands, log, "c1")), /<input class="for"[^>]*value=""[^>]*placeholder="Add label"/);
+});
+
+test("stats explain how fairness is checked, closed unless asked to stay open", () => {
+  const html = statsHtml(eote, dieStats(eote, emptyLog()), characterSummary(emptyLog(), "a"), "A");
+  assert.match(html, /<details class="fair-help" id="fair-help"><summary>How is fairness checked\?<\/summary>/);
+  assert.match(html, /chi-square \(χ²\) test/);
+  assert.match(html, /at least 5 times/); // MIN_PER_FACE
+  assert.match(statsHtml(eote, dieStats(eote, emptyLog()), characterSummary(emptyLog(), "a"), "A", { helpOpen: true }), /id="fair-help" open>/);
+});
+
+test("an aced roll logs every throw and replays with its aces", () => {
+  const log = emptyLog();
+  const r = roll(deadlands, ["d6", "wild"], script(5, 2, 1)); // d6 6, ace 3 (= 9); wild 2
+  record(log, deadlands, "a", r, 1000);
+  assert.deepEqual(log.faces.deadlands.d6, [0, 0, 1, 0, 0, 1]); // both throws count toward fairness
+  assert.deepEqual(log.characters.a[0].d, [["d6", 5, 2], ["wild", 1]]);
+  const [h] = history(deadlands, log, "a");
+  assert.equal(h.dice[0].value, 9);
+  assert.equal(h.total, 9); // keeps the higher die (the Wild Die rolled 2)
+  assert.equal(h.kept, 0);
+  assert.match(resultHtml(deadlands, r), /Ace 6 \+ 3/);
+  assert.match(resultHtml(deadlands, r), /<small>Result<\/small> <b>9<\/b>/);
+});
+
+test("History shows a roll's warnings; the live result hides them while the dice roll", () => {
+  const log = emptyLog();
+  const r = roll(deadlands, ["d10", "wild"], script(0, 0));
+  record(log, deadlands, "a", r, 1000);
+  assert.match(historyHtml(deadlands, history(deadlands, log, "a")), /Critical failure: both dice show 1/);
+  assert.match(resultHtml(deadlands, r), /class="roll-warn" role="alert"/);
+  assert.doesNotMatch(resultHtml(deadlands, r, { concealed: true }), /roll-warn/);
 });

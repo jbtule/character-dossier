@@ -31,6 +31,46 @@ export const THEMES = {
     fill: { light: "#1d5c45", dark: "#163d2e" }, // header band; darker than the text accent in dark mode
     fonts: "https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap",
   },
+  neon: {
+    label: "Neon",
+    surfaces: {
+      light: { bg: "#ecebef", panel: "#faf9fc", ink: "#16131a" },
+      dark: { bg: "#0c0b0f", panel: "#16141b", ink: "#16131a" },
+    },
+    lead: { light: "#a3166f", dark: "#ff6ad0" },
+    fill: { light: "#a3166f", dark: "#6e0f4c" }, // header band; darker than the text accent in dark mode
+    fonts: "https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=Share+Tech+Mono&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap",
+  },
+  monitor: {
+    label: "Monitor",
+    surfaces: {
+      light: { bg: "#dcdccb", panel: "#e9e9da", ink: "#132217" },
+      dark: { bg: "#030805", panel: "#08120b", ink: "#132217" },
+    },
+    lead: { light: "#18602d", dark: "#41ff7a" },
+    fill: { light: "#1d4a2a", dark: "#0f3a1c" }, // header band; darker than the text accent in dark mode
+    fonts: "https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&display=swap",
+  },
+  castle: {
+    label: "Castle",
+    surfaces: {
+      light: { bg: "#d9d7d1", panel: "#ebe9e4", ink: "#1d1c1a" },
+      dark: { bg: "#141518", panel: "#1d1f23", ink: "#1d1c1a" },
+    },
+    lead: { light: "#284a7e", dark: "#93b3e6" },
+    fill: { light: "#284a7e", dark: "#1e3456" }, // header band; darker than the text accent in dark mode
+    fonts: "https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,600;1,400&display=swap",
+  },
+  dusk: {
+    label: "Dusk & Dawn",
+    surfaces: {
+      light: { bg: "#dcdfe6", panel: "#f1f2f6", ink: "#1d2030" },
+      dark: { bg: "#161927", panel: "#1f2334", ink: "#1d2030" },
+    },
+    lead: { light: "#9a3f52", dark: "#e6a0ad" },
+    fill: { light: "#3a4160", dark: "#2c3352" }, // header band: slate blue, with the rose accent elsewhere
+    fonts: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Josefin+Sans:wght@500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap",
+  },
   plain: {
     label: "Plain",
     surfaces: {

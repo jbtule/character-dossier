@@ -1,0 +1,561 @@
+# Three-Action Fantasy 2e (ORC): system spec for Character Dossier.
+# The build turns this file into the JSON the app loads. See docs/DESIGN.md for the format.
+# Spec files are CC0 (systems/LICENSE.md). The rules come from Paizo's Player Core, which is open under
+# the ORC License (see the disclaimer). The game's own name is Paizo's trademark (ORC Reserved
+# Material), so this sheet doesn't use it: the book is named only in the ORC credit the license requires.
+# Notes are short reminders in our own words; check the rules.
+#
+# Attributes are modifiers (−5 to +7), as in the Remaster. Skills, saves and Perception use the
+# pips as proficiency: 1 Trained, 2 Expert, 3 Master, 4 Legendary (0 is untrained). A check is a
+# d20 + the attribute modifier + the proficiency bonus (2 × rank + level once trained).
+
+id = "threeaction"              # must match the folder name
+name = "Three-Action Fantasy 2e (ORC)"
+forUseWith = "three-action fantasy 2e (ORC)"  # the picker shows "For use with …"; the trademarked game name isn't used
+specVersion = 1
+version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)
+theme = "castle"                # sheet look: see src/themes.js
+
+disclaimer = """
+Unofficial fan tool, not affiliated with or endorsed by Paizo Inc. \
+This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online \
+at various locations including paizo.com/orclicense, azoralaw.com/orclicense, and others. All warranties are disclaimed \
+as set forth therein. Attribution: its game rules are based on Pathfinder Player Core © 2023 Paizo Inc."""
+
+characteristics = [
+  { id = "str", label = "Strength",     abbr = "Str", start = 0 },
+  { id = "dex", label = "Dexterity",    abbr = "Dex", start = 0 },
+  { id = "con", label = "Constitution", abbr = "Con", start = 0 },
+  { id = "int", label = "Intelligence", abbr = "Int", start = 0 },
+  { id = "wis", label = "Wisdom",       abbr = "Wis", start = 0 },
+  { id = "cha", label = "Charisma",     abbr = "Cha", start = 0 },
+]
+
+# Each attribute is picked as a modifier.
+characteristicValues = [
+  { value = -5, label = "−5" }, { value = -4, label = "−4" }, { value = -3, label = "−3" },
+  { value = -2, label = "−2" }, { value = -1, label = "−1" }, { value = 0, label = "+0" },
+  { value = 1, label = "+1" }, { value = 2, label = "+2" }, { value = 3, label = "+3" },
+  { value = 4, label = "+4" }, { value = 5, label = "+5" }, { value = 6, label = "+6" },
+  { value = 7, label = "+7" },
+]
+
+skillGroups = ["Saves & Perception", "Skills"]
+skillMaxRank = 4
+skillRankLabels = ["Trained", "Expert", "Master", "Legendary"]
+# The bonus after the d20: the attribute modifier, plus 2 × rank + level once trained.
+skillModifier = "characteristic + (if rank > 0 then 2 * rank + level else 0)"
+characteristicRollModifier = "value"
+
+# Lore is taken for a subject the player names, in "Lore subjects".
+skills = [
+  { id = "perception", label = "Perception", characteristic = "wis", group = "Saves & Perception" },
+  { id = "fortitude",  label = "Fortitude",  characteristic = "con", group = "Saves & Perception" },
+  { id = "reflex",     label = "Reflex",     characteristic = "dex", group = "Saves & Perception" },
+  { id = "will",       label = "Will",       characteristic = "wis", group = "Saves & Perception" },
+  { id = "acrobatics",   label = "Acrobatics",   characteristic = "dex", group = "Skills" },
+  { id = "arcana",       label = "Arcana",       characteristic = "int", group = "Skills" },
+  { id = "athletics",    label = "Athletics",    characteristic = "str", group = "Skills" },
+  { id = "crafting",     label = "Crafting",     characteristic = "int", group = "Skills" },
+  { id = "deception",    label = "Deception",    characteristic = "cha", group = "Skills" },
+  { id = "diplomacy",    label = "Diplomacy",    characteristic = "cha", group = "Skills" },
+  { id = "intimidation", label = "Intimidation", characteristic = "cha", group = "Skills" },
+  { id = "lore1",        label = "Lore 1",       characteristic = "int", group = "Skills" },
+  { id = "lore2",        label = "Lore 2",       characteristic = "int", group = "Skills" },
+  { id = "medicine",     label = "Medicine",     characteristic = "wis", group = "Skills" },
+  { id = "nature",       label = "Nature",       characteristic = "wis", group = "Skills" },
+  { id = "occultism",    label = "Occultism",    characteristic = "int", group = "Skills" },
+  { id = "performance",  label = "Performance",  characteristic = "cha", group = "Skills" },
+  { id = "religion",     label = "Religion",     characteristic = "wis", group = "Skills" },
+  { id = "society",      label = "Society",      characteristic = "int", group = "Skills" },
+  { id = "stealth",      label = "Stealth",      characteristic = "dex", group = "Skills" },
+  { id = "survival",     label = "Survival",     characteristic = "wis", group = "Skills" },
+  { id = "thievery",     label = "Thievery",     characteristic = "dex", group = "Skills" },
+]
+
+# On/off conditions; ones with a value (Frightened 2) are trackers. Short reminders; check the rules.
+conditions = [
+  { id = "offGuard",    label = "Off-guard",    note = "−2 circumstance penalty to AC." },
+  { id = "prone",       label = "Prone",        note = "Off-guard; −2 to attack rolls. Standing up takes an action." },
+  { id = "grabbed",     label = "Grabbed",      note = "Immobilized and off-guard." },
+  { id = "restrained",  label = "Restrained",   note = "Immobilized and off-guard; no attacks or manipulate actions except to escape." },
+  { id = "blinded",     label = "Blinded",      note = "Can't see; everything is hidden to you. −4 to Perception." },
+  { id = "concealed",   label = "Concealed",    note = "Attacks against you need a DC 5 flat check." },
+  { id = "invisible",   label = "Invisible",    note = "Undetected or hidden to those who can't see you." },
+  { id = "fatigued",    label = "Fatigued",     note = "−1 to AC and saves; can't explore while traveling." },
+  { id = "unconscious", label = "Unconscious",  note = "Off-guard, −4 to AC, Perception and Reflex; blinded and prone." },
+]
+
+summary = ["hp", "hpMax", "ac"]
+
+trackers = [
+  { id = "heroPoints", label = "Hero Points", short = "Hero", max = "3", kind = "resource", note = "{n} to spend: reroll a check, or avoid dying." },
+  { id = "focusPoints", label = "Focus Points", short = "Focus", max = "3", kind = "resource", compact = false, note = "{n} to cast focus spells; Refocus to regain one." },
+  { id = "dying",      label = "Dying",       max = "4", compact = false, note = "Dying {n}. At Dying 4 you die." },
+  { id = "wounded",    label = "Wounded",     max = "3", compact = false, note = "Wounded {n}: add it to Dying when you go down." },
+  { id = "doomed",     label = "Doomed",      max = "3", compact = false, note = "Doomed {n}: your Dying limit drops by {n}." },
+  { id = "frightened", label = "Frightened",  max = "4", note = "−{n} to all checks and DCs; goes down 1 each turn." },
+  { id = "sickened",   label = "Sickened",    max = "4", note = "−{n} to all checks and DCs; can't eat or drink." },
+]
+
+[fields]
+name       = { label = "Name",       type = "text" }
+ancestry   = { label = "Ancestry",   type = "text" }
+heritage   = { label = "Heritage",   type = "text" }
+background = { label = "Background", type = "text" }
+class      = { label = "Class",      type = "text", options = ["Alchemist", "Barbarian", "Bard", "Champion", "Cleric", "Druid", "Fighter", "Investigator", "Monk", "Oracle", "Ranger", "Rogue", "Sorcerer", "Witch", "Wizard"] }
+player     = { label = "Player",     type = "text" }
+traits     = { label = "Traits",     type = "text" }
+size       = { label = "Size",       type = "text", options = ["Tiny", "Small", "Medium", "Large"] }
+level      = { label = "Level",      type = "number" }
+xp         = { label = "XP",         type = "number" }
+hp         = { label = "HP",         type = "number" }
+hpMax      = { label = "HP max",     type = "number" }
+tempHp     = { label = "Temp HP",    type = "number" }
+ac         = { label = "AC",         type = "number" }
+speed      = { label = "Speed (ft)", type = "number" }
+classDC    = { label = "Class DC",   type = "number" }
+armor      = { label = "Armor",      type = "text" }
+shield     = { label = "Shield",     type = "text" }
+shieldBonus = { label = "Shield AC", type = "number" }
+shieldHardness = { label = "Hardness", type = "number" }
+shieldHp   = { label = "Shield HP",  type = "number" }
+shieldHpMax = { label = "Shield max HP", type = "number" }
+shieldBt   = { label = "Broken at",  type = "number" }
+senses     = { label = "Senses",     type = "text" }
+resistances = { label = "Resistances & immunities", type = "text" }
+tradition  = { label = "Tradition",  type = "text", options = ["Arcane", "Divine", "Occult", "Primal"] }
+casting    = { label = "Casting",    type = "text", options = ["Prepared", "Spontaneous"] }
+spellAttack = { label = "Spell attack", type = "number" }
+spellDC    = { label = "Spell DC",   type = "number" }
+cp         = { label = "CP",         type = "number" }
+sp         = { label = "SP",         type = "number" }
+gp         = { label = "GP",         type = "number" }
+pp         = { label = "PP",         type = "number" }
+languages  = { label = "Languages",  type = "longtext" }
+ancestryFeatures = { label = "Ancestry & heritage features", type = "longtext" }
+classFeatures = { label = "Class features", type = "longtext" }
+personality = { label = "Personality & appearance", type = "longtext" }
+backstory  = { label = "Backstory",  type = "longtext", private = true }
+notes      = { label = "Character notes", short = "Notes",      type = "longtext", private = true }
+
+[dice]
+d4  = { label = "d4",  text = "d4",  color = "#5b3f8c", sides = 4 }
+d6  = { label = "d6",  text = "d6",  color = "#2f6b4f", sides = 6 }
+d8  = { label = "d8",  text = "d8",  color = "#8a5a1c", sides = 8 }
+d10 = { label = "d10", text = "d10", color = "#2b5a85", sides = 10 }
+d12 = { label = "d12", text = "d12", color = "#8a2b3a", sides = 12 }
+d20 = { label = "d20", text = "d20", color = "#284a7e", sides = 20 }
+
+[skillRoll]
+d20 = "1"
+
+[characteristicRoll]
+d20 = "1"
+
+# A Hero Point rerolls a check; keep the second result.
+reroll = { tracker = "heroPoints", needs = "d20", label = "Reroll with a Hero Point" }
+
+[[rollWarnings]]
+tops = 1
+of = "d20"
+text = "Natural 20: one degree of success better."
+
+[[rollWarnings]]
+ones = "all"
+needs = "d20"
+text = "Natural 1: one degree of success worse."
+
+[derived]
+bulk      = { label = "Bulk",        formula = 'sumOf("gear", "totalBulk")' }
+encumbered = { label = "Encumbered at", formula = "5 + str" }
+maxBulk   = { label = "Max Bulk",    formula = "10 + str" }
+bulkOver  = { label = "Over by",     formula = "max(0, bulk - encumbered)" }
+
+# ---------- Lists ----------
+
+[lists.strikes]
+label = "Strikes"
+itemLabel = "Strike"
+display = "cards"
+fields = [
+  { id = "name",   label = "Weapon",  type = "text", role = "title" },
+  { id = "attack", label = "Attack",  type = "text", role = "stat" },
+  { id = "map",    label = "MAP",     type = "text", role = "stat", options = ["−5 / −10", "−4 / −8"] },
+  { id = "damage", label = "Damage",  type = "text", role = "stat", roll = true, options = ["1d4", "1d6", "1d8", "1d10", "1d12", "2d6", "2d8"] },
+  { id = "type",   label = "Type",    type = "text", role = "stat", options = ["B", "P", "S"] },
+  { id = "traits", label = "Traits",  type = "text", options = ["Agile", "Finesse", "Reach", "Thrown", "Two-hand", "Versatile", "Deadly", "Fatal", "Forceful", "Sweep", "Trip"] },
+  { id = "range",  label = "Range",   type = "text" },
+]
+
+[lists.feats]
+label = "Feats & features"
+short = "Feats"
+itemLabel = "Feat"
+display = "table"
+fields = [
+  { id = "name",  label = "Feat",  type = "text" },
+  { id = "kind",  label = "Kind",  type = "text", options = ["Ancestry", "Background", "Class", "General", "Skill", "Boosts"] },
+  { id = "level", label = "Level", type = "number" },
+  { id = "notes", label = "Notes", type = "text", optional = true },
+]
+
+[lists.spells]
+label = "Spells"
+itemLabel = "Spell"
+display = "table"
+fields = [
+  { id = "name",    label = "Spell",   type = "text" },
+  { id = "rank",    label = "Rank",    type = "text", options = ["Cantrip", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Focus"] },
+  { id = "actions", label = "Actions", type = "text", options = ["1", "2", "3", "Reaction", "Free", "1 minute", "10 minutes"] },
+  { id = "range",   label = "Range",   type = "text", optional = true },
+  { id = "defense", label = "Defense", type = "text", optional = true, options = ["AC", "Fortitude", "Reflex", "Will", "Basic Fortitude", "Basic Reflex", "Basic Will"] },
+  { id = "effect",  label = "Effect",  type = "longtext", optional = true, roll = true },
+]
+
+[lists.slots]
+label = "Spell slots"
+itemLabel = "Slot rank"
+display = "table"
+fields = [
+  { id = "rank",  label = "Rank",  type = "text", options = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Focus"] },
+  { id = "slots", label = "Slots", type = "number" },
+  { id = "left",  label = "Left",  type = "counter", max = "slots", refillLabel = "Rest" },
+]
+
+[lists.gear]
+label = "Inventory"
+itemLabel = "Item"
+display = "table"
+fields = [
+  { id = "name",  label = "Item",  type = "text" },
+  { id = "qty",   label = "Qty",   type = "number" },
+  { id = "bulk",  label = "Bulk",  type = "number" },
+  { id = "invested", label = "Invested", type = "bool", optional = true },
+]
+
+[lists.gear.itemFormulas]
+totalBulk = "(if qty > 0 then qty else 1) * bulk"
+
+[lists.gear.meter]
+label = "Bulk"
+value = "bulk"
+max = "maxBulk"
+overNote = "Encumbered: {bulkOver} Bulk over."
+note = "Light items are 0.1 Bulk. Over 5 + Str you're encumbered; 10 + Str is the most you can carry. Up to 10 items can be invested."
+
+# Armor, weapon and other proficiencies that aren't rolled as checks
+[lists.profs]
+label = "Armor & weapon proficiencies"
+short = "Proficiencies"
+itemLabel = "Proficiency"
+display = "table"
+fields = [
+  { id = "name", label = "In",   type = "text", options = ["Unarmored", "Light armor", "Medium armor", "Heavy armor", "Unarmed", "Simple weapons", "Martial weapons", "Advanced weapons", "Class DC", "Spell attack", "Spell DC"] },
+  { id = "rank", label = "Rank", type = "text", options = ["Trained", "Expert", "Master", "Legendary"] },
+]
+
+[lists.lore]
+label = "Lore subjects"
+short = "Lore"
+itemLabel = "Lore"
+display = "table"
+fields = [
+  { id = "skill", label = "Skill", type = "text", options = ["Lore 1", "Lore 2"] },
+  { id = "name",  label = "Subject", type = "text" },
+]
+
+# ---------- Layout ----------
+
+[[layout]]
+type = "header"
+fields = ["name", "ancestry", "heritage", "background", "class", "player"]
+badges = ["level", "xp", "gp"]
+
+[[layout]]
+type = "characteristics"
+locked = true # set at character creation and advancement: unlock to edit
+label = "Attributes"
+display = "dials"
+span = "full"
+
+[[layout]]
+type = "trackers"
+label = "Defense & health"
+extra = ["hp", "hpMax", "tempHp", "ac", "speed", "classDC"]
+span = "half"
+
+[[layout]]
+type = "list"
+list = "strikes"
+locked = true # set when gear changes: unlock to edit
+extra = ["shieldBonus", "shieldHardness", "shieldHp", "shieldHpMax", "shieldBt"]
+span = "half"
+
+[[layout]]
+type = "skills"
+locked = true # set at character creation and advancement: unlock to edit
+label = "Proficiencies"
+columns = [["Saves & Perception"], ["Skills"]]
+span = "full"
+
+[[layout]]
+type = "list"
+list = "profs"
+locked = true
+short = "Armor & weapons"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "lore"
+short = "Lore"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "feats"
+locked = true # set at character creation and advancement: unlock to edit
+span = "full"
+
+[[layout]]
+type = "list"
+list = "slots"
+short = "Slots"
+extra = ["spellAttack", "spellDC"]
+span = "half"
+
+[[layout]]
+type = "list"
+list = "spells"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "gear"
+short = "Gear"
+extra = ["cp", "sp", "pp"]
+span = "full"
+
+[[layout]]
+type = "notes"
+fields = ["traits", "size", "senses", "resistances", "armor", "shield", "tradition", "casting", "languages", "ancestryFeatures", "classFeatures", "personality", "backstory", "notes"]
+span = "full"
+
+# ---------- Import from a filled-in PDF ----------
+# Import… also takes Tavern Scribe's fillable second-edition sheet (a fan sheet). Its fields are
+# named like "skill.arcana.rank.e": a tick in T, E, M or L sets the rank (the highest one wins, as
+# the rules run in that order). Totals the sheet works out are ignored: the app works them out too.
+[pdfImport]
+label = "Tavern Scribe character sheet"
+detect = ["character.ancestry", "heroPoints.1", "skill.lore1.name"]
+leftovers = "notes"
+ignore = [
+  '/\.(total|attr|prof|item|armor|partial)$/', '/^page\d\.characterName$/', '/^bulk\./', '/^ac\./',
+  '/^armor\.rank\./', '/^strike\.\d\.rank\./', '/^slots\.\d+\.cast\./', "shield.raised",
+  '/^spellcasting\.(attack|dc)\.rank\./', '/^classDc\.rank\./',
+]
+
+[[pdfImport.rules]]
+field = '/^character\.(name|class|level|xp|ancestry|heritage|background|traits)$/'
+to = "$1"
+[[pdfImport.rules]]
+field = '/^heroPoints\.\d$/'
+value = "1"
+to = "trackers.heroPoints"
+append = ""
+[[pdfImport.rules]]
+field = '/^attribute\.(str|dex|con|int|wis|cha)\.modifier$/'
+to = "characteristics"
+key = "$1"
+
+# Ranks: perception, saves and skills. T, E, M, L in that order, so the highest tick wins.
+[[pdfImport.rules]]
+field = '/^(?:skill\.(\w+)|(perception)|save\.(fort|ref|will))\.rank\.t$/'
+value = "1"
+to = "skills"
+key = "$1$2$3"
+keys = { acrobatics = "acrobatics", arcana = "arcana", athletics = "athletics", crafting = "crafting", deception = "deception", diplomacy = "diplomacy", intimidation = "intimidation", lore1 = "lore1", lore2 = "lore2", medicine = "medicine", nature = "nature", occultism = "occultism", performance = "performance", religion = "religion", society = "society", stealth = "stealth", survival = "survival", thievery = "thievery", perception = "perception", fort = "fortitude", ref = "reflex", will = "will" }
+[[pdfImport.rules]]
+field = '/^(?:skill\.(\w+)|(perception)|save\.(fort|ref|will))\.rank\.e$/'
+value = "2"
+to = "skills"
+key = "$1$2$3"
+keys = { acrobatics = "acrobatics", arcana = "arcana", athletics = "athletics", crafting = "crafting", deception = "deception", diplomacy = "diplomacy", intimidation = "intimidation", lore1 = "lore1", lore2 = "lore2", medicine = "medicine", nature = "nature", occultism = "occultism", performance = "performance", religion = "religion", society = "society", stealth = "stealth", survival = "survival", thievery = "thievery", perception = "perception", fort = "fortitude", ref = "reflex", will = "will" }
+[[pdfImport.rules]]
+field = '/^(?:skill\.(\w+)|(perception)|save\.(fort|ref|will))\.rank\.m$/'
+value = "3"
+to = "skills"
+key = "$1$2$3"
+keys = { acrobatics = "acrobatics", arcana = "arcana", athletics = "athletics", crafting = "crafting", deception = "deception", diplomacy = "diplomacy", intimidation = "intimidation", lore1 = "lore1", lore2 = "lore2", medicine = "medicine", nature = "nature", occultism = "occultism", performance = "performance", religion = "religion", society = "society", stealth = "stealth", survival = "survival", thievery = "thievery", perception = "perception", fort = "fortitude", ref = "reflex", will = "will" }
+[[pdfImport.rules]]
+field = '/^(?:skill\.(\w+)|(perception)|save\.(fort|ref|will))\.rank\.l$/'
+value = "4"
+to = "skills"
+key = "$1$2$3"
+keys = { acrobatics = "acrobatics", arcana = "arcana", athletics = "athletics", crafting = "crafting", deception = "deception", diplomacy = "diplomacy", intimidation = "intimidation", lore1 = "lore1", lore2 = "lore2", medicine = "medicine", nature = "nature", occultism = "occultism", performance = "performance", religion = "religion", society = "society", stealth = "stealth", survival = "survival", thievery = "thievery", perception = "perception", fort = "fortitude", ref = "reflex", will = "will" }
+[[pdfImport.rules]]
+field = '/^skill\.lore([12])\.name$/'
+to = "lists.lore.name"
+row = "$1"
+also = { skill = "Lore $1" }
+
+# Armor and weapon proficiencies: one row each, the highest tick wins
+[[pdfImport.rules]]
+field = '/^prof\.(\w+)\.rank\.([teml])$/'
+value = "$2"
+map = { t = "Trained", e = "Expert", m = "Master", l = "Legendary" }
+to = "lists.profs.rank"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^prof\.(\w+)\.rank\.[teml]$/'
+value = "$1"
+map = { unarmored = "Unarmored", light = "Light armor", medium = "Medium armor", heavy = "Heavy armor", unarmed = "Unarmed", simple = "Simple weapons", martial = "Martial weapons", advanced = "Advanced weapons" }
+to = "lists.profs.name"
+row = "$1"
+
+# Defenses and health
+[[pdfImport.rules]]
+field = "ac.total"
+to = "ac"
+[[pdfImport.rules]]
+field = "armor.name"
+to = "armor"
+[[pdfImport.rules]]
+field = "shield.name"
+to = "shield"
+[[pdfImport.rules]]
+field = '/^shield\.(bonus|hardness|hp|maxHp|bt)$/'
+to = "fields"
+key = "$1"
+keys = { bonus = "shieldBonus", hardness = "shieldHardness", hp = "shieldHp", maxHp = "shieldHpMax", bt = "shieldBt" }
+[[pdfImport.rules]]
+field = '/^hp\.(max|current|temp)$/'
+to = "fields"
+key = "$1"
+keys = { max = "hpMax", current = "hp", temp = "tempHp" }
+[[pdfImport.rules]]
+field = '/^hp\.(wounded|doomed)$/'
+to = "trackers"
+key = "$1"
+[[pdfImport.rules]]
+field = '/^dying\.\d$/'
+value = "1"
+to = "trackers.dying"
+append = ""
+[[pdfImport.rules]]
+field = '/^focus\.\d$/'
+value = "1"
+to = "trackers.focusPoints"
+append = ""
+[[pdfImport.rules]]
+field = "speed"
+to = "speed"
+[[pdfImport.rules]]
+field = "classDc.total"
+to = "classDC"
+[[pdfImport.rules]]
+field = "perception.senses"
+to = "senses"
+[[pdfImport.rules]]
+field = '/^(languages|resistances|ancestryFeatures|classFeatures)$/'
+to = "$1"
+[[pdfImport.rules]]
+field = "conditions"
+value = "Conditions: {}"
+to = "notes"
+append = "\n"
+[[pdfImport.rules]]
+field = "notes"
+to = "notes"
+append = "\n"
+
+# Strikes: four rows
+[[pdfImport.rules]]
+field = '/^strike\.(\d)\.(name|damage|type|traits|map)$/'
+to = "lists.strikes.$2"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^strike\.(\d)\.hit$/'
+to = "lists.strikes.attack"
+row = "$1"
+
+# Feats by level
+[[pdfImport.rules]]
+field = '/^feats\.level(\d+)$/'
+to = "lists.feats.name"
+row = "$1"
+also = { level = "$1" }
+
+# Inventory: name, Bulk, invested
+[[pdfImport.rules]]
+field = '/^item\.(\d+)\.name$/'
+to = "lists.gear.name"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^item\.(\d+)\.bulk$/'
+match = '^\s*(L|[\d.]+)\s*$'
+value = "{#1}"
+map = { L = "0.1" }
+to = "lists.gear.bulk"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^item\.(\d+)\.bulk$/'
+match = '^\s*([\d.]+)\s*$'
+value = "{#1}"
+to = "lists.gear.bulk"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^item\.(\d+)\.invested$/'
+to = "lists.gear.invested"
+row = "$1"
+[[pdfImport.rules]]
+field = '/^coins\.(cp|sp|gp|pp)$/'
+to = "$1"
+
+# Spellcasting
+[[pdfImport.rules]]
+field = "spellcasting.tradition"
+to = "tradition"
+[[pdfImport.rules]]
+field = "spellcasting.prepared"
+value = "Prepared"
+to = "casting"
+[[pdfImport.rules]]
+field = "spellcasting.spontaneous"
+value = "Spontaneous"
+to = "casting"
+[[pdfImport.rules]]
+field = "spellcasting.attribute"
+value = "Spellcasting attribute: {}"
+to = "notes"
+append = "\n"
+[[pdfImport.rules]]
+field = "spellcasting.attack.total"
+to = "spellAttack"
+[[pdfImport.rules]]
+field = "spellcasting.dc.total"
+to = "spellDC"
+[[pdfImport.rules]]
+field = '/^slots\.(\d+)\.total$/'
+to = "lists.slots.slots"
+row = "$1"
+also = { rank = "$1" }
+[[pdfImport.rules]]
+field = '/^spell\.(\d+)\.(name|rank|actions|range|defense)$/'
+to = "lists.spells.$2"
+row = "s$1"
+[[pdfImport.rules]]
+field = '/^spell\.(\d+)\.notes$/'
+to = "lists.spells.effect"
+row = "s$1"
+[[pdfImport.rules]]
+field = '/^cantrip\.(\d+)$/'
+to = "lists.spells.name"
+row = "c$1"
+also = { rank = "Cantrip" }
+[[pdfImport.rules]]
+field = '/^focusSpell\.(\d+)$/'
+to = "lists.spells.name"
+row = "f$1"
+also = { rank = "Focus" }

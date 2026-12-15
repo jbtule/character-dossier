@@ -50,7 +50,7 @@ Specs are TOML so they can carry comments and be edited by hand. The build conve
 - **Pages:** every push to `main` runs the tests, builds, and deploys `dist/`. Assets go in a folder named after the commit SHA for cache busting; the footer badge shows the SHA and links here.
 - **Test:** pull requests run the tests and build.
 - **zizmor:** audits the workflows on every push and pull request; findings appear under Security → Code scanning. Run it locally with `zizmor --persona pedantic .github/`.
-- **Dependabot:** weekly updates for the pinned action SHAs and npm packages.
+- **Dependabot:** weekly updates for the pinned action SHAs and npm packages. Patch and minor updates merge on their own (as merge commits) once "Test and build" passes, which a ruleset on `main` requires (`.github/workflows/dependabot-automerge.yml`); major updates wait for a person. A merge the Actions token makes doesn't start other workflows, so an auto-merged update reaches the site with the next deploy.
 
 ## License
 
@@ -58,6 +58,16 @@ Specs are TOML so they can carry comments and be edited by hand. The build conve
 - **System specs** (`systems/`): dedicated to the public domain under [CC0 1.0](systems/LICENSE.md). Write and share specs freely.
 - **The games themselves**: rules, names and trademarks belong to their owners. Each spec carries its own disclaimer, shown in the app.
 - **Your characters**: belong to you. Nothing here claims them.
+
+### File formats
+
+The character file each game exports, and the events Broadcast JSON sends, are documented as JSON Schemas on the site, generated from the specs on every deploy: [tools.tuley.name/character-dossier/schemas/](https://tools.tuley.name/character-dossier/schemas/).
+
+### Third-party software and fonts
+
+The app includes [three.js](https://threejs.org) (the 3D dice), [Filtrex](https://github.com/m93a/filtrex) (spec formulas) and [QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator) (the Share app QR code), each under the MIT License. Its themes load fonts from [Google Fonts](https://fonts.google.com), all under the [SIL Open Font License 1.1](https://openfontlicense.org): Alegreya, Alegreya SC, Chakra Petch, Cinzel, Cinzel Decorative, Courier Prime, EB Garamond, Fraunces, IBM Plex Mono, IBM Plex Sans, Inter, Josefin Sans, Old Standard TT, Oxanium, Pirata One, Rye, Share Tech Mono, Source Serif 4 and VT323. The dice sounds are made in code, so there are no recordings to credit.
+
+Every build writes `THIRD-PARTY-NOTICES.txt` beside the app, with each library's license in full and the font list; the footer links to it.
 
 ## Working on this with Claude Code
 

@@ -5,7 +5,7 @@
 //          entry = { t: ms since epoch, d: [[dieId, faceIndex], …] }
 // Pure functions; storage.js keeps the log in its own localStorage key. Rolls aren't exported
 // with characters: they describe this device's dice, not the character.
-import { dieFaces, isNumeric, chiSquare } from "./dice.js";
+import { dieFaces, isNumeric, chiSquare, aceValue, readRoll } from "./dice.js";
 
 export const HISTORY_LIMIT = 500;
 
@@ -24,10 +24,12 @@ export function record(log, spec, characterId, result, time = Date.now()) {
     const n = dieFaces(spec.dice[d.die]).length;
     // A spec that changed a die's faces starts its count again: old counts describe a different die.
     if (!Array.isArray(sys[d.die]) || sys[d.die].length !== n) sys[d.die] = new Array(n).fill(0);
-    sys[d.die][d.face]++;
+    // Every throw counts toward the fairness check, aces included: each is a fair roll of the die.
+    for (const f of [d.face, ...(d.aces ?? [])]) sys[d.die][f]++;
   }
   if (characterId != null) {
-    const entry = { t: time, d: result.dice.map((d) => [d.die, d.face]) };
+    // [die, face] for each die, plus the faces it aced into: [die, face, ace1, ace2…].
+    const entry = { t: time, d: result.dice.map((d) => [d.die, d.face, ...(d.aces ?? [])]) };
     // What it was for (a skill) and any flat modifier, when it came from a skill on the sheet.
     if (result.label) entry.s = result.label;
     if (result.modifier) entry.m = result.modifier;
@@ -35,6 +37,33 @@ export function record(log, spec, characterId, result, time = Date.now()) {
   }
   return log;
 }
+
+/**
+ * Change a logged roll's modifier (edited after the roll; the faces never change). The roll is
+ * found by its time; 0 removes the modifier. Mutates and returns the log.
+ */
+export function setModifier(log, characterId, time, modifier) {
+  const entry = log.characters[characterId]?.find((e) => e.t === time);
+  if (entry) {
+    if (modifier) entry.m = modifier;
+    else delete entry.m;
+  }
+  return log;
+}
+
+/** Change a logged roll's label ("Shooting", "vs. the bandit"); empty removes it. */
+export function setLabel(log, characterId, time, label) {
+  const entry = log.characters[characterId]?.find((e) => e.t === time);
+  const text = String(label ?? "").trim().slice(0, LABEL_MAX);
+  if (entry) {
+    if (text) entry.s = text;
+    else delete entry.s;
+  }
+  return log;
+}
+
+/** Longest label kept. */
+export const LABEL_MAX = 60;
 
 /** Drop a character's history (the device's face counts keep its rolls). */
 export function forgetCharacter(log, characterId) {
@@ -54,17 +83,17 @@ export function resetFaces(log, systemId) {
  */
 export function replay(spec, entry) {
   const dice = [];
-  for (const [die, face] of entry.d ?? []) {
+  for (const [die, face, ...aces] of entry.d ?? []) {
     const faces = dieFaces(spec.dice?.[die]);
-    if (!faces?.[face]) return null;
-    dice.push({ die, face, ...faces[face] });
+    if (!faces?.[face] || aces.some((f) => !faces[f])) return null;
+    const d = { die, face, ...faces[face] };
+    if (aces.length) Object.assign(d, { aces, value: aceValue(spec, die, face, aces) });
+    dice.push(d);
   }
-  const numeric = dice.some((d) => isNumeric(spec.dice[d.die]));
-  const symbols = {};
-  for (const d of dice) for (const [s, n] of Object.entries(d.symbols)) symbols[s] = (symbols[s] ?? 0) + n;
+  const read = readRoll(spec, dice);
   const modifier = Number(entry.m) || 0;
-  const total = numeric || modifier ? dice.reduce((t, d) => t + d.value, 0) + modifier : null;
-  return { time: entry.t, dice, total, symbols, ...(entry.s && { label: entry.s }), ...(modifier && { modifier }) };
+  const total = read.total != null || modifier ? (read.total ?? 0) + modifier : null;
+  return { time: entry.t, dice, total, symbols: read.symbols, ...(read.kept != null && { kept: read.kept }), ...(entry.s && { label: entry.s }), ...(modifier && { modifier }) };
 }
 
 /** A character's recent rolls, rebuilt; rolls the spec can no longer read are left out. */

@@ -1,16 +1,20 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
-import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait, skillPool, skillModifier, computeSheet, signed } from "./engine/sheet.js";
-import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait } from "./render.js";
+import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait, skillPool, skillModifier, characteristicPool, characteristicRollModifier, computeSheet, signed } from "./engine/sheet.js";
+import { characterName as nameOf, exportedCharacter } from "./engine/character.js";
+import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait, lockKey } from "./render.js";
 import * as store from "./storage.js";
 import * as changes from "./history.js";
 import { highlightTokens, isHex } from "./color.js";
 import { THEMES, themeFor, themeId } from "./themes.js";
-import { roll, rollableDice, dieFaces, poolDice } from "./engine/dice.js";
-import { normalizeLog, record, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
-import { trayHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels } from "./roller.js";
+import { roll, rollableDice, dieFaces, poolDice, isNumeric, canReroll } from "./engine/dice.js";
+import { normalizeLog, record, setModifier, setLabel, forgetCharacter, resetFaces, history, dieStats, characterSummary } from "./engine/rolllog.js";
+import { trayHtml, traitsHtml, poolHtml, poolText, resultHtml, historyHtml, statsHtml, dieFaceLabels, aceSoFar } from "./roller.js";
 import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
 import { notesHtml } from "./notes.js";
 import { solid } from "./dice3d/solids.js";
+import { webhookUrl, statusMessage, statusKey, rollMessage, Webhook, failureText } from "./discord.js";
+import { request as lookupRequest, results as lookupResults, showLine as lookupShow, fillFor as lookupFill, applyFill as lookupApply } from "./engine/lookup.js";
+import { endpointUrl, rollEvent, statusEvent, statusKey as eventKey, JsonEndpoint, EndpointError, failureText as endpointFailure } from "./broadcast.js";
 
 const $ = (s) => document.querySelector(s);
 const asset = (p) => new URL(p, import.meta.url);
@@ -23,13 +27,16 @@ async function loadSystems() {
   state.systems = await res.json();
 }
 
+/** A game by its id, or by an id it had before (a spec's `formerIds`). */
+const findSystem = (id) => state.systems.find((s) => s.id === id) ?? state.systems.find((s) => s.formerIds?.includes(id));
+
 async function loadSpec(id) {
-  if (state.specs[id]) return state.specs[id];
-  const entry = state.systems.find((s) => s.id === id);
+  const entry = findSystem(id);
   if (!entry) throw new Error(`Unknown system “${id}”`);
+  if (state.specs[entry.id]) return state.specs[entry.id];
   const res = await fetch(asset(`systems/${entry.path}`));
   if (!res.ok) throw new Error(`Couldn't load the ${entry.name} spec (${res.status})`);
-  return (state.specs[id] = await res.json());
+  return (state.specs[entry.id] = await res.json());
 }
 
 // Per-character highlight color. color.js turns one hex into contrast-checked accent tokens
@@ -77,7 +84,10 @@ function applyColor() {
   }
 }
 
-const systemName = (id) => state.systems.find((s) => s.id === id)?.name ?? id;
+const systemName = (id) => findSystem(id)?.name ?? id;
+// How the game picker names a game: "For use with Deadlands: The Weird West". The game is named
+// descriptively, never as the title of our own sheet (publishers' fan-content policies ask for this).
+const gameTitle = (s) => (s.forUseWith ? `For use with ${s.forUseWith}` : s.name);
 
 // ---------- rendering ----------
 
@@ -90,6 +100,7 @@ function render() {
   const disclaimer = $("#disclaimer");
   disclaimer.textContent = state.ctx?.spec.disclaimer ?? "";
   disclaimer.hidden = !disclaimer.textContent;
+  markDiscord();
   if (!state.ctx) {
     header.innerHTML = '<div><h1>Character Dossier</h1><p>Pick a game system to start a blank character sheet.</p></div>' + headerActions();
     body.innerHTML = "";
@@ -97,14 +108,17 @@ function render() {
   }
   const focus = rememberFocus();
   state.ctx.shown = state.shown;
+  state.ctx.unlocked = state.unlocked;
   const { header: h, body: b } = renderSheet(state.ctx);
   header.innerHTML = h + headerActions();
   body.innerHTML = b;
-  document.title = `${state.ctx.character.name || "New character"} · Character Dossier`;
+  applyLocks();
+  document.title = `${nameOf(state.ctx.character) || "New character"} · Character Dossier`;
   restoreFocus(focus);
   fitAll();
   buildJump();
   buildMini();
+  markPanelButtons(); // the header's buttons were just redrawn
 }
 
 // ---------- compact header ----------
@@ -120,11 +134,17 @@ function buildMini() {
   // The portrait sits outside the jump button so tapping it opens the full-size picture instead.
   $("#mini-pic").innerHTML = miniPortrait(state.ctx);
   $("#mini-jump").innerHTML = miniSummary(state.ctx);
+  trackMiniHeight();
   $("#mini-head [data-roll-trigger]").hidden = !canRoll();
+  // The buttons' width, so the name and conditions stop short of them (styles.css --mini-btns).
+  const btns = [...bar.querySelectorAll(":scope > .menu-trigger")].filter((b) => !b.hidden);
+  bar.style.setProperty("--mini-btns", `${btns.length * 40 + (btns.length - 1) * 10}px`);
   if (miniObserver) return;
   miniObserver = new IntersectionObserver(([e]) => {
     const past = !e.isIntersecting && !!state.ctx;
     bar.classList.toggle("show", past);
+    if (!past) setJump(false); // the strip that opened it is gone
+    queueStrip();
     if (!past && $("#menu").matches?.(":popover-open") && menuTrigger?.closest("#mini-head")) closeMenu();
     // The header counts as scrolled past once it's under the compact bar's space (about 64 px),
     // not only once it has left the screen, so a jump to the first section still shows the bar.
@@ -132,50 +152,83 @@ function buildMini() {
   miniObserver.observe(document.querySelector(".band.top"));
 }
 
-// ---------- phone section index ----------
-// On narrow screens, a round Sections button in the bottom-right corner (clear of the scroll bar)
-// opens a list of the sheet's sections. Tapping one jumps there and closes the list; tapping
-// outside or the button again closes it. The section in view is highlighted.
+// ---------- section strip ----------
+// On narrow screens (where sections stack), the compact bar has a second row naming the section
+// you're in. Tapping it opens the jump menu, which drops down from it: tapping a section jumps there
+// and closes the menu; tapping outside, the strip again, or Escape closes it too.
 
-let jumpObserver = null;
-let jumpTabTimer = 0;
+// Jump points: the top, each section (or, for notes with several fields, each field), the footer.
+const navSections = () => (state.ctx ? [$("#sheet-top"), ...document.querySelectorAll("#body [data-nav]"), $("#sheet-footer")] : []);
+
 function setJump(open) {
   const nav = $("#jump");
-  const was = nav.classList.contains("show");
   const show = open && nav.children.length > 0;
-  if (show === was) return; // nothing to change: don't touch the page (see the pointerdown note below)
+  if (show === nav.classList.contains("show")) return; // nothing to change: don't touch the page
   nav.classList.toggle("show", show);
-  $("#jump-tab").setAttribute("aria-expanded", String(show));
-  if (!show) wakeJumpTab();
+  $("#sec-strip").setAttribute("aria-expanded", String(show));
 }
-// The Sections button only shows while scrolling (and while its list is open): it fades out
-// about 1.5 seconds after the page stops moving.
-function wakeJumpTab() {
-  // At the very bottom, the short footer never reaches mid-screen: mark the last entry current.
-  const nav = $("#jump");
-  if (nav.lastElementChild && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
-    for (const a of nav.children) a.toggleAttribute("aria-current", a === nav.lastElementChild);
+
+// The current section is the last one whose top has reached just under the compact bar; at the
+// very bottom, the short footer can't get there, so it counts once the page can't scroll further.
+let stripFrame = 0;
+let jumpedTo = null; // the menu's last pick, until the person scrolls by hand
+function updateStrip() {
+  stripFrame = 0;
+  const list = navSections();
+  if (!list.length) return;
+  const bar = $("#mini-head");
+  // A little below the bar: jumps land a section 8 px under it (styles.css), so it counts at once.
+  // The bar is fixed at the top; use its height, not its position, which is mid-slide just after
+  // it's shown.
+  const line = (bar.classList.contains("show") ? bar.offsetHeight : 0) + 32;
+  let current = list[0];
+  for (const s of list) if (s.getBoundingClientRect().top <= line) current = s;
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = list.at(-1);
+  // Just after a jump from the menu, the strip names what was picked while it's on screen, even
+  // near the end of the page, where it can't scroll up to the bar.
+  // A re-render (the strip's own lock or eye) replaces the element: find it again by id.
+  if (jumpedTo && !jumpedTo.isConnected) jumpedTo = document.getElementById(jumpedTo.id);
+  if (jumpedTo) {
+    const r = jumpedTo.getBoundingClientRect();
+    if (r.bottom > line && r.top < innerHeight) current = jumpedTo;
   }
-  const tab = $("#jump-tab");
-  tab.classList.add("awake");
-  clearTimeout(jumpTabTimer);
-  jumpTabTimer = setTimeout(() => { if (tab.getAttribute("aria-expanded") !== "true") tab.classList.remove("awake"); }, 1500);
+  for (const a of $("#jump").children) a.toggleAttribute("aria-current", a.getAttribute("href") === `#${current.id}`);
+  $("#sec-strip-name").textContent = current.dataset.nav;
+  $("#sec-strip").setAttribute("aria-label", `Section: ${current.dataset.nav}. Jump to another section`);
+  // The current section's eye and lock, mirrored on the strip (pressing either copy does the same).
+  // A list's eye sits in its heading; a field's, in its label: mirror it when the jump point is
+  // that one field (each of several notes) or a section with just one private field.
+  const sec = current.closest?.("section");
+  const lock = sec?.querySelector(".lock[data-lock]"); // locks sit in headings
+  const eyes = sec ? (current === sec ? [...sec.querySelectorAll(".eye[data-eye]")] : [...current.querySelectorAll(".eye[data-eye]")]) : [];
+  mirrorButton($("#strip-lock"), lock, ["data-lock", "aria-pressed", "aria-label", "title"]);
+  mirrorButton($("#strip-eye"), eyes.length === 1 ? eyes[0] : null, ["data-eye", "aria-pressed", "aria-label", "title"]);
 }
+function mirrorButton(mirror, from, names) {
+  mirror.hidden = !from;
+  if (!from) return;
+  mirror.innerHTML = from.innerHTML;
+  for (const a of names) mirror.setAttribute(a, from.getAttribute(a));
+}
+const queueStrip = () => { stripFrame ||= requestAnimationFrame(updateStrip); };
+
 function buildJump() {
   const nav = $("#jump");
   // Top (the header band), each sheet section, then Copyright (the footer).
-  const sections = state.ctx ? [$("#sheet-top"), ...document.querySelectorAll("#body section[data-nav]"), $("#sheet-footer")] : [];
-  nav.innerHTML = sections.map((s) => `<a href="#${esc(s.id)}" title="${esc(s.dataset.nav)}" aria-label="${esc(s.dataset.nav)}">${esc(s.dataset.nav.length <= 14 ? s.dataset.nav : s.dataset.navShort)}</a>`).join("");
-  $("#jump-tab").hidden = !sections.length;
-  jumpObserver?.disconnect();
-  if (!sections.length || !("IntersectionObserver" in window)) return;
-  // The section crossing the middle of the screen is "current".
-  jumpObserver = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) {
-      for (const a of nav.children) a.toggleAttribute("aria-current", a.getAttribute("href") === `#${e.target.id}`);
-    }
-  }, { rootMargin: "-45% 0px -50% 0px" });
-  sections.forEach((s) => jumpObserver.observe(s));
+  nav.innerHTML = navSections().map((s) => `<a href="#${esc(s.id)}" title="${esc(s.dataset.nav)}" aria-label="${esc(s.dataset.nav)}">${esc(s.dataset.nav)}</a>`).join("");
+  updateStrip();
+}
+
+// The compact bar's height (it grows with the section strip), for where jumps land and where the
+// jump menu drops down (styles.css --mini-h).
+let miniSize = null;
+function trackMiniHeight() {
+  if (miniSize || !("ResizeObserver" in window)) return;
+  const bar = $("#mini-head");
+  miniSize = new ResizeObserver(() => {
+    if (bar.offsetHeight) document.documentElement.style.setProperty("--mini-h", `${bar.offsetHeight + castHeight()}px`);
+  });
+  miniSize.observe(bar);
 }
 
 function renderToolbar() {
@@ -192,6 +245,9 @@ function renderToolbar() {
   $("#portrait span").textContent = hasPortrait ? "Change portrait…" : "Portrait…";
   $("#portrait-remove").hidden = !hasPortrait;
   $("#style").disabled = !state.ctx;
+  $("#discord").disabled = !state.ctx;
+  const on = discordOn();
+  $("#discord span").textContent = on == null ? "Broadcast…" : on ? "Broadcast (on)…" : "Broadcast (paused)…";
 }
 
 // ---------- style panel ----------
@@ -228,7 +284,7 @@ function setStyle(key, value) {
   showStyle();
 }
 
-const FOCUS_KEYS = ["cond", "eye", "field", "char", "rank", "r", "career", "tracker", "d", "ctr", "list", "i", "f", "v", "reload", "add", "del"];
+const FOCUS_KEYS = ["lock", "cond", "eye", "field", "char", "rank", "r", "career", "tracker", "d", "ctr", "list", "i", "f", "v", "reload", "add", "del"];
 function rememberFocus() {
   const el = document.activeElement;
   if (!el || !el.dataset) return null;
@@ -246,12 +302,49 @@ function restoreFocus(f) {
 
 // ---------- characters ----------
 
+// Locked sections (layout `locked = true`: characteristics, skills, talents…) can't be edited until
+// their lock button is pressed. Which are unlocked lasts only until the page reloads or another
+// character opens, so the sheet always starts safe; a brand-new character starts all unlocked.
+state.unlocked = new Set();
+
+function applyLocks() {
+  for (const sec of document.querySelectorAll("#body [data-locked]")) {
+    for (const el of sec.querySelectorAll("input, textarea, select")) {
+      if (el.matches("select, input[type=checkbox], input[type=radio]")) {
+        // Not `disabled`, which browsers draw faded (ticks hard to see): taps pass through them
+        // (styles.css), Tab skips them, and they're announced as read-only.
+        el.tabIndex = -1;
+        el.setAttribute("aria-readonly", "true");
+      } else {
+        el.readOnly = true;
+        el.tabIndex = -1; // reads as text, so Tab doesn't stop on it
+      }
+    }
+    // Rolling a skill or written dice, the privacy eye, the lock itself and counters (a weapon's shots, a
+    // feature's uses: spending them is play, not editing) still work.
+    for (const b of sec.querySelectorAll("button")) if (!b.matches(".lock, .eye, [data-roll-skill], [data-roll-dice], [data-portrait-view], [data-ctr]")) b.disabled = true;
+  }
+}
+
 async function openCharacter(id) {
   const saved = store.get(id);
   if (!saved) return;
   const spec = await loadSpec(saved.system);
+  hidePanel(); // notes or dice: they were another character's
+  state.unlocked = new Set();
   state.ctx = { spec, character: normalizeCharacter(spec, saved) };
   state.currentId = id;
+  // Saved in an older layout, before a spec update, or under a game's former id: keep the upgraded copy.
+  if (saved.format !== state.ctx.character.format || saved.systemVersion !== state.ctx.character.systemVersion || saved.system !== spec.id) store.put(id, state.ctx.character);
+  // A game's dice tallies kept under its former id move to its id.
+  if (saved.system !== spec.id) {
+    const log = rollLog();
+    if (log.faces[saved.system] && !log.faces[spec.id]) {
+      log.faces[spec.id] = log.faces[saved.system];
+      delete log.faces[saved.system];
+      store.putRollLog(log);
+    }
+  }
   state.snapshot = changes.snapshot(state.ctx.character);
   store.setCurrent(id);
   render();
@@ -260,6 +353,9 @@ async function openCharacter(id) {
 async function newCharacter(systemId) {
   const spec = await loadSpec(systemId);
   const character = blankCharacter(spec);
+  closeNotes();
+  // Being built: every locked section starts unlocked.
+  state.unlocked = new Set((spec.layout ?? []).filter((s) => s.locked).map(lockKey));
   state.currentId = store.add(character);
   state.ctx = { spec, character };
   state.snapshot = changes.snapshot(character);
@@ -278,6 +374,7 @@ function save() {
     if (entries.length) store.setHistory(state.currentId, changes.record(store.getHistory(state.currentId), entries));
   }
   state.snapshot = now;
+  queueStatus();
 }
 
 // ---------- confirmations ----------
@@ -297,7 +394,7 @@ function ask({ title, text, ok, danger = false }) {
 }
 
 /** What to call the open character in a question: its name, or "this unnamed character". */
-const characterName = () => state.ctx.character.name?.trim() || "this unnamed character";
+const characterName = () => nameOf(state.ctx.character).trim() || "this unnamed character";
 const clip = (s, n = 28) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 // ---------- share the app ----------
@@ -376,6 +473,7 @@ function historyStep(redo) {
   store.setHistory(state.currentId, h);
   store.put(state.currentId, state.ctx.character);
   state.snapshot = changes.snapshot(state.ctx.character); // the undo itself isn't a new change
+  queueStatus();
   render();
   showHistory();
 }
@@ -386,6 +484,7 @@ const parseNum = (v) => (v.trim() === "" ? null : Number.isNaN(+v) ? v : +v);
 
 function onInput(e) {
   const t = e.target;
+  if (t.closest?.("[data-locked]")) return; // read-only anyway; never write from a locked section
   const ctx = state.ctx;
   if (!ctx) return;
   const ch = ctx.character;
@@ -398,7 +497,7 @@ function onInput(e) {
   if (t.matches("textarea")) fitHeight(t);
   if ("field" in d) {
     const f = ctx.spec.fields?.[d.field];
-    ch[d.field] = f?.type === "number" ? parseNum(t.value) : t.value;
+    ch.fields[d.field] = f?.type === "number" ? parseNum(t.value) : t.value;
     if (d.field === "name") renderToolbar();
   } else if ("char" in d) {
     ch.characteristics[d.char] = parseNum(t.value);
@@ -430,6 +529,7 @@ function onClick(e) {
   const b = e.target.closest("button");
   if (!b || !state.ctx) return;
   if ("portraitView" in b.dataset) return showPortrait();
+  if ("lookup" in b.dataset) return openLookup(b.dataset.lookup, +b.dataset.i);
   const ch = state.ctx.character;
   const d = b.dataset;
   if ("ctr" in d) {
@@ -442,6 +542,12 @@ function onClick(e) {
     render();
     return;
   }
+  if ("lock" in d) {
+    if (!state.unlocked.delete(d.lock)) state.unlocked.add(d.lock);
+    render();
+    return;
+  }
+  if (b.closest("[data-locked]")) return; // a locked section: nothing in it changes
   if ("eye" in d) {
     if (!state.shown.delete(d.eye)) state.shown.add(d.eye);
     store.setPref("shown", [...state.shown]);
@@ -478,8 +584,14 @@ function onClick(e) {
 // A dialog: add dice from the system's tray, roll, and see each face and the totals. Every roll is
 // logged on this device (storage.js, rolllog.js) for the History and Stats tabs.
 
-// `label` and `modifier` are set when a skill's pool is loaded from the sheet (rollSkill).
-const roller = { pool: [], system: null, tab: "roll", rolling: false, label: null, modifier: 0 };
+// `label` is set when a pool is loaded from the sheet (a skill, or dice written in a field), and
+// `modifier` (added to the total) then too; the modifier stepper sets it as well, before or after a
+// roll. `last` is the roll on show, whose total and log entry follow the modifier when it changes.
+// `spent`: what the spec's spend button (LUCK) added to the modifier, for the next roll (`next`) or
+// the roll on show (`last`); a spend counts for one roll, so the roll after takes it off again.
+const roller = { pool: [], system: null, tab: "roll", rolling: false, label: null, modifier: 0, last: null, spent: { next: 0, last: 0 } };
+// Only numbered dice have a total for a modifier to change (EotE's symbol dice don't).
+const hasNumbers = (spec) => rollableDice(spec).some((id) => isNumeric(spec.dice[id]));
 const canRoll = () => !!state.ctx && rollableDice(state.ctx.spec).length > 0;
 const ROLL_BUTTON = `<button class="menu-trigger roll-trigger" data-roll-trigger aria-label="Roll dice" title="Roll dice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></button>`;
 // The header band's top-right buttons: dice (when the game has rollable dice) and ⋯.
@@ -495,17 +607,61 @@ function openRoller() {
   if (roller.system !== spec.id) {
     roller.pool = [];
     roller.system = spec.id;
+    roller.label = null;
+    roller.modifier = 0;
+    roller.spent = { next: 0, last: 0 };
+    roller.last = null;
     $("#roll-result").innerHTML = "";
   }
+  $("#roll-mod").hidden = !hasNumbers(spec);
   // The dice table is there from the start (when the game's dice have 3D shapes), so the first
   // roll doesn't push everything down.
   $("#dice-stage").hidden = !(threeD && rollableDice(spec).some((id) => solid(dieFaces(spec.dice[id]).length)));
   $("#tray").innerHTML = trayHtml(spec);
+  renderTraits();
   renderPool();
   showTab("roll");
-  $("#roller").showModal();
+  showPanel("dice");
   // Load the 3D tray and build its sounds now, so the first roll starts at once.
   if (!reducedMotion()) getTray().then((t) => soundOn() && t.warmUp()).catch(() => { tray = null; });
+}
+
+/** Open the roller with a pool loaded from the sheet, named by `label`. */
+function loadRoller(pool, label, modifier) {
+  openRoller();
+  const { spec } = state.ctx;
+  roller.pool = pool.filter((id) => rollableDice(spec).includes(id));
+  roller.label = label;
+  roller.previous = null;
+  roller.modifier = modifier;
+  roller.spent = { next: 0, last: 0 };
+  roller.last = null;
+  $("#roll-result").innerHTML = ""; // the last result was for something else
+  renderPool();
+  $("#roll-go").focus();
+}
+
+// Rolling a characteristic on its own (Deadlands attributes, 5e ability checks): a button each,
+// above the tray, showing its dice. Drawn when the roller opens, so it follows the sheet.
+function traitRoll(id) {
+  const { spec, character } = state.ctx;
+  const pool = characteristicPool(spec, character, id);
+  if (!pool) return null;
+  const c = spec.characteristics.find((x) => x.id === id);
+  return { id, label: c?.label ?? id, short: c?.abbr, pool: poolDice(spec, pool).filter((d) => rollableDice(spec).includes(d)), modifier: characteristicRollModifier(spec, character, computeSheet(spec, character), id) };
+}
+function renderTraits() {
+  const { spec } = state.ctx;
+  const items = spec.characteristicRoll ? (spec.characteristics ?? []).map((c) => traitRoll(c.id)).filter((t) => t?.pool.length) : [];
+  const title = spec.layout?.find((s) => s.type === "characteristics")?.label ?? "Characteristics"; // as the sheet names that section
+  $("#roll-traits").innerHTML = traitsHtml(spec, title, items);
+  $("#roll-traits").hidden = !items.length;
+  $("#roll-traits").setAttribute("aria-label", `Roll ${title.toLowerCase()}`);
+}
+function rollTrait(id) {
+  if (!state.ctx || roller.rolling) return;
+  const t = traitRoll(id);
+  if (t) loadRoller(t.pool, t.label, t.modifier);
 }
 
 /** Open the roller with a skill's dice loaded (and its flat modifier, if the game has one). */
@@ -514,13 +670,52 @@ function rollSkill(skillId) {
   const { spec, character } = state.ctx;
   const skill = spec.skills?.find((s) => s.id === skillId);
   if (!skill) return;
-  openRoller();
-  roller.pool = poolDice(spec, skillPool(spec, character, skillId)).filter((id) => rollableDice(spec).includes(id));
-  roller.label = skill.label ?? skillId;
-  roller.modifier = Number(skillModifier(spec, character, computeSheet(spec, character), skillId)) || 0;
-  $("#roll-result").innerHTML = ""; // the last result was for something else
+  loadRoller(poolDice(spec, skillPool(spec, character, skillId)), skill.label ?? skillId, Number(skillModifier(spec, character, computeSheet(spec, character), skillId)) || 0);
+}
+
+/** Open the roller with dice written in a field ("2d6+1"): a chip's pool and modifier. */
+function rollWritten(b) {
+  if (!state.ctx || roller.rolling) return;
+  loadRoller(b.dataset.rollDice.split(" ").filter(Boolean), b.dataset.rollLabel || null, Number(b.dataset.rollMod) || 0);
+}
+
+/**
+ * The label box, above the pool, names the next roll (filled in by a skill, attribute or written
+ * dice). Rolls already made are renamed in History, where each has its own box.
+ */
+function wireRollLabel() {
+  $("#roll-for").addEventListener("input", (e) => { roller.label = e.target.value.trim() || null; });
+  $("#panel-history").addEventListener("input", (e) => {
+    const t = e.target.closest("[data-roll-time]");
+    if (!t || !state.currentId) return;
+    store.putRollLog(setLabel(rollLog(), state.currentId, Number(t.dataset.rollTime), t.value));
+  });
+  // Enter finishes the label (closes the keyboard on a phone).
+  for (const el of [$("#roll-for"), $("#panel-history")]) {
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) e.target.blur(); });
+  }
+}
+
+/**
+ * Set the modifier. With a roll on show, its total follows, and so does its History entry: the
+ * faces stay as rolled. During a roll, the result takes it when the dice stop.
+ */
+function changeModifier(m) {
+  roller.modifier = m;
   renderPool();
-  $("#roll-go").focus();
+  if (!roller.rolling) applyModifier();
+}
+function applyModifier() {
+  const last = roller.last;
+  if (!last || last.result.modifier === (roller.modifier || undefined)) return;
+  const { spec } = state.ctx;
+  const r = last.result;
+  if (roller.modifier) r.modifier = roller.modifier;
+  else delete r.modifier;
+  r.total = last.sum == null && !roller.modifier ? null : (last.sum ?? 0) + roller.modifier;
+  if (last.character != null) store.putRollLog(setModifier(rollLog(), last.character, last.time, roller.modifier));
+  showResult(spec, r);
+  if (last.posted) queueRollEdit(last);
 }
 
 function renderPool() {
@@ -528,9 +723,15 @@ function renderPool() {
   $("#roll-pool").innerHTML = poolHtml(spec, roller.pool);
   $("#roll-go").disabled = !roller.pool.length || roller.rolling;
   $("#roll-clear").disabled = !roller.pool.length || roller.rolling;
+  // The label box: filled in by a skill, attribute or written dice, and editable (wireRollLabel).
   const caption = $("#roll-for");
-  caption.hidden = !roller.label;
-  caption.innerHTML = roller.label ? `${esc(roller.label)}${roller.modifier ? ` <small>${esc(signed(roller.modifier))} to the total</small>` : ""}` : "";
+  if (caption.value !== (roller.label ?? "") && document.activeElement !== caption) caption.value = roller.label ?? "";
+  const m = roller.modifier;
+  $("#roll-mod-value").textContent = signed(m);
+  $("#roll-mod-value").classList.toggle("zero", !m);
+  $("#roll-mod-down").disabled = m <= -99;
+  $("#roll-mod-up").disabled = m >= 99;
+  spendButton(spec);
   const n = roller.pool.length;
   $("#roll-go").textContent = n ? `Roll ${n} ${n === 1 ? "die" : "dice"}` : "Roll";
   $("#roll-go").setAttribute("aria-label", n ? `Roll ${poolText(spec, roller.pool)}` : "Roll");
@@ -547,7 +748,7 @@ function showTab(tab) {
   const { spec, character } = state.ctx;
   const log = rollLog();
   if (tab === "history") $("#panel-history").innerHTML = historyHtml(spec, history(spec, log, state.currentId));
-  if (tab === "stats") $("#panel-stats").innerHTML = statsHtml(spec, dieStats(spec, log), characterSummary(log, state.currentId), character.name || "This character");
+  if (tab === "stats") $("#panel-stats").innerHTML = statsHtml(spec, dieStats(spec, log), characterSummary(log, state.currentId), nameOf(character) || "This character", { helpOpen: roller.fairHelp });
 }
 
 // The 3D tray loads on the first roll (the build bundles it with three.js). If WebGL or the module
@@ -563,10 +764,13 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 const soundOn = () => store.getPref("diceSound") !== false;
 
 // The dice of a roll that have a 3D shape, as the tray wants them.
-const dice3d = (spec, result) => result.dice
+// The dice for one throw on the 3D table. Throw 0 is the roll; throw k re-throws the dice that aced
+// k times or more, landing on their k-th ace face.
+const dice3d = (spec, result, k = 0) => result.dice
+  .filter((d) => k === 0 || (d.aces?.length ?? 0) >= k)
   .map((d) => ({ d, faces: dieFaces(spec.dice[d.die]).length }))
   .filter(({ faces }) => solid(faces))
-  .map(({ d, faces }) => ({ key: `${spec.id}:${d.die}`, faceCount: faces, labels: dieFaceLabels(spec, d.die), color: spec.dice[d.die].color, face: d.face }));
+  .map(({ d, faces }) => ({ key: `${spec.id}:${d.die}`, faceCount: faces, labels: dieFaceLabels(spec, d.die), color: spec.dice[d.die].color, face: k === 0 ? d.face : d.aces[k - 1] }));
 
 async function show3d(spec, result) {
   const dice = dice3d(spec, result);
@@ -577,23 +781,144 @@ async function show3d(spec, result) {
     return;
   }
   await t.roll(dice, { motion: !reducedMotion(), sound: soundOn() });
+  // Aces: a pause on the top face, then those dice are thrown again, as at the table. Under each
+  // die still being thrown, its throws so far show as they land ("Ace 6 +", then "Ace 6 + 6 +"),
+  // so it's clear what's being added; the total stays hidden until the dice stop.
+  const most = Math.max(0, ...result.dice.map((d) => d.aces?.length ?? 0));
+  const soFar = (landed) => {
+    const items = document.querySelectorAll("#roll-result .rolled-dice li");
+    result.dice.forEach((d, i) => {
+      const el = (d.aces?.length ?? 0) > landed && items[i]?.querySelector(".ace");
+      if (!el) return;
+      // Keep the room laid out for the full line, so the die's box doesn't grow as throws land.
+      if (!el.style.minWidth) el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+      el.textContent = aceSoFar(spec, d, landed);
+      el.classList.add("live");
+    });
+  };
+  for (let k = 1; k <= most; k++) {
+    const again = dice3d(spec, result, k);
+    if (!again.length) break;
+    soFar(k - 1);
+    await new Promise((r) => setTimeout(r, reducedMotion() ? 150 : 650));
+    await t.roll(again, { motion: !reducedMotion(), sound: soundOn() });
+  }
+}
+
+/**
+ * Before the dice fly, scroll the dice panel so the table, the (still hidden) result and the
+ * modifier below it are in view:
+ * on a phone they can sit below the Roll button, off screen. Keeps the top of the table in view if
+ * both don't fit. Resolves once the scroll is done.
+ */
+function revealRoll() {
+  const panel = $("#roller");
+  const stage = $("#dice-stage");
+  const result = $("#roll-result");
+  const mod = $("#roll-mod");
+  const view = panel.getBoundingClientRect();
+  const top = (stage.hidden ? result : stage).getBoundingClientRect().top;
+  const bottom = (mod.hidden ? result : mod).getBoundingClientRect().bottom;
+  let delta = bottom > view.bottom ? bottom - view.bottom + 12 : 0;
+  delta = Math.min(delta, top - view.top - 8);
+  if (delta <= 1) return Promise.resolve();
+  const smooth = !reducedMotion();
+  panel.scrollBy({ top: delta, behavior: smooth ? "smooth" : "auto" });
+  if (!smooth) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => { clearTimeout(t); panel.removeEventListener("scrollend", done); resolve(); };
+    const t = setTimeout(done, 450); // browsers without scrollend
+    panel.addEventListener("scrollend", done);
+  });
+}
+
+/**
+ * The spec's spend button in the modifier row (Cyberpunk RED: "Spend LUCK"): each tap takes one
+ * from the tracker and adds one to the modifier. Shown while the pool (or the roll on show) has the
+ * die it needs; it works before the roll or after, like the modifier.
+ */
+function spendButton(spec) {
+  const b = $("#roll-spend");
+  const t = spec.spend;
+  const dice = roller.rolling || !roller.last ? roller.pool : roller.last.result.dice.map((d) => d.die);
+  const tracker = t && spec.trackers?.find((x) => x.id === t.tracker);
+  b.hidden = !tracker || (t.needs && !dice.includes(t.needs));
+  if (b.hidden) return;
+  const left = +(state.ctx.character.trackers?.[tracker.id] ?? 0);
+  b.textContent = `${t.label ?? `Spend ${tracker.label}`} (${left} left)`;
+  b.disabled = left <= 0 || roller.modifier >= 99;
+}
+function spend() {
+  const { spec, character } = state.ctx;
+  const t = spec.spend;
+  if (!t?.tracker || !(+character.trackers?.[t.tracker] > 0)) return;
+  character.trackers[t.tracker] = +character.trackers[t.tracker] - 1;
+  save();
+  render();
+  // Before a roll it's for that roll; with a result on show (or the dice still rolling), for that one.
+  roller.spent[roller.last ? "last" : "next"]++;
+  changeModifier(Math.min(99, roller.modifier + 1));
+}
+
+/**
+ * Show a finished result, with the spec's reroll button under it when it applies (Savage Worlds: a
+ * Benny, not after a Critical Failure). A reroll notes the result it replaces, since the player
+ * keeps the better one.
+ */
+function showResult(spec, r) {
+  $("#roll-result").innerHTML = resultHtml(spec, r) + (r.previous != null ? `<p class="note reroll-was">Before the reroll: ${esc(String(r.previous))}. Keep the better result.</p>` : "") + rerollHtml(spec, r);
+}
+function rerollHtml(spec, r) {
+  if (!canReroll(spec, r) || roller.last?.result !== r) return "";
+  const t = spec.reroll;
+  const tracker = spec.trackers?.find((x) => x.id === t.tracker);
+  const left = tracker ? +(state.ctx.character.trackers?.[tracker.id] ?? 0) : null;
+  const none = left != null && left <= 0;
+  const count = left == null ? "" : none ? ` (no ${tracker.label} left)` : ` (${left} left)`;
+  return `<p class="reroll"><button type="button" class="btn" id="roll-reroll"${none ? " disabled" : ""}>${esc(t.label ?? "Reroll")}${esc(count)}</button></p>`;
+}
+
+/** The reroll button: spend one from the tracker, then roll the same dice again. */
+async function rerollLast() {
+  const { spec, character } = state.ctx;
+  const last = roller.last;
+  if (!last || roller.rolling || !canReroll(spec, last.result)) return;
+  const t = spec.reroll;
+  if (t.tracker && character.trackers?.[t.tracker] != null) {
+    if (+character.trackers[t.tracker] <= 0) return;
+    character.trackers[t.tracker] = +character.trackers[t.tracker] - 1;
+    save();
+    render();
+  }
+  roller.previous = last.result.total;
+  await rollPool();
 }
 
 async function rollPool() {
   if (!roller.pool.length || roller.rolling) return;
   const { spec } = state.ctx;
+  // A spend was for the roll before: take it off. One made since is for this roll.
+  roller.modifier -= roller.spent.last;
+  roller.spent = { next: 0, last: roller.spent.next };
   // The result is decided here, by the tested engine; the 3D dice only show it.
   const result = roll(spec, roller.pool);
+  const sum = result.total;
   if (roller.label) result.label = roller.label;
+  // A reroll (a Benny) remembers what it replaced, for the "keep the better result" note.
+  if (roller.previous != null) result.previous = roller.previous;
+  roller.previous = null;
   if (roller.modifier) {
     result.modifier = roller.modifier;
     result.total = (result.total ?? 0) + roller.modifier;
   }
-  store.putRollLog(record(rollLog(), spec, state.currentId, result));
+  const time = Date.now();
+  store.putRollLog(record(rollLog(), spec, state.currentId, result, time));
+  roller.last = { result, sum, time, character: state.currentId };
   roller.rolling = true;
   renderPool();
   // Lay the result out now, hidden, so revealing it when the dice stop moves nothing.
   $("#roll-result").innerHTML = resultHtml(spec, result, { concealed: true });
+  await revealRoll();
   try {
     await show3d(spec, result);
   } catch (err) {
@@ -604,8 +929,14 @@ async function rollPool() {
   }
   roller.rolling = false;
   // Same layout, now visible: setting it fresh also lets screen readers announce it.
-  $("#roll-result").innerHTML = resultHtml(spec, result);
+  showResult(spec, result);
+  // A warning (critical failure, malfunction) and the reroll button appear only now, under the
+  // result: keep them in sight.
+  // Scrolling to the modifier row below them leaves room under the button.
+  if ($("#roll-result .reroll, #roll-result .roll-warn")) ($("#roll-mod").hidden ? $("#roll-result") : $("#roll-mod")).scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
   renderPool();
+  applyModifier(); // changed while the dice were rolling
+  postRoll(roller.last);
 }
 
 // Stats: roll the dice a fairness check still needs (one die type, or "all"), in big zoomed-out
@@ -697,20 +1028,82 @@ function renderNotes() {
   }
 }
 
+// ---------- panels under the compact bar ----------
+// Game notes and the dice roller open as panels under the compact bar, which stays in view (the
+// character's status, and the buttons). Each panel's button toggles it, shown pressed while open;
+// one panel at a time, so pressing the other's button switches straight across. Escape (unless a
+// dialog on top, like a confirmation, is open), tapping the dimmed sheet, or switching character
+// close it; focus goes back to its button. The page behind doesn't scroll.
+
+const PANELS = {
+  notes: { el: () => $("#notes-dialog"), trigger: "[data-notes-trigger]", label: "Game notes", close: "Close game notes" },
+  dice: { el: () => $("#roller"), trigger: "[data-roll-trigger]", label: "Roll dice", close: "Close dice" },
+};
+const openPanel = () => Object.keys(PANELS).find((k) => PANELS[k].el().open) ?? null;
+const notesOpen = () => openPanel() === "notes";
+
+function markPanelButtons() {
+  const open = openPanel();
+  for (const [name, p] of Object.entries(PANELS)) {
+    for (const b of document.querySelectorAll(p.trigger)) {
+      b.setAttribute("aria-pressed", String(open === name));
+      b.setAttribute("aria-label", open === name ? p.close : p.label);
+      b.title = open === name ? p.close : p.label;
+    }
+  }
+}
+
+function showPanel(name) {
+  const was = openPanel();
+  if (was === name) return;
+  if (was) PANELS[was].el().close(); // its close handler sees this one open and leaves the bar pinned
+  document.documentElement.classList.add("panel-open");
+  $("#notes-scrim").hidden = false;
+  const el = PANELS[name].el();
+  el.show();
+  el.scrollTop = 0;
+  // Focus the panel, not a text box: often it's just to look, and on a phone a focused box brings
+  // up the keyboard.
+  el.focus({ preventScroll: true });
+  markPanelButtons();
+}
+
+function hidePanel() {
+  const name = openPanel();
+  if (name) PANELS[name].el().close();
+}
+const closeNotes = hidePanel;
+
+// Runs on a panel's "close" event, which arrives a moment after it closes: if another panel has
+// opened meanwhile (a switch), keep the bar pinned and the sheet dimmed.
+function panelClosed(name) {
+  markPanelButtons();
+  if (openPanel()) return;
+  document.documentElement.classList.remove("panel-open");
+  $("#notes-scrim").hidden = true;
+  markPanelButtons();
+  // Back to that panel's button that's in view (the compact bar's, or the header's at the top).
+  const bar = $("#mini-head").classList.contains("show");
+  (bar ? $(`#mini-head ${PANELS[name].trigger}`) : $(`#header ${PANELS[name].trigger}`))?.focus({ preventScroll: true });
+}
+
 function openNotes() {
-  if (!state.ctx) return;
+  if (!state.ctx || notesOpen()) return;
   editingNote = null;
   $("#notes-search").value = ""; // each visit starts with every note
-  // The compact bar's status, so trackers and conditions stay in view while writing.
-  $("#notes-status").innerHTML = miniPortrait(state.ctx) + miniSummary(state.ctx);
   renderNotes();
-  $("#notes-dialog").showModal();
-  $("#note-new").focus();
+  showPanel("notes");
 }
 
 function wireNotes() {
-  document.addEventListener("click", (e) => { if (e.target.closest?.("[data-notes-trigger]")) openNotes(); });
-  $("#notes-close").addEventListener("click", () => $("#notes-dialog").close());
+  document.addEventListener("click", (e) => {
+    if (e.target.closest?.("[data-notes-trigger]")) (notesOpen() ? hidePanel() : openNotes());
+  });
+  $("#notes-scrim").addEventListener("click", hidePanel);
+  $("#notes-dialog").addEventListener("close", () => {
+    editingNote = null;
+    panelClosed("notes");
+  });
   $("#notes-search").addEventListener("input", () => { editingNote = null; renderNotes(); });
   const add = () => {
     if (!state.ctx || !addNote(state.ctx.character, $("#note-new").value)) return;
@@ -733,6 +1126,11 @@ function wireNotes() {
       e.preventDefault();
       $("#notes-search").value = "";
       renderNotes();
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeNotes();
       return;
     }
     if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
@@ -771,14 +1169,21 @@ function setSound(on) {
 
 function wireRoller() {
   // Dice buttons beside each ⋯ (header band and compact bar).
-  document.addEventListener("click", (e) => { if (e.target.closest?.("[data-roll-trigger]")) openRoller(); });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest?.("[data-roll-trigger]")) (openPanel() === "dice" ? hidePanel() : openRoller());
+  });
   // A skill's dice pool on the sheet: open the roller with that pool loaded.
   document.addEventListener("click", (e) => {
-    const b = e.target.closest?.("[data-roll-skill]");
-    if (b) rollSkill(b.dataset.rollSkill);
+    const b = e.target.closest?.("[data-roll-skill], [data-roll-dice]");
+    if (b?.dataset.rollSkill) rollSkill(b.dataset.rollSkill);
+    else if (b) rollWritten(b);
   });
   wireNotes();
-  $("#roller-close").addEventListener("click", () => $("#roller").close());
+  $("#roller").addEventListener("close", () => panelClosed("dice"));
+  $("#roll-traits").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-roll-char]");
+    if (b) rollTrait(b.dataset.rollChar);
+  });
   $("#tray").addEventListener("click", (e) => {
     const b = e.target.closest("[data-add-die]");
     if (!b) return;
@@ -801,13 +1206,21 @@ function wireRoller() {
   $("#roll-clear").addEventListener("click", () => {
     roller.pool = [];
     roller.label = null;
+    roller.previous = null;
     roller.modifier = 0;
+    roller.spent = { next: 0, last: 0 };
+    roller.last = null;
     $("#roll-result").innerHTML = "";
     getTray().then((t) => t.clear()).catch(() => {});
     renderPool();
     $("#tray [data-add-die]")?.focus();
   });
   $("#roll-go").addEventListener("click", rollPool);
+  $("#roll-result").addEventListener("click", (e) => { if (e.target.closest("#roll-reroll")) rerollLast(); });
+  wireRollLabel();
+  $("#roll-mod-down").addEventListener("click", () => changeModifier(Math.max(-99, roller.modifier - 1)));
+  $("#roll-mod-up").addEventListener("click", () => changeModifier(Math.min(99, roller.modifier + 1)));
+  $("#roll-spend").addEventListener("click", spend);
   $("#roll-sound").setAttribute("aria-pressed", String(soundOn()));
   $("#roll-sound").addEventListener("click", () => setSound(!soundOn()));
   const tabs = $("#roller .tabs");
@@ -824,6 +1237,8 @@ function wireRoller() {
     next.focus();
   });
   $("#dice-show-close").addEventListener("click", () => $("#dice-show").close());
+  // "How is fairness checked?" stays open while the stats redraw after each check roll.
+  $("#panel-stats").addEventListener("toggle", (e) => { if (e.target.id === "fair-help") roller.fairHelp = e.target.open; }, true);
   $("#panel-stats").addEventListener("click", async (e) => {
     const check = e.target.closest("[data-check]");
     if (check) {
@@ -857,6 +1272,7 @@ function printSheet(mode) {
 // print, from our button or the browser's menu, each text box gets a plain-text copy that prints in
 // its place: it sizes to its text and breaks across pages normally. The copies go away afterwards.
 let printCopies = [];
+let printFlows = []; // skills panels too tall for a page, which may break across pages
 function makePrintCopies() {
   removePrintCopies();
   printCopies = [...document.querySelectorAll("#header textarea, #body textarea")].map((t) => {
@@ -867,10 +1283,30 @@ function makePrintCopies() {
     t.after(copy);
     return copy;
   });
+  // A skills panel too tall for a page (Cyberpunk 2020's 96 skills) would split anyway: let it flow
+  // on from the panel above instead of leaving the rest of that page empty. Shorter ones stay whole.
+  // The page is about 1,240 layout pixels tall (Letter less margins, at the print zoom of 0.76).
+  for (const p of document.querySelectorAll("#body .panel:has(.skills)")) {
+    if (p.offsetHeight > 1100) { p.dataset.printFlow = ""; printFlows.push(p); }
+  }
+  // A card's stat boxes are one-line inputs, which cut long text off ("Finesse Me…") on paper:
+  // print their text instead, wrapping.
+  for (const t of document.querySelectorAll("#body .stats input:not([type=number])")) {
+    if (!t.value) continue;
+    const copy = document.createElement("div");
+    copy.className = "print-text stat";
+    copy.textContent = t.value;
+    t.dataset.printCopied = "";
+    t.after(copy);
+    printCopies.push(copy);
+  }
 }
 function removePrintCopies() {
   printCopies.forEach((c) => c.remove());
   printCopies = [];
+  for (const t of document.querySelectorAll("[data-print-copied]")) delete t.dataset.printCopied;
+  printFlows.forEach((p) => delete p.dataset.printFlow);
+  printFlows = [];
 }
 
 function askPrint() {
@@ -929,7 +1365,7 @@ async function setPortrait(file) {
 function showPortrait() {
   const ch = state.ctx?.character;
   if (!ch || !validPortrait(ch.portrait)) return;
-  const name = ch.name || "Unnamed";
+  const name = nameOf(ch) || "Unnamed";
   $("#portrait-full").src = ch.portrait;
   $("#portrait-full").alt = `Portrait of ${name}`;
   $("#portrait-caption").textContent = name;
@@ -939,12 +1375,32 @@ function showPortrait() {
 // ---------- characters panel ----------
 // ⋯ → Switch character… opens a scrollable list of saved characters (portrait, name, game).
 
+// Characters that share a name ("Unnamed" too) get a short tag from their id, long enough to differ.
+function idTags(all) {
+  const groups = new Map();
+  for (const c of all) {
+    const name = (nameOf(c.character) || "Unnamed").trim().toLowerCase();
+    groups.set(name, [...(groups.get(name) ?? []), c.id]);
+  }
+  const tags = new Map();
+  for (const ids of groups.values()) {
+    if (ids.length < 2) continue;
+    const plain = ids.map((id) => id.replace(/[^a-z0-9]/gi, ""));
+    let n = 4;
+    while (n < 32 && new Set(plain.map((p) => p.slice(0, n))).size < plain.length) n++;
+    ids.forEach((id, i) => tags.set(id, plain[i].slice(0, n)));
+  }
+  return tags;
+}
+
 function showCharacters() {
   const all = store.list();
+  const tags = idTags(all);
   $("#chars-list").innerHTML = all.map((c) => {
     const ch = c.character;
-    const pic = validPortrait(ch.portrait) ? `<img src="${esc(ch.portrait)}" alt="">` : `<span class="initial" aria-hidden="true">${esc((ch.name || "?").trim().charAt(0).toUpperCase())}</span>`;
-    return `<button class="char-item" data-switch="${esc(c.id)}" ${c.id === state.currentId ? 'aria-current="true"' : ""}>${pic}<span><b>${esc(ch.name || "Unnamed")}</b><small>${esc(systemName(ch.system))}</small></span>${c.id === state.currentId ? '<span class="tick" aria-label="open now">✓</span>' : ""}</button>`;
+    const pic = validPortrait(ch.portrait) ? `<img src="${esc(ch.portrait)}" alt="">` : `<span class="initial" aria-hidden="true">${esc((nameOf(ch) || "?").trim().charAt(0).toUpperCase())}</span>`;
+    // The open character takes the focus when the list opens, so its focus ring and ✓ are the same row.
+    return `<button class="char-item" data-switch="${esc(c.id)}" ${c.id === state.currentId ? 'aria-current="true" autofocus' : ""}>${pic}<span><b>${esc(nameOf(ch) || "Unnamed")}${tags.has(c.id) ? ` <span class="cid">#${esc(tags.get(c.id))}</span>` : ""}</b><small>${esc(systemName(ch.system))}</small></span>${c.id === state.currentId ? '<span class="tick" aria-label="open now">✓</span>' : ""}</button>`;
   }).join("");
   $("#chars-dialog").showModal();
 }
@@ -1008,7 +1464,14 @@ function wireMenu() {
 
 function showPicker({ cancellable }) {
   const dlg = $("#picker");
-  $("#systems").innerHTML = state.systems.map((s) => `<button class="sys" data-system="${esc(s.id)}"><b>${esc(s.name)}</b><small>Start a blank character sheet</small>${s.disclaimer ? `<small class="disclaimer">${esc(s.disclaimer)}</small>` : ""}</button>`).join("");
+  // One compact row per game, so they're all in view; the games' notices sit together under the list.
+  const n = state.systems.length;
+  $("#picker-intro").textContent = `Choose one of ${n} game ${n === 1 ? "system" : "systems"}. You'll get a blank sheet to fill in.`;
+  $("#systems").innerHTML = state.systems.map((s) => `<button class="sys" data-system="${esc(s.id)}"><b>${esc(gameTitle(s))}</b></button>`).join("");
+  const notices = state.systems.filter((s) => s.disclaimer);
+  $("#picker-notices").hidden = !notices.length;
+  $("#picker-notices").open = false;
+  $("#picker-notices-list").innerHTML = notices.map((s) => `<p><b>${esc(s.forUseWith ?? s.name)}</b> ${esc(s.disclaimer)}</p>`).join("");
   $("#picker-cancel").hidden = !cancellable;
   $("#picker-error").textContent = "";
   dlg.dataset.cancellable = cancellable ? "1" : "";
@@ -1021,20 +1484,82 @@ function slug(s) {
 
 function exportCharacter() {
   const ch = state.ctx.character;
-  const blob = new Blob([JSON.stringify(ch, null, 2) + "\n"], { type: "application/json" });
+  // The site's address (set at build) points the file at its published schema: "$schema" first.
+  const base = document.querySelector('meta[name="schema-base"]')?.content || "";
+  const blob = new Blob([JSON.stringify(exportedCharacter(ch, base), null, 2) + "\n"], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `${slug(ch.name)}.json`;
+  a.download = `${slug(nameOf(ch))}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// A filled-in PDF character sheet: read its form fields and let each game's spec ([pdfImport]) say
+// whether it knows the sheet. The PDF reader loads only when someone imports a PDF.
+async function characterFromPdf(file) {
+  const { readPdfFields } = await import("./engine/pdfform.js");
+  const { importFromPdf, pdfImportScore } = await import("./engine/pdfimport.js");
+  const fields = await readPdfFields(await file.arrayBuffer());
+  if (!Object.keys(fields).length) throw new Error("this PDF has no form fields to read. Only fillable sheets (not printed or flattened ones) can be imported.");
+  const matches = [];
+  for (const s of state.systems) {
+    const spec = await loadSpec(s.id);
+    if (pdfImportScore(spec, fields)) matches.push(spec);
+  }
+  if (!matches.length) throw new Error("none of the games here recognise this PDF's form fields.");
+  // More than one game knows this sheet (two games built on the same rules): ask which one.
+  const spec = matches.length === 1 ? matches[0] : await pickGame(matches, file.name);
+  if (!spec) return null;
+  const { character, leftover } = importFromPdf(spec, fields);
+  return { spec, character, leftover, label: spec.pdfImport.label ?? spec.name };
+}
+
+/** "Which game is this PDF for?" with just the games that recognise it. Resolves to a spec, or null. */
+function pickGame(specs, fileName) {
+  const dlg = $("#pdf-game-dialog");
+  $("#pdf-game-note").textContent = `More than one game here can read ${fileName}. Pick the one your character is for.`;
+  $("#pdf-game-list").innerHTML = specs.map((s, i) => `<button class="sys" data-pick="${i}"><b>${esc(gameTitle(s))}</b>${s.pdfImport?.label ? `<small>Reads it as a ${esc(s.pdfImport.label)}</small>` : ""}</button>`).join("");
+  dlg.showModal();
+  return new Promise((resolve) => {
+    const done = (spec) => { dlg.removeEventListener("click", onClick); dlg.removeEventListener("close", onClose); if (dlg.open) dlg.close(); resolve(spec); };
+    const onClick = (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (b) done(specs[+b.dataset.pick]);
+      else if (e.target.id === "pdf-game-cancel" || e.target === dlg) done(null);
+    };
+    const onClose = () => done(null);
+    dlg.addEventListener("click", onClick);
+    dlg.addEventListener("close", onClose);
+  });
 }
 
 async function importFile(file) {
   const msg = $("#message");
   try {
+    const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+    if (isPdf) {
+      const picked = await characterFromPdf(file);
+      if (!picked) return; // they cancelled the "which game" question
+      const { spec, character: raw, leftover, label } = picked;
+      const character = normalizeCharacter(spec, raw);
+      state.currentId = store.add(character);
+      state.ctx = { spec, character };
+      state.snapshot = changes.snapshot(character);
+      store.setCurrent(state.currentId);
+      $("#picker-error").textContent = "";
+      if ($("#picker").open) $("#picker").close();
+      render();
+      const n = leftover.length;
+      msg.dataset.kind = "info";
+      const them = n === 1 ? "it's" : "they're";
+      const rest = n ? ` ${n} filled field${n === 1 ? "" : "s"} didn't fit the sheet; ${spec.pdfImport.leftovers ? `${them} listed in Notes` : "check against the PDF"}.` : "";
+      const an = /^[aeiou]/i.test(spec.name) ? "an" : "a";
+      msg.textContent = `Imported ${file.name} (${label}) as ${an} ${spec.name} character.${rest} Check it over: PDF forms can cut long text short.`;
+      return;
+    }
     const data = JSON.parse(await file.text());
     if (!data || typeof data !== "object" || !data.system) throw new Error("This file isn't a character: it has no “system”.");
-    if (!state.systems.some((s) => s.id === data.system)) throw new Error(`This character uses the “${data.system}” system, which isn't available here.`);
+    if (!findSystem(data.system)) throw new Error(`This character uses the “${data.system}” system, which isn't available here.`);
     const spec = await loadSpec(data.system);
     const character = normalizeCharacter(spec, data);
     state.currentId = store.add(character);
@@ -1047,19 +1572,402 @@ async function importFile(file) {
     render();
   } catch (err) {
     // Show the problem where the person is looking: in the picker if it's open, else on the page.
+    delete msg.dataset.kind;
     const text = `Couldn't import ${file.name}: ${err.message}`;
     if ($("#picker").open) $("#picker-error").textContent = text;
     else msg.textContent = text;
   }
 }
 
+// Opened from the Home Screen, the app works like a phone app: no zoom at all. In a browser tab,
+// pinch zoom stays (people expect it there); double-tap zoom is off everywhere (styles.css).
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function appZoom() {
+  if (!standalone()) return;
+  document.querySelector("meta[name=viewport]")?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no");
+  // iOS ignores user-scalable for pinches; its gesture events can still be stopped.
+  for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+}
+
+// ---------- look up ----------
+// A row's Look up button (a list whose spec declares `lookup`: Fifth Edition's spells, weapons and
+// equipment from dnd5eapi.co). Searches only when asked, sending only the typed text; picking a
+// match fills the row's empty columns and its name. See src/engine/lookup.js.
+
+const looking = { list: null, i: -1, timer: 0, abort: null, matches: [] };
+const LOOKUP_WAIT = 300; // ms after the last keystroke
+const LOOKUP_TIMEOUT = 8000;
+
+function openLookup(listId, i) {
+  const def = state.ctx?.spec.lists?.[listId];
+  const item = state.ctx?.character.lists?.[listId]?.[i];
+  if (!def?.lookup || !item) return;
+  Object.assign(looking, { list: listId, i, matches: [] });
+  const what = (def.itemLabel ?? "item").toLowerCase();
+  $("#lookup-title").textContent = `Look up ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}`;
+  $("#lookup-where").textContent = `Searches ${def.lookup.label} for the name you type; only that text is sent. Picking a match fills this row's empty columns.`;
+  $("#lookup-q").value = String(item[def.lookup.match] ?? "");
+  $("#lookup-results").innerHTML = "";
+  lookupMsg("");
+  $("#lookup-dialog").showModal();
+  $("#lookup-q").focus();
+  if ($("#lookup-q").value.trim().length >= 2) searchLookup();
+}
+
+const lookupMsg = (text) => { $("#lookup-msg").textContent = text; };
+
+/** Search after a pause in typing; a newer search cancels the one still running. */
+function queueLookup() {
+  clearTimeout(looking.timer);
+  looking.timer = setTimeout(searchLookup, LOOKUP_WAIT);
+}
+
+async function searchLookup() {
+  clearTimeout(looking.timer);
+  const def = state.ctx?.spec.lists?.[looking.list];
+  if (!def?.lookup) return;
+  const text = $("#lookup-q").value.trim();
+  looking.abort?.abort();
+  if (text.length < 2) {
+    $("#lookup-results").innerHTML = "";
+    lookupMsg(text ? "Type at least two letters." : "");
+    return;
+  }
+  const ctl = new AbortController();
+  looking.abort = ctl;
+  const timeout = setTimeout(() => ctl.abort(), LOOKUP_TIMEOUT);
+  lookupMsg("Searching…");
+  try {
+    const { url, init } = lookupRequest(def.lookup, text);
+    const res = await fetch(url, { ...init, signal: ctl.signal });
+    if (!res.ok) throw new Error(`answered ${res.status}`);
+    const found = lookupResults(def.lookup, await res.json(), text);
+    if (ctl !== looking.abort) return; // a newer search took over
+    looking.matches = found;
+    const what = (def.itemLabel ?? "item").toLowerCase();
+    lookupMsg(found.length ? "" : `No ${what} named like “${text}”. You can type it in yourself.`);
+    $("#lookup-results").innerHTML = found.map((m, k) =>
+      `<li><button type="button" data-pick="${k}"><b>${esc(String(m.name))}</b>${lookupShow(def.lookup, m) ? `<small>${esc(lookupShow(def.lookup, m))}</small>` : ""}</button></li>`).join("");
+  } catch (err) {
+    if (ctl !== looking.abort) return;
+    $("#lookup-results").innerHTML = "";
+    lookupMsg(`Couldn't reach ${def.lookup.label}. You can type it in yourself.`);
+    console.warn("Look up:", err);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/** Fill the row from a picked match: its name always, every other column only if empty. */
+function pickLookup(k) {
+  const def = state.ctx?.spec.lists?.[looking.list];
+  const items = state.ctx?.character.lists?.[looking.list];
+  const match = looking.matches[k];
+  if (!def?.lookup || !items?.[looking.i] || !match) return;
+  items[looking.i] = lookupApply(def.lookup, items[looking.i], lookupFill(def.lookup, def, match));
+  $("#lookup-dialog").close();
+  save();
+  render();
+}
+
+function wireLookup() {
+  $("#lookup-q").addEventListener("input", queueLookup);
+  $("#lookup-q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); searchLookup(); } });
+  $("#lookup-results").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pick]");
+    if (b) pickLookup(+b.dataset.pick);
+  });
+  $("#lookup-close").addEventListener("click", () => $("#lookup-dialog").close());
+  $("#lookup-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  $("#lookup-dialog").addEventListener("close", () => { looking.abort?.abort(); clearTimeout(looking.timer); });
+}
+
+// ---------- Broadcast ----------
+// ⋯ → Broadcast…: a URL per character (kept on this device, never exported), of one of two kinds
+// (`kind`): a Discord webhook (the default), or a JSON endpoint the player runs.
+//   Discord: rolls post as new messages once the dice stop; the status card is one message,
+//   edited about 1.5 s after the last change that alters it. See src/discord.js.
+//   JSON: each roll is an event once the dice stop (sent again, same roll id, higher revision, if
+//   its modifier changes); status is an event about 1.5 s after the last change. Every event
+//   carries the character's next `seq`. See src/broadcast.js.
+
+const discord = { hooks: new Map(), endpoints: new Map(), timers: new Map(), sent: new Map(), lastToast: 0 };
+const hookFor = (url) => {
+  if (!discord.hooks.has(url)) discord.hooks.set(url, new Webhook(url));
+  return discord.hooks.get(url);
+};
+const endpointFor = (url) => {
+  if (!discord.endpoints.has(url)) discord.endpoints.set(url, new JsonEndpoint(url));
+  return discord.endpoints.get(url);
+};
+const STATUS_DELAY = 1500;
+const isJson = (cfg) => cfg?.kind === "json";
+
+/** The context a JSON event needs, taking this character's next sequence number (saved at once). */
+function eventCtx(id) {
+  const cfg = store.getDiscord(id);
+  const seq = (cfg?.seq ?? 0) + 1;
+  store.setDiscord(id, { ...cfg, seq });
+  return { characterId: id, appVersion: VERSION, seq };
+}
+
+function discordFailed(err) {
+  console.warn("Broadcast:", err);
+  // One toast at a time, not one per tap while offline.
+  if (Date.now() - discord.lastToast < 30_000) return;
+  discord.lastToast = Date.now();
+  toast(err instanceof EndpointError ? endpointFailure(err) : failureText(err), 5000);
+}
+
+/** After a save: refresh this character's status card soon, if it has one. */
+function queueStatus(id = state.currentId) {
+  const cfg = id && store.getDiscord(id);
+  if (!cfg?.url || !cfg.status || cfg.paused) return;
+  clearTimeout(discord.timers.get(id));
+  discord.timers.set(id, setTimeout(() => pushStatus(id), STATUS_DELAY));
+}
+
+/**
+ * Post or edit the status card from the saved character. An unchanged card isn't sent again; a card
+ * deleted in Discord is posted afresh. `repost` deletes the old card and posts a new one at the
+ * bottom of the channel.
+ */
+async function pushStatus(id, { repost = false } = {}) {
+  clearTimeout(discord.timers.get(id));
+  const cfg = store.getDiscord(id);
+  const saved = store.get(id);
+  if (!cfg?.url || !cfg.status || cfg.paused || !saved) return false;
+  const spec = await loadSpec(saved.system);
+  if (isJson(cfg)) {
+    // No card to edit: an event, unless nothing has changed since the last one ("repost" sends anyway).
+    const character = normalizeCharacter(spec, saved);
+    const key = eventKey(statusEvent(spec, character, { characterId: id }));
+    if (!repost && discord.sent.get(id) === `json:${cfg.url}:${key}`) return true;
+    try {
+      await endpointFor(cfg.url).send(statusEvent(spec, character, eventCtx(id)));
+      discord.sent.set(id, `json:${cfg.url}:${key}`);
+      return true;
+    } catch (err) {
+      discordFailed(err);
+      return false;
+    }
+  }
+  const payload = statusMessage(spec, normalizeCharacter(spec, saved));
+  const key = statusKey(payload);
+  if (!repost && cfg.card && discord.sent.get(id) === `${cfg.card}:${key}`) return true;
+  const hook = hookFor(cfg.url);
+  try {
+    let card = cfg.card;
+    if (repost && card) { await hook.remove(card); card = null; }
+    if (card && !(await hook.edit(card, payload))) card = null;
+    card ??= await hook.post(payload);
+    // The setting may have changed while this was in flight (another URL, or disconnected).
+    const now = store.getDiscord(id);
+    if (now?.url !== cfg.url) return false;
+    store.setDiscord(id, { ...now, card });
+    discord.sent.set(id, `${card}:${key}`);
+    return true;
+  } catch (err) {
+    discordFailed(err);
+    return false;
+  }
+}
+
+/** Post a finished roll, if this character posts rolls. Not the fairness throws: nobody rolled those. */
+function postRoll(last) {
+  const cfg = last?.character && store.getDiscord(last.character);
+  if (!cfg?.url || !cfg.rolls || cfg.paused || state.currentId !== last.character) return;
+  const { spec, character } = state.ctx;
+  last.hook = cfg.url;
+  if (isJson(cfg)) {
+    last.json = true;
+    last.revision = 1;
+    last.posted = endpointFor(cfg.url).send(rollEvent(spec, character, last.result, { ...eventCtx(last.character), rollId: `${last.character}:${last.time}`, revision: 1 }));
+  } else last.posted = hookFor(cfg.url).post(rollMessage(spec, character, last.result));
+  last.posted.catch(discordFailed);
+}
+
+/** The modifier changed after the roll: edit the posted message to match, once the taps stop. */
+function queueRollEdit(last) {
+  clearTimeout(last.editTimer);
+  last.editTimer = setTimeout(async () => {
+    if (!state.ctx) return;
+    const { spec, character } = state.ctx;
+    try {
+      if (last.json) {
+        // A JSON endpoint gets the roll again: same roll id, next revision.
+        await last.posted.catch(() => {});
+        last.revision += 1;
+        last.posted = endpointFor(last.hook).send(rollEvent(spec, character, last.result, { ...eventCtx(last.character), rollId: `${last.character}:${last.time}`, revision: last.revision }));
+        await last.posted;
+        return;
+      }
+      const id = await last.posted;
+      if (id) await hookFor(last.hook).edit(id, rollMessage(spec, character, last.result));
+    } catch (err) {
+      discordFailed(err);
+    }
+  }, STATUS_DELAY);
+}
+
+function showDiscord() {
+  if (!state.ctx) return;
+  const cfg = store.getDiscord(state.currentId);
+  $("#cast-kind").value = isJson(cfg) ? "json" : "discord";
+  castKindShown();
+  $("#discord-url").value = cfg?.url ?? "";
+  $("#discord-rolls").checked = cfg?.rolls ?? true;
+  $("#discord-status").checked = cfg?.status ?? true;
+  discordMessage(!cfg?.url ? "" : cfg.paused ? "Paused: nothing is sent. Tap the bar at the top of the screen to resume." : "Connected and sending.");
+  syncDiscord();
+  if (!$("#discord-dialog").open) $("#discord-dialog").showModal();
+}
+
+/** The dialog's wording for the chosen kind: its help, the URL's label and example, and the status option. */
+function castKindShown() {
+  const json = $("#cast-kind").value === "json";
+  $("#cast-help").hidden = json;
+  $("#cast-help-json").hidden = !json;
+  $("#discord-url").placeholder = json ? "https://example.com/dossier" : "https://discord.com/api/webhooks/…";
+  $("#cast-status-label").innerHTML = json
+    ? 'Send status changes <span class="note">The trackers, conditions and key stats, after each change.</span>'
+    : 'Keep a status card up to date <span class="note">One message with the trackers, conditions and key stats, edited as they change.</span>';
+  $("#discord-repost").textContent = json ? "Send status now" : "Repost status card";
+}
+
+function discordMessage(text, bad = false) {
+  const m = $("#discord-msg");
+  m.textContent = text;
+  m.classList.toggle("bad", bad);
+}
+
+function syncDiscord() {
+  const cfg = store.getDiscord(state.currentId);
+  $("#discord-remove").disabled = !cfg?.url;
+  $("#discord-repost").disabled = !cfg?.url || !cfg.status || !!cfg.paused;
+  render(); // the Discord button comes and goes with the URL
+}
+
+/** Save the dialog's setting. A new URL starts a new status card; turning the card on posts it. */
+async function saveDiscord() {
+  if (!state.ctx) return;
+  const id = state.currentId;
+  const text = $("#discord-url").value.trim();
+  const before = store.getDiscord(id);
+  if (!text) {
+    // Disconnected; the JSON sequence keeps its count, so numbers never go back.
+    store.setDiscord(id, before?.seq ? { seq: before.seq } : null);
+    discordMessage("");
+    syncDiscord();
+    return;
+  }
+  const kind = $("#cast-kind").value === "json" ? "json" : "discord";
+  const url = kind === "json" ? endpointUrl(text) : webhookUrl(text);
+  if (!url) {
+    discordMessage(kind === "json"
+      ? "That isn't a webhook URL the app can send to. Use https://…, or http://localhost for testing."
+      : "That isn't a Discord webhook URL. It starts with https://discord.com/api/webhooks/", true);
+    return;
+  }
+  $("#discord-url").value = url;
+  const next = { url, rolls: $("#discord-rolls").checked, status: $("#discord-status").checked };
+  if (kind === "json") next.kind = "json";
+  const same = before?.url === url && isJson(before) === (kind === "json");
+  if (same && before.card) next.card = before.card;
+  if (same && before.paused) next.paused = true;
+  if (before?.seq) next.seq = before.seq; // the sequence keeps counting, whatever the URL
+  store.setDiscord(id, next);
+  syncDiscord();
+  if (!next.status || next.paused) { discordMessage(same ? "Saved." : "Connected."); return; }
+  if (same && before.status && (next.card || kind === "json")) { discordMessage("Saved."); return; }
+  discordMessage(kind === "json" ? "Sending the status…" : "Posting the status card…");
+  const ok = await pushStatus(id);
+  if (id === state.currentId) {
+    discordMessage(ok ? (kind === "json" ? "Connected. The status was sent." : "Connected. The status card is in the channel.")
+      : (kind === "json" ? "Couldn't send the status. Check the URL, and that the webhook allows cross-origin requests." : "Couldn't post the status card. Check the URL."), !ok);
+  }
+}
+
+/** This character's Discord state: null (not set up), true (posting) or false (paused). */
+function discordOn() {
+  const cfg = state.ctx && store.getDiscord(state.currentId);
+  return cfg?.url ? !cfg.paused : null;
+}
+
+/**
+ * The thin bar at the very top, shown once this character broadcasts: "Broadcasting to Discord" or
+ * "Broadcasting JSON" while sending, "Broadcast paused" while not. Tapping it switches.
+ */
+function markDiscord() {
+  const on = discordOn();
+  const bar = $("#cast-bar");
+  const root = document.documentElement;
+  const was = root.classList.contains("casting");
+  bar.hidden = on == null;
+  root.classList.toggle("casting", on != null);
+  if (on != null) {
+    bar.setAttribute("aria-pressed", String(on));
+    const what = isJson(store.getDiscord(state.currentId)) ? "Broadcasting JSON" : "Broadcasting to Discord";
+    bar.querySelector(".cast-text").textContent = on ? what : "Broadcast paused";
+    bar.querySelector(".cast-act").textContent = on ? "Pause" : "Resume";
+    bar.setAttribute("aria-label", on ? `${what}. Pause` : "Broadcast paused. Resume broadcasting");
+  }
+  // The compact bar sits under it: where jumps land and panels open moves with it.
+  const mini = $("#mini-head");
+  if (was !== (on != null) && mini?.offsetHeight) root.style.setProperty("--mini-h", `${mini.offsetHeight + castHeight()}px`);
+}
+const castHeight = () => ($("#cast-bar") && !$("#cast-bar").hidden ? $("#cast-bar").offsetHeight : 0);
+
+/** Pause or resume posting. Resuming brings the status card up to date. */
+function toggleDiscord() {
+  const id = state.currentId;
+  const cfg = id && store.getDiscord(id);
+  if (!cfg?.url) return;
+  const paused = !cfg.paused;
+  store.setDiscord(id, paused ? { ...cfg, paused } : (({ paused: _, ...rest }) => rest)(cfg));
+  markDiscord();
+  if (!paused) pushStatus(id);
+}
+
+function wireDiscord() {
+  $("#discord").addEventListener("click", showDiscord);
+  $("#cast-bar").addEventListener("click", toggleDiscord);
+  $("#discord-url").addEventListener("change", saveDiscord);
+  $("#discord-url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+  for (const b of ["#discord-rolls", "#discord-status"]) $(b).addEventListener("change", saveDiscord);
+  $("#discord-remove").addEventListener("click", () => {
+    $("#discord-url").value = "";
+    saveDiscord();
+  });
+  $("#discord-repost").addEventListener("click", async () => {
+    const id = state.currentId;
+    const json = isJson(store.getDiscord(id));
+    discordMessage(json ? "Sending…" : "Reposting…");
+    const ok = await pushStatus(id, { repost: true });
+    if (id === state.currentId) discordMessage(ok ? (json ? "Status sent." : "Status card reposted at the bottom of the channel.") : (json ? "Couldn't send the status." : "Couldn't repost the status card."), !ok);
+  });
+  // Changing the kind changes what the URL means: show its help, then save if there's a URL.
+  $("#cast-kind").addEventListener("change", () => { castKindShown(); if ($("#discord-url").value.trim()) saveDiscord(); });
+  $("#discord-close").addEventListener("click", () => $("#discord-dialog").close());
+  $("#discord-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  // Back online: send the card that didn't go.
+  addEventListener("online", () => queueStatus());
+}
+
 function wire() {
+  wireDiscord();
+  wireLookup();
+  appZoom();
   document.addEventListener("input", onInput);
   document.addEventListener("click", onClick);
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.wrap")) e.preventDefault(); });
   addEventListener("resize", fitAll);
-  $("#jump-tab").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
-  addEventListener("scroll", wakeJumpTab, { passive: true });
+  $("#sec-strip").addEventListener("click", () => setJump(!$("#jump").classList.contains("show")));
+  addEventListener("scroll", queueStrip, { passive: true });
+  // Scrolling by hand ends "just jumped": the strip goes back to the section under the bar.
+  for (const ev of ["wheel", "touchmove"]) addEventListener(ev, () => { jumpedTo = null; }, { passive: true });
+  addEventListener("keydown", (e) => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) jumpedTo = null; });
+  addEventListener("resize", queueStrip);
   $("#mini-jump").addEventListener("click", () => {
     const target = document.getElementById("sec-trackers") ?? document.querySelector(".band.top");
     target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -1072,17 +1980,25 @@ function wire() {
     a.blur();
     const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     const id = a.getAttribute("href").slice(1);
+    jumpedTo = document.getElementById(id);
     if (id === "sheet-top") scrollTo({ top: 0, behavior });
-    else document.getElementById(id)?.scrollIntoView({ behavior, block: "start" });
+    else jumpedTo?.scrollIntoView({ behavior, block: "start" });
+    queueStrip();
   });
   // Tapping anywhere else, or Escape, closes the list.
   // Only act when the list is open. iOS Safari turns a tap into a "hover" (needing a second tap)
   // when the touch makes something appear; waking the Sections button on every touch did that to
   // buttons all over the page, the ⋯ menu's included.
   document.addEventListener("pointerdown", (e) => {
-    if ($("#jump").classList.contains("show") && !e.target.closest("#jump, #jump-tab")) setJump(false);
+    if ($("#jump").classList.contains("show") && !e.target.closest("#jump, #sec-strip")) setJump(false);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setJump(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    setJump(false);
+    // Escape closes the notes from anywhere (the panel handles it itself first), unless a dialog
+    // on top of them, like the roller, is the one to close.
+    if (!e.defaultPrevented && openPanel() && !document.querySelector("dialog:modal")) hidePanel();
+  });
   addEventListener("beforeprint", makePrintCopies);
   addEventListener("afterprint", removePrintCopies);
   $("#switch").addEventListener("click", showCharacters);
@@ -1114,7 +2030,7 @@ function wire() {
   $("#delete").addEventListener("click", async () => {
     if (!state.ctx) return;
     const name = characterName();
-    const named = !!state.ctx.character.name?.trim();
+    const named = !!nameOf(state.ctx.character).trim();
     const sure = await ask({
       title: `Delete ${name}?`,
       text: `This removes ${named ? `${name} (${state.ctx.spec.name})` : `this unnamed ${state.ctx.spec.name} character`}, with its change history and rolls, from this browser. It can't be undone. Export it first if you want to keep a copy.`,
@@ -1204,9 +2120,58 @@ async function latestVersion() {
 
 const busy = () => !!document.querySelector("dialog[open]") || !!document.activeElement?.matches?.("input, textarea, select");
 
+// A Home Screen app on iOS that reloads while it's still coming back to the foreground can stay
+// blank until it's touched: the new page loads, but iOS doesn't draw it. So reload only once the
+// page is visible and has drawn a couple of frames, plus a moment to settle.
+let updateScheduled = false;
 function applyUpdate() {
   try { sessionStorage.setItem("character-dossier:updated", "1"); } catch { /* private mode */ }
-  location.reload();
+  if (updateScheduled) return;
+  updateScheduled = true;
+  const go = () => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+    // Put the reader back where they were ourselves, once the sheet is drawn (restoreScroll):
+    // Safari's own restore happens while the page is still empty, and on a Home Screen app that
+    // can leave the sheet unpainted (a blank background) until it's scrolled by hand.
+    try { sessionStorage.setItem("character-dossier:scroll", String(Math.round(scrollY))); } catch { /* private mode */ }
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    location.reload();
+  }, 150)));
+  if (document.visibilityState === "visible") return go();
+  addEventListener("visibilitychange", function whenVisible() {
+    if (document.visibilityState !== "visible") return;
+    removeEventListener("visibilitychange", whenVisible);
+    go();
+  });
+}
+
+// Make iOS draw the page: a style change too small to see, undone a frame later. Used after
+// loading and whenever the app comes back to the foreground (the blank-until-touched case above).
+// A style change wasn't enough for iOS; a scroll is (scrolling by hand is what fixes it), so this
+// scrolls a pixel and back, too small to see.
+function nudgePaint() {
+  const root = document.documentElement;
+  root.style.outline = "1px solid transparent";
+  requestAnimationFrame(() => {
+    const y = scrollY;
+    const room = document.documentElement.scrollHeight - innerHeight;
+    if (room > 1) {
+      scrollTo(0, y > 0 ? y - 1 : y + 1);
+      scrollTo(0, y);
+    }
+    requestAnimationFrame(() => { root.style.outline = ""; });
+  });
+}
+
+// After an update, scroll back to where the reader was (saved by applyUpdate), now that the sheet
+// is drawn, and let the browser restore scrolling itself again next time.
+function restoreScroll() {
+  let y = null;
+  try {
+    y = sessionStorage.getItem("character-dossier:scroll");
+    sessionStorage.removeItem("character-dossier:scroll");
+  } catch { /* private mode */ }
+  if ("scrollRestoration" in history) history.scrollRestoration = "auto";
+  if (y != null) scrollTo(0, Number(y) || 0);
 }
 
 /**
@@ -1237,23 +2202,46 @@ function toast(text, ms = 3000) {
   toast.timer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
+// After an update the loading screen says so (index.html reads the flag); clear it for next time.
 function announceUpdate() {
-  let updated = false;
-  try { updated = sessionStorage.getItem("character-dossier:updated") === "1"; sessionStorage.removeItem("character-dossier:updated"); } catch { /* ignore */ }
-  if (updated) toast("Updated to the latest version.");
+  try { sessionStorage.removeItem("character-dossier:updated"); } catch { /* ignore */ }
 }
 
 // The stylesheet loads without blocking the first paint (index.html), so the loading screen can
 // show meanwhile. Take it away only once the styles are in and the first screen is drawn, so the
 // page is never seen unstyled (giving up after 15 s, so a failed stylesheet can't trap anyone).
+// If the browser is slow to fetch a stylesheet that's still media="print" (low priority), switching
+// it to "all" here fetches it at once.
+for (const link of document.querySelectorAll('link[rel="stylesheet"][media="print"][onload]')) link.media = "all";
 const stylesReady = new Promise((resolve) => {
   const css = document.getElementById("app-css");
-  if (!css || css.media === "all" || css.sheet?.cssRules?.length) return resolve();
+  // Loaded means its rules are there (switching media to "all" alone isn't loaded).
+  const loaded = () => { try { return !!css.sheet?.cssRules?.length; } catch { return false; } };
+  if (!css || loaded()) return resolve();
   css.addEventListener("load", resolve, { once: true });
   css.addEventListener("error", resolve, { once: true });
   setTimeout(resolve, 15000);
 });
-const doneLoading = () => stylesReady.then(() => document.getElementById("loading")?.remove());
+// The die and title fade in at 0.4 s (index.html), at once after an update. Once showing, the
+// screen stays up for at least LOADING_MIN, then fades out, so it never just flashes.
+const LOADING_SHOWS = 400;
+const LOADING_MIN = 900;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const doneLoading = () => stylesReady.then(async () => {
+  const el = document.getElementById("loading");
+  restoreScroll();
+  if (el) {
+    const shownAt = el.classList.contains("updating") ? 0 : LOADING_SHOWS;
+    const now = performance.now();
+    if (now >= shownAt && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await wait(Math.max(0, shownAt + LOADING_MIN - now));
+      el.classList.add("out");
+      await wait(250);
+    } else if (now >= shownAt) await wait(Math.max(0, shownAt + LOADING_MIN - now));
+    el.remove();
+  }
+  nudgePaint();
+});
 
 async function main() {
   wire();
@@ -1265,8 +2253,8 @@ async function main() {
     else if (result === "offline") toast("Couldn't check for updates. Are you offline?");
     else if (result === "skipped") toast("This copy can't check for updates.");
   });
-  addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
-  addEventListener("pageshow", (e) => { if (e.persisted) checkForUpdate({ force: true }); });
+  addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { nudgePaint(); checkForUpdate(); } });
+  addEventListener("pageshow", (e) => { nudgePaint(); if (e.persisted) checkForUpdate({ force: true }); });
   setTimeout(() => checkForUpdate({ force: true }), 1500);
   try {
     await loadSystems();

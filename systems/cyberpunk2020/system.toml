@@ -1,0 +1,351 @@
+# Cyberpunk 2020: system spec for Character Dossier.
+# The build turns this file into the JSON the app loads. See docs/DESIGN.md for the format.
+# Spec files are CC0 (systems/LICENSE.md); the game itself belongs to R. Talsorian Games.
+#
+# Unofficial fan content under R. Talsorian's Homebrew Content Policy: their notice word for word,
+# no rules text or trade dress. Notes are short reminders in our own words; check the rules.
+#
+# STATs are numbers (2-10). Skills use the pips as their level, 0-10. A check is a d10 plus STAT +
+# skill; a 10 adds one more roll, a 1 is a fumble. The sheet's order and groups follow the 1991 sheet.
+
+id = "cyberpunk2020"            # must match the folder name
+name = "Cyberpunk 2020"
+forUseWith = "Cyberpunk 2020"   # the picker shows "For use with …": the game named descriptively, not as our title
+specVersion = 1
+version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)
+theme = "monitor"               # sheet look: see src/themes.js
+
+disclaimer = """
+The Character Dossier sheet for use with Cyberpunk 2020 is unofficial content provided under the Homebrew Content Policy \
+of R. Talsorian Games and is not approved or endorsed by RTG. This content references materials that are the property \
+of R. Talsorian Games and its licensees."""
+
+characteristics = [
+  { id = "int",  label = "Intelligence",    abbr = "INT",  start = 5 },
+  { id = "ref",  label = "Reflexes",        abbr = "REF",  start = 5 },
+  { id = "tech", label = "Technical Ability", abbr = "TECH", start = 5 },
+  { id = "cool", label = "Cool",            abbr = "COOL", start = 5 },
+  { id = "attr", label = "Attractiveness",  abbr = "ATTR", start = 5 },
+  { id = "luck", label = "Luck",            abbr = "LUCK", start = 5 },
+  { id = "ma",   label = "Movement Allowance", abbr = "MA", start = 5 },
+  { id = "body", label = "Body Type",       abbr = "BODY", start = 5 },
+  { id = "emp",  label = "Empathy",         abbr = "EMP",  start = 5 },
+]
+
+skillGroups = ["Special Abilities", "ATTR", "BODY", "COOL/WILL", "EMPATHY", "INT", "REF", "TECH"]
+skillMaxRank = 10
+# The number after the d10: the linked STAT plus the skill.
+skillModifier = "characteristic + rank"
+characteristicRollModifier = "value"
+
+# Special Abilities belong to a role (Interface to Netrunners, Combat Sense to Solos…); the STAT
+# each is linked to here is a usual pairing, and the GM may call for another. Language, Expert and
+# Martial Art are named in "Named skills". A tick beside a skill marks it chipped.
+skills = [
+  # Special Abilities
+  { id = "authority", label = "Authority", characteristic = "cool", group = "Special Abilities" },
+  { id = "charismaticLeadership", label = "Charismatic Leadership", characteristic = "cool", group = "Special Abilities" },
+  { id = "combatSense", label = "Combat Sense", characteristic = "int", group = "Special Abilities" },
+  { id = "credibility", label = "Credibility", characteristic = "int", group = "Special Abilities" },
+  { id = "family", label = "Family", characteristic = "int", group = "Special Abilities" },
+  { id = "interface", label = "Interface", characteristic = "int", group = "Special Abilities" },
+  { id = "juryRig", label = "Jury Rig", characteristic = "tech", group = "Special Abilities" },
+  { id = "medicalTech", label = "Medical Tech", characteristic = "tech", group = "Special Abilities" },
+  { id = "resources", label = "Resources", characteristic = "int", group = "Special Abilities" },
+  { id = "streetdeal", label = "Streetdeal", characteristic = "cool", group = "Special Abilities" },
+  # ATTR
+  { id = "personalGrooming", label = "Personal Grooming", characteristic = "attr", group = "ATTR" },
+  { id = "wardrobeStyle", label = "Wardrobe & Style", characteristic = "attr", group = "ATTR" },
+  # BODY
+  { id = "endurance", label = "Endurance", characteristic = "body", group = "BODY" },
+  { id = "strengthFeat", label = "Strength Feat", characteristic = "body", group = "BODY" },
+  { id = "swimming", label = "Swimming", characteristic = "body", group = "BODY" },
+  # COOL/WILL
+  { id = "interrogation", label = "Interrogation", characteristic = "cool", group = "COOL/WILL" },
+  { id = "intimidate", label = "Intimidate", characteristic = "cool", group = "COOL/WILL" },
+  { id = "oratory", label = "Oratory", characteristic = "cool", group = "COOL/WILL" },
+  { id = "resistTortureDrugs", label = "Resist Torture/Drugs", characteristic = "cool", group = "COOL/WILL" },
+  { id = "streetwise", label = "Streetwise", characteristic = "cool", group = "COOL/WILL" },
+  # EMPATHY
+  { id = "humanPerception", label = "Human Perception", characteristic = "emp", group = "EMPATHY" },
+  { id = "interview", label = "Interview", characteristic = "emp", group = "EMPATHY" },
+  { id = "leadership", label = "Leadership", characteristic = "emp", group = "EMPATHY" },
+  { id = "seduction", label = "Seduction", characteristic = "emp", group = "EMPATHY" },
+  { id = "social", label = "Social", characteristic = "emp", group = "EMPATHY" },
+  { id = "persuasionFastTalk", label = "Persuasion & Fast Talk", characteristic = "emp", group = "EMPATHY" },
+  { id = "perform", label = "Perform", characteristic = "emp", group = "EMPATHY" },
+  # INT
+  { id = "accounting", label = "Accounting", characteristic = "int", group = "INT" },
+  { id = "anthropology", label = "Anthropology", characteristic = "int", group = "INT" },
+  { id = "awarenessNotice", label = "Awareness/Notice", characteristic = "int", group = "INT" },
+  { id = "biology", label = "Biology", characteristic = "int", group = "INT" },
+  { id = "botany", label = "Botany", characteristic = "int", group = "INT" },
+  { id = "chemistry", label = "Chemistry", characteristic = "int", group = "INT" },
+  { id = "composition", label = "Composition", characteristic = "int", group = "INT" },
+  { id = "diagnoseIllness", label = "Diagnose Illness", characteristic = "int", group = "INT" },
+  { id = "educationGenKnow", label = "Education & Gen. Know", characteristic = "int", group = "INT" },
+  { id = "expert", label = "Expert", characteristic = "int", group = "INT" },
+  { id = "gamble", label = "Gamble", characteristic = "int", group = "INT" },
+  { id = "geology", label = "Geology", characteristic = "int", group = "INT" },
+  { id = "hideEvade", label = "Hide/Evade", characteristic = "int", group = "INT" },
+  { id = "history", label = "History", characteristic = "int", group = "INT" },
+  { id = "language1", label = "Language 1", characteristic = "int", group = "INT" },
+  { id = "language2", label = "Language 2", characteristic = "int", group = "INT" },
+  { id = "language3", label = "Language 3", characteristic = "int", group = "INT" },
+  { id = "librarySearch", label = "Library Search", characteristic = "int", group = "INT" },
+  { id = "mathematics", label = "Mathematics", characteristic = "int", group = "INT" },
+  { id = "physics", label = "Physics", characteristic = "int", group = "INT" },
+  { id = "programming", label = "Programming", characteristic = "int", group = "INT" },
+  { id = "shadowTrack", label = "Shadow/Track", characteristic = "int", group = "INT" },
+  { id = "stockMarket", label = "Stock Market", characteristic = "int", group = "INT" },
+  { id = "systemKnowledge", label = "System Knowledge", characteristic = "int", group = "INT" },
+  { id = "teaching", label = "Teaching", characteristic = "int", group = "INT" },
+  { id = "wildernessSurvival", label = "Wilderness Survival", characteristic = "int", group = "INT" },
+  { id = "zoology", label = "Zoology", characteristic = "int", group = "INT" },
+  # REF
+  { id = "archery", label = "Archery", characteristic = "ref", group = "REF" },
+  { id = "athletics", label = "Athletics", characteristic = "ref", group = "REF" },
+  { id = "brawling", label = "Brawling", characteristic = "ref", group = "REF" },
+  { id = "dance", label = "Dance", characteristic = "ref", group = "REF" },
+  { id = "dodgeEscape", label = "Dodge & Escape", characteristic = "ref", group = "REF" },
+  { id = "driving", label = "Driving", characteristic = "ref", group = "REF" },
+  { id = "fencing", label = "Fencing", characteristic = "ref", group = "REF" },
+  { id = "handgun", label = "Handgun", characteristic = "ref", group = "REF" },
+  { id = "heavyWeapons", label = "Heavy Weapons", characteristic = "ref", group = "REF" },
+  { id = "martialArt1", label = "Martial Art 1", characteristic = "ref", group = "REF" },
+  { id = "martialArt2", label = "Martial Art 2", characteristic = "ref", group = "REF" },
+  { id = "martialArt3", label = "Martial Art 3", characteristic = "ref", group = "REF" },
+  { id = "melee", label = "Melee", characteristic = "ref", group = "REF" },
+  { id = "motorcycle", label = "Motorcycle", characteristic = "ref", group = "REF" },
+  { id = "operateHvyMachinery", label = "Operate Hvy. Machinery", characteristic = "ref", group = "REF" },
+  { id = "pilotGyro", label = "Pilot (Gyro)", characteristic = "ref", group = "REF" },
+  { id = "pilotFixedWing", label = "Pilot (Fixed Wing)", characteristic = "ref", group = "REF" },
+  { id = "pilotDirigible", label = "Pilot (Dirigible)", characteristic = "ref", group = "REF" },
+  { id = "pilotVectThrustVehicle", label = "Pilot (Vect. Thrust Vehicle)", characteristic = "ref", group = "REF" },
+  { id = "rifle", label = "Rifle", characteristic = "ref", group = "REF" },
+  { id = "stealth", label = "Stealth", characteristic = "ref", group = "REF" },
+  { id = "submachinegun", label = "Submachinegun", characteristic = "ref", group = "REF" },
+  # TECH
+  { id = "aeroTech", label = "Aero Tech", characteristic = "tech", group = "TECH" },
+  { id = "avTech", label = "AV Tech", characteristic = "tech", group = "TECH" },
+  { id = "basicTech", label = "Basic Tech", characteristic = "tech", group = "TECH" },
+  { id = "cryotankOperation", label = "Cryotank Operation", characteristic = "tech", group = "TECH" },
+  { id = "cyberdeckDesign", label = "Cyberdeck Design", characteristic = "tech", group = "TECH" },
+  { id = "cybertech", label = "CyberTech", characteristic = "tech", group = "TECH" },
+  { id = "demolitions", label = "Demolitions", characteristic = "tech", group = "TECH" },
+  { id = "disguise", label = "Disguise", characteristic = "tech", group = "TECH" },
+  { id = "electronics", label = "Electronics", characteristic = "tech", group = "TECH" },
+  { id = "electSecurity", label = "Elect. Security", characteristic = "tech", group = "TECH" },
+  { id = "firstAid", label = "First Aid", characteristic = "tech", group = "TECH" },
+  { id = "forgery", label = "Forgery", characteristic = "tech", group = "TECH" },
+  { id = "gyroTech", label = "Gyro Tech", characteristic = "tech", group = "TECH" },
+  { id = "paintOrDraw", label = "Paint or Draw", characteristic = "tech", group = "TECH" },
+  { id = "photoFilm", label = "Photo & Film", characteristic = "tech", group = "TECH" },
+  { id = "pharmaceuticals", label = "Pharmaceuticals", characteristic = "tech", group = "TECH" },
+  { id = "pickLock", label = "Pick Lock", characteristic = "tech", group = "TECH" },
+  { id = "pickPocket", label = "Pick Pocket", characteristic = "tech", group = "TECH" },
+  { id = "playInstrument", label = "Play Instrument", characteristic = "tech", group = "TECH" },
+  { id = "weaponsmith", label = "Weaponsmith", characteristic = "tech", group = "TECH" },
+]
+
+conditions = [
+  { id = "stunned", label = "Stunned", note = "Out of action until a Stun Save is made." },
+  { id = "stabilized", label = "Stabilized", note = "No more Death Saves until hurt again." },
+]
+
+summary = ["save", "btm", "humanity"]
+
+# Damage marks the wound track: 40 boxes, four to a wound level.
+trackers = [
+  { id = "damage",   label = "Damage",    short = "Dmg", max = "40", note = "{n} damage. Every 4 is a wound level: Light, Serious, Critical, then Mortal 0-6. Stun Saves take −1 per level after Light." },
+  { id = "luckLeft", label = "LUCK left", short = "LUCK", max = "luck", kind = "resource", note = "{n} LUCK to spend this game. Spend it from the roller." },
+]
+
+[fields]
+name        = { label = "Handle",            type = "text" }
+role        = { label = "Role",              type = "text", options = ["Solo", "Rocker", "Netrunner", "Media", "Nomad", "Fixer", "Cop", "Corp", "Techie", "Medtechie"] }
+cp          = { label = "Character Points",  type = "number" }
+rep         = { label = "Rep",               type = "number" }
+ip          = { label = "IP",                type = "number" }
+cash        = { label = "Eurobucks",         type = "number" }
+style       = { label = "Style",             type = "longtext" } # clothes, hair, affectations, ethnicity, language
+family      = { label = "Family background", type = "longtext" } # and siblings
+motivations = { label = "Motivations",       type = "longtext" }
+notes       = { label = "Character notes", short = "Notes",             type = "longtext", private = true }
+
+# The d10 is for checks: on a 10 it adds one more roll. The d6 is for damage.
+[dice]
+d10 = { label = "d10", text = "d10", color = "#1d6b33", sides = 10, explode = "once", explodeLabel = "Critical" }
+d6  = { label = "d6",  text = "d6",  color = "#3a4a3e", sides = 6 }
+
+[skillRoll]
+d10 = "1"
+
+[characteristicRoll]
+d10 = "1"
+
+[spend]
+tracker = "luckLeft"
+needs = "d10"
+label = "Spend LUCK +1"
+
+[[rollWarnings]]
+ones = "all"
+needs = "d10"
+text = "A 1: a fumble. Check the fumble table."
+
+[derived]
+refNow      = { label = "REF now",      formula = 'ref - sumOf("armor", "ev")' }
+run         = { label = "Run (m)",      formula = "ma * 3" }
+leap        = { label = "Leap (m)",     formula = "floor(run / 4)" }
+lift        = { label = "Lift (kg)",    formula = "body * 40" }
+save        = { label = "Save",         formula = "body" }
+btm         = { label = "BTM",          formula = "if body <= 2 then 0 else if body <= 4 then 1 else if body <= 7 then 2 else if body <= 9 then 3 else if body <= 10 then 4 else 5" }
+humanityMax = { label = "Max Humanity", formula = "emp * 10" }
+humanity    = { label = "Humanity",     formula = 'humanityMax - sumOf("cyber", "hl")' }
+empNow      = { label = "EMP now",      formula = "max(0, min(emp, floor(humanity / 10)))" }
+cyberCost   = { label = "Cyberware cost", formula = 'sumOf("cyber", "cost")' }
+
+# ---------- Lists ----------
+
+[lists.weapons]
+label = "Weapons"
+itemLabel = "Weapon"
+display = "cards"
+fields = [
+  { id = "name",  label = "Weapon", type = "text", role = "title" },
+  { id = "skill", label = "Skill",  type = "skillRef", showRoll = true },
+  { id = "type",  label = "Type",   type = "text", role = "stat", options = ["P", "SMG", "RIF", "SHT", "HVY", "MEL", "EX"] },
+  { id = "wa",    label = "WA",     type = "text", role = "stat" },
+  { id = "damage", label = "Dam.",  type = "text", role = "stat", roll = true },
+  { id = "rof",   label = "ROF",    type = "text", role = "stat" },
+  { id = "shots", label = "#Shots", type = "text", role = "stat" },
+  { id = "loaded", label = "Loaded", type = "counter", max = "shots" },
+  { id = "conc",  label = "Conc.",  type = "text", options = ["P", "J", "L", "N"] },
+  { id = "avail", label = "Avail.", type = "text", options = ["E", "C", "P", "R"] },
+  { id = "rel",   label = "Rel.",   type = "text", options = ["VR", "ST", "UR"] },
+]
+
+# SP counts down as armor is hit; Repair fills it again. EV comes off REF.
+[lists.armor]
+label = "Armor"
+itemLabel = "Armor"
+display = "cards"
+fields = [
+  { id = "name",     label = "Armor", type = "text", role = "title" },
+  { id = "location", label = "Covers", type = "text", role = "stat", options = ["Head", "Torso", "Arms", "Legs", "Torso & arms", "Whole body"] },
+  { id = "sp",       label = "SP",    type = "number", role = "stat" },
+  { id = "ev",       label = "EV",    type = "number", role = "stat" },
+  { id = "left",     label = "SP left", type = "counter", max = "sp", refillLabel = "Repair" },
+]
+
+[lists.cyber]
+label = "Cybernetics"
+itemLabel = "Cybernetic"
+display = "table"
+fields = [
+  { id = "name", label = "Type", type = "text" },
+  { id = "hl",   label = "HL",   type = "number" },
+  { id = "cost", label = "Cost", type = "number" },
+]
+
+[lists.cyber.meter]
+label = "Humanity"
+value = "humanity"
+max = "humanityMax"
+note = "Humanity is EMP × 10, less each cybernetic's HL. EMP now is Humanity ÷ 10, rounded down."
+
+[lists.gear]
+label = "Gear"
+itemLabel = "Item"
+display = "table"
+fields = [
+  { id = "name", label = "Type", type = "text" },
+  { id = "cost", label = "Cost", type = "number" },
+  { id = "wt",   label = "Wt",   type = "number" },
+]
+
+[lists.named]
+label = "Named skills"
+itemLabel = "Named skill"
+display = "table"
+fields = [
+  { id = "skill", label = "Skill", type = "text", options = ["Expert", "Language 1", "Language 2", "Language 3", "Martial Art 1", "Martial Art 2", "Martial Art 3"] },
+  { id = "name",  label = "For",   type = "text" },
+]
+
+[lists.events]
+label = "Life Events"
+short = "Life"
+itemLabel = "Event"
+display = "table"
+fields = [
+  { id = "year",  label = "Year",  type = "number" },
+  { id = "event", label = "Event", type = "text" },
+]
+
+# ---------- Layout ----------
+
+[[layout]]
+type = "header"
+fields = ["name", "role"]
+badges = ["cp", "rep", "ip", "cash"]
+
+[[layout]]
+type = "characteristics"
+locked = true # set at character creation and advancement: unlock to edit
+label = "STATs"
+display = "dials"
+span = "full"
+
+[[layout]]
+type = "trackers"
+label = "Body"
+extra = ["save", "btm", "refNow", "run", "leap", "lift", "humanity", "empNow"]
+span = "half"
+
+[[layout]]
+type = "list"
+list = "armor"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "weapons"
+locked = true # set when gear changes: unlock to edit (ammo still counts down while locked)
+span = "full"
+
+[[layout]]
+type = "skills"
+locked = true # set at character creation and advancement: unlock to edit
+label = "Skills"
+careerSkills = true
+careerLabel = "chipped"
+columns = [["Special Abilities", "ATTR", "BODY", "COOL/WILL", "EMPATHY", "TECH"], ["INT", "REF"]]
+span = "full"
+
+[[layout]]
+type = "list"
+list = "named"
+short = "Named"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "cyber"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "gear"
+span = "half"
+
+[[layout]]
+type = "list"
+list = "events"
+span = "half"
+
+[[layout]]
+type = "notes"
+fields = ["style", "family", "motivations", "notes"]
+span = "full"

@@ -13,6 +13,35 @@
 :root[data-theme=fantasy] .dial{border-style:double;border-width:6px}
 :root[data-theme=fantasy] .g b{font:600 16px/1.2 var(--font-body)}
 :root[data-theme=fantasy] h1{font-size:clamp(28px,4.4vw,46px)}
+/* Neon: near-black or cool off-white, one magenta accent. A squared-off display face, terminal
+   labels and numbers, a plain grotesque for text. */
+:root[data-theme=neon]{--bg:light-dark(#ecebef,#0c0b0f);--panel:light-dark(#faf9fc,#16141b);--ink:light-dark(#16131a,#ebe8f0);--mute:light-dark(#5e5867,#9d97a8);--line:light-dark(#cdc9d4,#2e2a36);--lead:light-dark(#a3166f,#ff6ad0);--lead2:light-dark(#f6e1ee,#35122a);--accent:light-dark(#a3166f,#ff6ad0);--red:light-dark(#b3261e,#ff7b70);--chrome:light-dark(#16131a,#060508);--lead-fill:light-dark(#a3166f,#6e0f4c);--on-lead:light-dark(#ffffff,#ffffff);--font-display:Oxanium,"Chakra Petch",sans-serif;--font-ui:"Share Tech Mono",ui-monospace,monospace;--font-body:"IBM Plex Sans",Inter,system-ui,sans-serif}
+:root[data-theme=neon] .panel{border-radius:2px;border-top:2px solid var(--lead)}
+/* Monitor: an old CRT. Green phosphor on near-black (a beige case in light mode), a terminal face for
+   headings, mono throughout, faint scanlines and a soft glow in the dark. */
+:root[data-theme=monitor]{--bg:light-dark(#dcdccb,#030805);--panel:light-dark(#e9e9da,#08120b);--ink:light-dark(#132217,#8fe6a5);--mute:light-dark(#4d5c50,#4f9a66);--line:light-dark(#b9bba5,#173a22);--lead:light-dark(#18602d,#41ff7a);--lead2:light-dark(#d3e2cf,#0c2614);--accent:light-dark(#18602d,#41ff7a);--red:light-dark(#a3261a,#ffb000);--chrome:light-dark(#132217,#010402);--lead-fill:light-dark(#1d4a2a,#0f3a1c);--on-lead:light-dark(#ffffff,#ffffff);--font-display:VT323,"IBM Plex Mono",monospace;--font-ui:"IBM Plex Mono",ui-monospace,monospace;--font-body:"IBM Plex Mono",ui-monospace,monospace}
+/* Scanlines are drawn into the backgrounds, not a full-screen overlay: Safari tints the status bar
+   to match a fixed layer at the top of the page, and a see-through overlay let the sheet show there. */
+:root[data-theme=monitor] :is(body,.top,.panel,.mini-head,dialog){background-image:repeating-linear-gradient(0deg,light-dark(rgba(0,0,0,.035),rgba(0,0,0,.22)) 0 1px,transparent 1px 3px)}
+:root[data-theme=monitor] .panel{border-radius:14px;box-shadow:inset 0 0 48px light-dark(transparent,rgba(65,255,122,.05))}
+:root[data-theme=monitor] :is(h1,h2,.n,output,.dial b){text-shadow:0 0 6px light-dark(transparent,rgba(65,255,122,.45))}
+:root[data-theme=monitor] h1{font-size:clamp(40px,6vw,64px);font-weight:400}
+:root[data-theme=monitor] h2{font-weight:400;font-size:24px;letter-spacing:.02em}
+@media print{:root[data-theme=monitor] :is(body,.top,.panel,.mini-head,dialog){background-image:none}}
+/* Castle: grey stone, a heraldic blue banner. A blackletter for headings, small caps for labels, an
+   old-style serif for text. Panels carry a row of battlements along the top. */
+:root[data-theme=castle]{--bg:light-dark(#d9d7d1,#141518);--panel:light-dark(#ebe9e4,#1d1f23);--ink:light-dark(#1d1c1a,#e6e3dc);--mute:light-dark(#5c5a55,#a09d96);--line:light-dark(#b9b5ab,#3a3d44);--lead:light-dark(#284a7e,#93b3e6);--lead2:light-dark(#dde4ef,#1f2a3b);--accent:light-dark(#284a7e,#93b3e6);--red:light-dark(#9b2c22,#ec7d6b);--chrome:light-dark(#1d1c1a,#0b0c0e);--lead-fill:light-dark(#284a7e,#1e3456);--on-lead:light-dark(#ffffff,#ffffff);--font-display:"Pirata One",Georgia,serif;--font-ui:"Alegreya SC",Georgia,serif;--font-body:Alegreya,Georgia,serif}
+:root[data-theme=castle] .panel{position:relative;border-radius:2px;margin-top:12px}
+:root[data-theme=castle] .panel::before{content:"";position:absolute;left:-1px;right:-1px;top:-11px;height:11px;
+  background:repeating-linear-gradient(90deg,var(--line) 0 22px,transparent 22px 36px)}
+:root[data-theme=castle] h1{font-weight:400;letter-spacing:.01em}
+:root[data-theme=castle] h2{font-weight:400;font-size:24px}
+@media print{:root[data-theme=castle] .panel::before{display:none}}
+/* Dusk & Dawn: slate blue and a dawn-rose accent, dawn-pale in light mode and dusk-dark in dark.
+   Fraunces for headings, Josefin Sans for labels and numbers, Source Serif for text. */
+:root[data-theme=dusk]{--bg:light-dark(#dcdfe6,#161927);--panel:light-dark(#f1f2f6,#1f2334);--ink:light-dark(#1d2030,#e6e6ee);--mute:light-dark(#5a5f72,#9da1b4);--line:light-dark(#c3c7d3,#33384d);--lead:light-dark(#9a3f52,#e6a0ad);--lead2:light-dark(#f2dde2,#3a2533);--accent:light-dark(#9a3f52,#e6a0ad);--red:light-dark(#a3261a,#ff8a7a);--chrome:light-dark(#1d2030,#0c0e16);--lead-fill:light-dark(#3a4160,#2c3352);--on-lead:light-dark(#ffffff,#ffffff);--font-display:Fraunces,Georgia,serif;--font-ui:"Josefin Sans",system-ui,sans-serif;--font-body:"Source Serif 4",Georgia,serif}
+:root[data-theme=dusk] .panel{border-radius:14px}
+:root[data-theme=dusk] h1,:root[data-theme=dusk] h2{font-weight:600}
 /* Plain: black and white, high contrast. Inter throughout, heavy rules, a blue focus ring. */
 :root[data-theme=plain]{--bg:light-dark(#ffffff,#000000);--panel:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#3d3d3d,#c8c8c8);--line:light-dark(#6b6b6b,#9a9a9a);--lead:light-dark(#000000,#ffffff);--lead2:light-dark(#f0f0f0,#1f1f1f);--accent:light-dark(#0047ff,#7aa7ff);--red:light-dark(#b00000,#ff7070);--chrome:light-dark(#000000,#000000);--lead-fill:light-dark(#000000,#ffffff);--on-lead:light-dark(#ffffff,#000000);--font-display:Inter,system-ui,sans-serif;--font-ui:Inter,system-ui,sans-serif;--font-body:Inter,system-ui,sans-serif}
 :root[data-theme=plain] .panel{border:2px solid var(--ink);border-radius:6px}
@@ -22,9 +51,28 @@
 :root[data-mode=light]{color-scheme:light}
 :root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+/* No double-tap zoom (quick taps on + or a die zoomed the page); pinch zoom still works */
+html{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip}
+/* Text boxes are at least 16px: iOS zooms the page into any smaller one when it's tapped.
+   A test (render.test.js) checks the stylesheet for smaller ones. */
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 /* The app's name: a slim strip above the header band that scrolls away with the page */
+/* Discord: a thin bar pinned to the very top once a webhook is added, so it is plain whether this
+   character is posting. Light (the header band's text color) while broadcasting, the dark chrome
+   with the icon struck through while paused. Tapping it switches. The page and the compact bar
+   move down by its height (--cast-h, set while it shows). */
+.cast-bar{position:fixed;top:0;left:0;right:0;z-index:27;display:flex;align-items:center;gap:8px;width:100%;height:var(--cast-h);margin:0;padding:0 max(4vw,16px);border:0;background:var(--on-lead);color:var(--lead-fill);font:700 11px/1 "Chakra Petch",Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;text-align:left;cursor:pointer}
+.cast-bar[hidden]{display:none}
+.cast-bar svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.cast-bar circle{fill:currentColor}
+.cast-bar[aria-pressed=true] .off{display:none}
+.cast-bar[aria-pressed=false]{background:var(--chrome);color:#ece6d8}
+.cast-text{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cast-act{flex:none;font-weight:600;opacity:.8;text-decoration:underline;text-underline-offset:2px}
+:root.casting{--cast-h:24px}
+:root.casting body{padding-top:var(--cast-h)}
+:root.casting .mini-head{top:var(--cast-h)}
 .app-name{margin:0;padding:5px max(4vw,16px);background:var(--chrome);color:color-mix(in srgb,#ece6d8 75%,transparent);font:700 11px/1.4 "Chakra Petch",Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .wrap{max-width:1240px;margin:0 auto}
 h1,h2,.disp{font-family:var(--font-display);letter-spacing:-.01em}
@@ -38,6 +86,28 @@ h2:has(.eye){display:flex;align-items:center;gap:8px}
 .eye{display:inline-grid;place-items:center;width:32px;height:32px;margin:-6px 0;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;opacity:.65;cursor:pointer}
 .eye:hover,.eye:focus-visible,.eye[aria-pressed=true]{opacity:1}
 .eye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Locked sections (set at creation and advancement): a lock in the heading unlocks them to edit */
+.lock{display:inline-grid;place-items:center;width:32px;height:32px;margin:-6px 0 -6px 2px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;opacity:.65;cursor:pointer;vertical-align:middle}
+.lock:hover,.lock:focus-visible{opacity:1}
+.lock svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lock .open,.lock[aria-pressed=true] .shut{display:none}
+.lock[aria-pressed=true] .open{display:block}
+.lock[aria-pressed=true]{opacity:1;color:var(--lead);background:var(--lead2)}
+.lock-row{display:flex;justify-content:flex-end}
+.panel[data-unlocked]{box-shadow:inset 0 0 0 2px var(--lead)}
+.panel[data-locked] .add,.panel[data-locked] .del,.panel[data-locked] .lookup-btn{display:none}
+.panel[data-locked] button:disabled{opacity:1;cursor:default}
+.panel[data-locked] :is(select,input[type=checkbox],input[type=radio]){pointer-events:none}
+/* Locked checkboxes read as marks, not controls: ticked is a bold check in the accent color,
+   unticked a faint dot that keeps the row aligned. Locked pickers show as plain values. */
+.panel[data-locked] input[type=checkbox]{appearance:none;-webkit-appearance:none;min-width:18px;min-height:18px;margin:0;border:0;border-radius:0;background:radial-gradient(circle,var(--line) 0 2.5px,transparent 3px)}
+.panel[data-locked] input[type=checkbox]:checked{background:var(--lead);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/85% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/85% no-repeat}
+.panel[data-locked] select{appearance:none;-webkit-appearance:none;background-image:none}
+@media(forced-colors:active){.panel[data-locked] input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;background:none;-webkit-mask:none;mask:none}}
+/* Locked text reads as text, not as fields: no underline, border, field tint, placeholder or caret
+   (it can still be selected and copied) */
+.panel[data-locked] :is(input:not([type=checkbox]):not([type=radio]),textarea):read-only{border-color:transparent!important;background:transparent!important;box-shadow:none!important;outline:none;caret-color:transparent;cursor:default;resize:none}
+.panel[data-locked] :is(input,textarea):read-only::placeholder{color:transparent}
 .eye .shut,.eye[aria-pressed=true] .open{display:none}
 .eye[aria-pressed=true] .shut{display:block}
 [data-private][inert]{filter:blur(6px);user-select:none;opacity:.8}
@@ -57,6 +127,13 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .roll-trigger svg,.notes-trigger svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .who-name{padding-right:52px}
 .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Panel close buttons (roller, notes, big throws): round, filled with a tint of the theme's ink,
+   a heavy X, so they're easy to find and tap in any theme and in light or dark */
+.btn.icon.close-x{display:grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 13%,transparent);color:var(--ink)}
+.btn.icon.close-x:hover,.btn.icon.close-x:focus-visible{background:color-mix(in srgb,var(--ink) 24%,transparent)}
+.btn.icon.close-x:active{background:color-mix(in srgb,var(--ink) 32%,transparent)}
+.btn.icon.close-x svg{width:20px;height:20px;stroke-width:3}
+@media(forced-colors:active){.btn.icon.close-x{border:1px solid ButtonText}}
 
 /* Header */
 .top{background:var(--lead-fill);color:var(--on-lead)}
@@ -112,6 +189,8 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .bar{height:26px;border-radius:6px;background:var(--lead2);display:flex;gap:2px;padding:3px;overflow:hidden}
 .bar i{flex:1;border-radius:2px;background:var(--line)}
 .bar i.on{background:var(--red)}
+.bar.resource i.on{background:var(--lead)}
+.tnote.resource{color:var(--mute);font-weight:500}
 .g .ctl{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .g .n{font:600 18px var(--font-ui);min-width:4.2em;text-align:center;white-space:nowrap}
 .g .n input.max{width:2.4ch;border:0;border-bottom:1px solid var(--line);background:transparent;font:inherit;text-align:center;padding:0}
@@ -127,6 +206,13 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .mini>div{border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center}
 .mini input,.mini output{display:block;width:100%;border:0;background:transparent;text-align:center;font:700 24px var(--font-ui)}
 .mini small{display:block;font-size:13px;color:var(--mute)}
+/* A box you type in (Pace, Parry bonus, Money) vs one the sheet works out (Parry, Advances): an underline
+   under the value, like other fields, and a faint 0 when empty */
+.mini .typed input,.xp .typed input{width:min(100%,5.5em);margin:0 auto;border-bottom-color:color-mix(in srgb,currentColor 40%,transparent);border-radius:0}
+/* Typed and worked-out values line up: same height, and the same (invisible) underline */
+.mini :is(input,output),.xp :is(input,output){box-sizing:content-box;height:1.2em;padding:0 0 2px;line-height:1.2;border:0;border-bottom:1.5px solid transparent}
+.mini .typed input:focus,.xp .typed input:focus{border-bottom-color:currentColor}
+.mini .typed input::placeholder,.xp .typed input::placeholder{color:currentColor;opacity:.3}
 
 /* Skills */
 .skills{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:20px;align-items:start}
@@ -138,14 +224,26 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .pips{display:flex;gap:3px}
 .pips button{width:20px;height:24px;border:0;background:color-mix(in srgb,var(--lead) 16%,transparent);clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%,30% 50%);cursor:pointer;padding:0}
 .pips button.on{background:var(--lead)}
+/* Dice written in a field ("2d6+1"): a chip beside it rolls them */
+.dice-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.dice-chips:empty{display:none}
+.dice-chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px 0 6px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--lead);font:600 13px var(--font-ui);white-space:nowrap;cursor:pointer}
+.dice-chip:hover,.dice-chip:focus-visible{border-color:var(--lead)}
+.dice-chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.dice-chip svg circle{fill:currentColor;stroke:none}
 .pool{display:flex;gap:3px;min-width:5.6em;justify-content:flex-end;align-items:center}
 /* A skill's dice pool is a button: tap to roll it */
 button.pool{appearance:none;border:1px solid transparent;border-radius:8px;background:none;padding:2px 4px;margin:-2px -4px;font:inherit;color:inherit;cursor:pointer}
 button.pool:hover{border-color:var(--line);background:color-mix(in srgb,var(--lead) 8%,transparent)}
 button.pool>span{display:flex;gap:3px;justify-content:flex-end;align-items:center}
-.roll-for{margin:12px 0 0;font:600 15px "Chakra Petch",Inter,sans-serif}
-.roll-for small{font-weight:400;color:var(--mute)}
-.history time .for{display:block;color:var(--ink);font-weight:600}
+/* The next roll's label: filled in when a skill or attribute loads, or typed */
+.roll-for{display:block;box-sizing:border-box;width:100%;margin:12px 0 0;padding:4px 0;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font:600 16px "Chakra Petch",Inter,sans-serif}
+.roll-for:focus{border-bottom-color:var(--lead);outline:none}
+.roll-for::placeholder,.history .for::placeholder{color:var(--mute);font-weight:400;opacity:.8}
+.history .when{display:flex;flex-direction:column;min-width:0}
+.history .for{box-sizing:border-box;width:100%;margin:2px 0 0;padding:2px 0;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;color:var(--ink);font:600 16px Inter,system-ui,sans-serif}
+.history .for:hover,.history .for:focus{border-bottom-color:var(--line);outline:none}
+.history .for:focus{border-bottom-color:var(--lead)}
 .grp{font:600 14px var(--font-ui);color:var(--lead);margin:14px 0 2px}
 .grp:first-child{margin-top:0}
 .head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
@@ -166,7 +264,7 @@ button.pool>span{display:flex;gap:3px;justify-content:flex-end;align-items:cente
 .die-square{border-radius:3px;transform:scale(.85)}
 .die-triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}
 .die-circle{border-radius:50%}
-.die-text{width:auto;height:auto;min-width:26px;padding:1px 5px;border-radius:5px;background:var(--die);color:#fff;font:700 13px/18px var(--font-ui);font-style:normal;text-align:center}
+.die-text{width:auto;height:auto;min-width:26px;padding:1px 5px;border-radius:5px;background:var(--die);color:var(--die-ink,#fff);font:700 13px/18px var(--font-ui);font-style:normal;text-align:center}
 
 /* Lists */
 .tl{display:grid;gap:10px}
@@ -177,7 +275,7 @@ button.pool>span{display:flex;gap:3px;justify-content:flex-end;align-items:cente
 .th label{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px;white-space:nowrap}
 .th .num{width:2.6em;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:center;font-size:16px;padding:4px 0}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px;font-size:13px;color:var(--mute)}
-.row input,.row select,.row textarea.wrap{flex:1 1 10em;border:0;border-bottom:1px solid var(--line);background:transparent;padding:4px 0;font-size:15px}
+.row input,.row select,.row textarea.wrap{flex:1 1 10em;border:0;border-bottom:1px solid var(--line);background:transparent;padding:4px 0;font-size:16px}
 .stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .stats label{flex:1 1 4em}
 .stats label.wide{flex:2 1 7em}
@@ -185,7 +283,7 @@ button.pool>span{display:flex;gap:3px;justify-content:flex-end;align-items:cente
 .stats input{border:0;background:transparent;font:600 clamp(17px,4.6vw,22px) var(--font-ui);padding:2px 0;margin:0;width:100%;text-overflow:ellipsis}
 /* Every text box grows with its text, so nothing scrolls inside a box (JS fallback in app.js) */
 textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:10px;resize:none;overflow:hidden;field-sizing:content}
-.te{min-height:2.8em;field-sizing:content;margin-top:6px;font-size:15px;line-height:1.45}
+.te{min-height:2.8em;field-sizing:content;margin-top:6px;font-size:16px;line-height:1.45}
 .big{min-height:110px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
@@ -206,8 +304,20 @@ td :is(input:not([type=checkbox]),textarea.wrap,select){background:color-mix(in 
 td :is(input:not([type=checkbox]),textarea.wrap,select):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 td :is(input:not([type=checkbox]),textarea.wrap,select):focus{background:var(--panel);outline:2px solid var(--lead);outline-offset:-1px}
 textarea.wrap.tn{line-height:1.25}
-td textarea{min-height:2.4em;field-sizing:content;font-size:14px;padding:6px 8px}
+td textarea{min-height:2.4em;field-sizing:content;font-size:16px;padding:6px 8px}
 .del{border:0;background:transparent;color:var(--mute);cursor:pointer;min-width:36px;min-height:36px;font-size:18px}
+/* Look up (a list with a spec look-up): a magnifier beside the row's remove button */
+.lookup-btn{border:0;background:transparent;color:var(--mute);cursor:pointer;min-width:36px;min-height:36px;padding:0;display:inline-grid;place-items:center;vertical-align:middle}
+.lookup-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.lookup-btn:hover,.lookup-btn:focus-visible{color:var(--lead)}
+.th .lookup-btn{margin-left:auto}
+.th .lookup-btn+.del{margin-left:0}
+#lookup-q{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+.lookup-results{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:min(50vh,420px);overflow-y:auto}
+.lookup-results button{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);padding:8px 10px;cursor:pointer;font:inherit}
+.lookup-results button:hover,.lookup-results button:focus-visible{border-color:var(--lead)}
+.lookup-results b{display:block;font:600 16px var(--font-ui)}
+.lookup-results small{display:block;color:var(--mute);font-size:13px}
 .add{margin-top:8px;border:1px dashed var(--line);background:transparent;color:var(--lead);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer;font:600 14px var(--font-body)}
 
 /* Meter */
@@ -223,6 +333,7 @@ td textarea{min-height:2.4em;field-sizing:content;font-size:14px;padding:6px 8px
 /* Notes, problems, footer */
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:16px}
 .notes label{display:block;font:600 15px var(--font-ui);margin-bottom:6px}
+.notes .line{display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px}
 .problems{border-color:var(--red)}
 .problems li{margin:6px 0;font-size:14px}
 .problems code{font-size:13px;background:var(--lead2);padding:1px 4px;border-radius:4px}
@@ -263,13 +374,15 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .share-url{margin:0 0 14px;font-size:14px;color:var(--mute);overflow-wrap:anywhere;user-select:all}
 .chars-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto;margin:12px 0}
 .char-item{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.char-item:hover,.char-item:focus-visible{border-color:var(--lead)}
+.char-item:focus-visible{border-color:var(--lead)}
+@media(hover:hover){.char-item:hover{border-color:var(--lead)}} /* a tap on a phone leaves :hover on, like a second selection */
 .char-item[aria-current]{border-color:var(--lead);background:color-mix(in srgb,var(--lead) 10%,transparent)}
 .char-item img,.char-item .initial{flex:none;width:44px;height:44px;border-radius:8px;object-fit:cover}
 .char-item .initial{display:grid;place-items:center;background:var(--lead2);color:var(--lead);font:700 20px "Chakra Petch",Inter,sans-serif}
 .char-item>span:not(.initial):not(.tick){flex:1;min-width:0}
 .char-item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .char-item small{display:block;font-size:13px;color:var(--mute)}
+.char-item .cid{font:500 12px ui-monospace,monospace;color:var(--mute);letter-spacing:.02em}
 .char-item .tick{flex:none;font-weight:700;color:var(--lead)}
 .menu hr{border:0;border-top:1px solid #3b4247;margin:4px 2px}
 .menu .danger{color:#f08a74}
@@ -279,6 +392,12 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .swatch-dot{width:16px;height:16px;margin-left:auto;border-radius:50%;background:var(--lead);border:1px solid rgba(255,255,255,.4)}
 /* Style panel */
 #style-dialog{width:min(440px,calc(100vw - 32px))}
+#discord-dialog{width:min(440px,calc(100vw - 32px))}
+.discord-msg{min-height:1.4em;margin:6px 0 4px}
+.discord-msg.bad{color:var(--red)}
+.dlg-check{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0;cursor:pointer}
+.dlg-check input{accent-color:var(--lead);margin:3px 0 0;width:18px;height:18px;flex:none}
+.dlg-check .note{display:block}
 #style-dialog fieldset{border:0;margin:0 0 14px;padding:0}
 #style-dialog legend{padding:0;margin-bottom:6px;font-weight:600}
 .style-themes{display:grid;gap:6px}
@@ -293,40 +412,64 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .style-color .btn{font-size:14px;padding:0 14px}
 
 /* Compact header: slides in at the top once the header band is scrolled past */
-.mini-head{position:fixed;left:0;right:0;top:0;z-index:25;display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:6px max(4vw,12px);border:0;background:var(--lead-fill);color:var(--on-lead);text-align:left;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-110%);transition:transform .2s;visibility:hidden}
+.mini-head{position:fixed;left:0;right:0;top:0;z-index:25;display:grid;grid-template-columns:auto minmax(0,1fr) repeat(3,auto);align-items:start;gap:4px 10px;width:100%;margin:0;padding:6px max(4vw,12px);border:0;background:var(--lead-fill);color:var(--on-lead);text-align:left;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-110%);transition:transform .2s;visibility:hidden}
 .mini-jump{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .mini-head.show{transform:none;visibility:visible}
+/* Name and conditions share the top line with the buttons; the stats run the full width under
+   them (the summary button spans under the buttons, which sit on top of it). --mini-btns is the
+   buttons' width (app.js). */
+.mini-pic-slot{grid-column:1;grid-row:1}
+.mini-jump{grid-column:2/-1;grid-row:1}
+.mini-head:has(.mini-pic-slot:empty) .mini-jump{grid-column:1/-1} /* no portrait: no gap for one */
+.mini-head .notes-trigger{grid-column:3;grid-row:1;position:relative}
+.mini-head .roll-trigger{grid-column:4;grid-row:1;position:relative}
+.mini-head [data-menu-trigger]{grid-column:5;grid-row:1;position:relative}
+.mini-top{min-height:40px;padding-right:calc(var(--mini-btns,140px) + 10px);box-sizing:border-box}
 .mini-pic-slot:empty{display:none}
 .mini-pic-btn{display:block;flex:none;padding:0;border:0;background:none;cursor:zoom-in;border-radius:6px}
 .mini-pic{display:block;flex:none;width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid color-mix(in srgb,var(--on-lead) 45%,transparent)}
 .mini-main{display:flex;flex-direction:column;min-width:0;flex:1}
-.mini-top{display:flex;align-items:center;gap:6px;min-width:0}
-.mini-name{font:700 14px var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.mini-stats{display:flex;align-items:center;gap:6px 12px;overflow-x:auto;scrollbar-width:none}
-.mini-stats::-webkit-scrollbar{display:none}
+/* The name beside the buttons; active conditions wrap onto more lines under them (the bar grows) */
+.mini-top{display:flex;align-items:center;min-width:0}
+.mini-conds{display:flex;flex-wrap:wrap;gap:4px 6px;margin:2px 0 4px}
+@media(min-width:901px){ /* room enough: conditions beside the name, one line less */
+  .mini-main{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px}
+  .mini-top{min-height:0;padding-right:0}
+  .mini-conds{margin:0}
+  .mini-stats{flex-basis:100%}
+}
+.mini-name{max-width:100%;font:700 16px var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mini-stats{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px} /* every stat shows: those that don't fit wrap to another line (the bar grows) */
 .mini-stat{display:flex;flex-direction:column;align-items:center;flex:none;line-height:1.1}
-.mini-stat b{font:700 15px var(--font-ui)}
-.mini-stat small{font-size:10px;opacity:.85}
-.mini-cond{flex:none;padding:2px 8px;border-radius:999px;background:var(--on-lead);color:var(--lead-fill);font:700 11px var(--font-ui)}
-.panel[data-nav]{scroll-margin-top:64px}
+.mini-stat b{font:700 17px var(--font-ui)}
+.mini-stat small{font-size:11px;opacity:.85}
+.mini-cond{flex:none;padding:2px 8px;border-radius:999px;background:var(--on-lead);color:var(--lead-fill);font:700 12px var(--font-ui)}
+.panel[data-nav]{scroll-margin-top:calc(var(--mini-h,64px) + 8px)} /* the compact bar's height (app.js) */
 
 /* Phone section index: a round Sections button in the bottom-right corner, away from the scroll
    bar, opens a list of sections above it */
-.jump,.jump-tab{display:none}
+.jump{display:none}
+/* The section you're in docks under the compact bar's stats, on narrow screens where sections
+   stack; tapping it opens the jump menu, which drops down from it. --mini-h (app.js) is the bar's
+   height, so jumps land each section just below it. */
+.sec-strip{display:none}
 @media(max-width:900px){
-  .panel[data-nav],#sheet-footer{scroll-margin-top:72px}
-  .jump{display:flex;flex-direction:column;gap:2px;position:fixed;right:16px;bottom:72px;z-index:20;max-height:calc(100vh - 100px);overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .15s,transform .15s}
+  #body [data-nav],#sheet-footer{scroll-margin-top:calc(var(--mini-h,96px) + 8px)}
+  /* Styled like the content it names: the page's colors and heading font, a line beneath */
+  .sec-strip{display:flex;align-items:center;gap:8px;grid-column:1/-1;min-height:36px;margin:0 calc(-1 * max(4vw,12px)) -6px;padding:0 max(4vw,12px);background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.12)}
+  .sec-strip-btn{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:36px;padding:0;border:0;background:none;color:inherit;font:700 16px var(--font-display);text-align:left;cursor:pointer}
+  .sec-strip-btn svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+  .sec-strip-btn[aria-expanded=true] svg{transform:rotate(180deg)}
+  .sec-strip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .strip-lock,.strip-eye{margin:0}
+  .strip-lock[hidden],.strip-eye[hidden]{display:none} /* .lock and .eye set display, which would override [hidden] */
+  .jump{display:flex;flex-direction:column;gap:2px;position:fixed;left:max(4vw,12px);top:calc(var(--mini-h,96px) + 4px);z-index:26;max-height:calc(100dvh - var(--mini-h,96px) - 24px);overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .15s,transform .15s}
   .jump.show{opacity:1;transform:none;pointer-events:auto}
-  .jump a{display:flex;align-items:center;min-width:112px;min-height:36px;padding:0 12px;border-radius:8px;color:var(--ink);font:600 14px var(--font-ui);text-decoration:none;white-space:nowrap}
+  .jump a{display:flex;align-items:center;min-width:160px;min-height:40px;padding:0 12px;border-radius:8px;color:var(--ink);font:600 15px var(--font-ui);text-decoration:none;white-space:nowrap}
   .jump a[aria-current]{background:var(--lead-fill);color:var(--on-lead)}
-  .jump-tab:not([hidden]){display:grid;place-items:center;position:fixed;right:16px;bottom:16px;z-index:21;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--lead-fill);color:var(--on-lead);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
-  .jump-tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-  .jump-tab{opacity:0;pointer-events:none;transition:opacity .25s}
-  .jump-tab.awake,.jump-tab[aria-expanded=true]{opacity:1;pointer-events:auto}
-  .jump-tab[aria-expanded=true]{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--lead-fill)}
 }
 
-/* Updates: a bar offering the new version, and a toast after updating */
+/* Updates: a bar offering the new version, and a toast for Check for updates' answers */
 .update-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;width:min(440px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--lead);border-radius:12px;background:var(--panel);color:var(--ink);font:14px Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .update-bar .btn{min-height:36px;padding:0 14px;font-size:14px}
 @media(max-width:900px){.update-bar:not([hidden]){bottom:76px}} /* above the Sections button */
@@ -349,6 +492,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .sys b{display:block;font:600 18px "Chakra Petch",var(--font-body)}
 .sys small{color:var(--mute)}
 .sys small.disclaimer{display:block;margin-top:6px;font-size:11px}
+.systems .sys{padding:10px 14px}
+.picker-notices{margin:0 0 12px;font-size:12px;color:var(--mute)}
+.picker-notices summary{cursor:pointer;width:max-content;font-size:13px}
+.picker-notices p{margin:8px 0 0}
+.picker-notices b{color:var(--ink);font-weight:600}
+#pdf-game-dialog{width:min(440px,calc(100vw - 32px))}
+.pdf-games{display:grid;gap:8px;margin:12px 0}
 footer .disclaimer,footer .license{flex-basis:100%;font-size:12px}
 footer .license a{color:inherit}
 footer>.note{flex-basis:100%}
@@ -367,9 +517,86 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 .ctr .pip.on{background:var(--lead)}
 .ctr b{font:600 14px var(--font-ui);color:var(--ink);min-width:3ch}
 .ctr .reload{min-height:32px;min-width:0;padding:0 10px;font:600 13px var(--font-body)}
+
+/* Themed marks: each theme gives tracker cells (.bar i), skill rank pips (.pips button) and counter
+   pips (.ctr .pip) a quiet shape of its own, in the same colors as everywhere else. Filled and
+   empty still differ by fill. */
+/* Sci-fi (the default theme): slanted cells like a ship's display, a faint glow on filled ones;
+   chevrons with a little shine; counters as thin power cells. */
+:root:not([data-theme]) .bar i{transform:skewX(-16deg)}
+:root:not([data-theme]) .bar i.on{box-shadow:0 0 6px color-mix(in srgb,var(--red) 45%,transparent)}
+:root:not([data-theme]) .pips button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--lead) 65%,#fff),var(--lead) 55%)}
+:root:not([data-theme]) .ctr .pip{width:7px;border-radius:1px}
+:root:not([data-theme]) .ctr .pip.on{box-shadow:0 0 5px color-mix(in srgb,var(--lead) 40%,transparent)}
+/* Frontier: cells notched at the ends like a railroad ticket; skill dice as sheriff's stars.
+   Counters keep their cartridge tabs. */
+:root[data-theme=frontier] .bar i{border-radius:1px;
+  -webkit-mask:radial-gradient(circle 3.5px at 0 50%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 3.5px at 100% 50%,#0000 96%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 3.5px at 0 50%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 3.5px at 100% 50%,#0000 96%,#000) right/51% 100% no-repeat}
+:root[data-theme=frontier] .bar.resource{background:none;padding:2px 0;gap:6px;align-items:center}
+/* A resource (Bennies) is a stack of poker chips: a disc with notches around its edge, dimmed once spent. */
+:root[data-theme=frontier] .bar.resource i{flex:none;width:22px;height:22px;border-radius:50%;-webkit-mask:none;mask:none;
+  background:radial-gradient(circle,color-mix(in srgb,var(--lead) 18%,var(--panel)) 0 46%,var(--panel) 47% 53%,transparent 54%),repeating-conic-gradient(color-mix(in srgb,var(--lead) 18%,var(--panel)) 0 30deg,color-mix(in srgb,var(--lead) 6%,var(--panel)) 30deg 45deg)}
+:root[data-theme=frontier] .bar.resource i.on{box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 35%,transparent);
+  background:radial-gradient(circle,var(--lead) 0 46%,color-mix(in srgb,var(--lead) 30%,var(--panel)) 47% 53%,transparent 54%),repeating-conic-gradient(var(--lead) 0 30deg,color-mix(in srgb,var(--lead) 25%,var(--panel)) 30deg 45deg)}
+:root[data-theme=frontier] .pips button{width:21px;height:21px;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+/* Fantasy: cells with pointed ends like a carved plaque; proficiency as diamonds; counters (spell
+   slots, uses) as round tokens. */
+:root[data-theme=fantasy] .bar i{border-radius:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
+:root[data-theme=fantasy] .pips button{width:16px;height:22px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+:root[data-theme=fantasy] .ctr .pip{width:16px;height:16px;border-radius:50%;border:0;background:color-mix(in srgb,var(--lead) 16%,transparent)}
+:root[data-theme=fantasy] .ctr .pip.on{background:var(--lead);box-shadow:inset 0 0 0 2px color-mix(in srgb,#fff 28%,transparent)}
+/* Neon: tracker cells with one clipped corner, skill ranks as the chips on a RAM stick (two banks
+   of five, contacts and a key notch along the bottom), counters as thin ticks. */
+:root[data-theme=neon] .bar i{border-radius:0;clip-path:polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,0 100%)}
+/* A resource (LUCK) is a battery: an outlined case with a terminal, charge cells inside. */
+:root[data-theme=neon] .bar.resource{position:relative;overflow:visible;margin-right:5px;border-radius:2px;background:color-mix(in srgb,var(--lead) 7%,var(--panel));border:1.5px solid color-mix(in srgb,var(--lead) 55%,transparent)}
+:root[data-theme=neon] .bar.resource::after{content:"";position:absolute;right:-5.5px;top:28%;bottom:28%;width:3.5px;border-radius:0 2px 2px 0;background:color-mix(in srgb,var(--lead) 55%,transparent)}
+:root[data-theme=neon] .bar.resource i{clip-path:none;border-radius:1px;background:color-mix(in srgb,var(--lead) 14%,transparent)}
+:root[data-theme=neon] .bar.resource i.on{background:var(--lead);box-shadow:0 0 3px color-mix(in srgb,var(--lead) 50%,transparent)}
+:root[data-theme=neon] .pips{position:relative;width:max-content;gap:3px;align-items:center;padding:3px 4px 7px;border:1px solid color-mix(in srgb,var(--lead) 40%,transparent);border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--lead) 7%,var(--panel))}
+/* the gold-finger contacts along the bottom edge, and the key notch between the two banks of chips */
+:root[data-theme=neon] .pips::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:3px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--lead) 55%,transparent) 0 2px,transparent 2px 4px)}
+:root[data-theme=neon] .pips::before{content:"";position:absolute;z-index:1;left:62px;bottom:-1px;width:5px;height:5px;background:var(--panel);border:1px solid color-mix(in srgb,var(--lead) 40%,transparent);border-bottom:0;border-radius:2px 2px 0 0}
+:root[data-theme=neon] .pips button{position:relative;width:9px;height:13px;clip-path:none;border-radius:1px;background:color-mix(in srgb,var(--lead) 20%,transparent)}
+:root[data-theme=neon] .pips button:nth-child(5n):not(:last-child){margin-right:6px}
+:root[data-theme=neon] .pips button::after{content:"";position:absolute;inset:-4px -2px}
+:root[data-theme=neon] .pips button.on{background:var(--lead);box-shadow:0 0 3px color-mix(in srgb,var(--lead) 50%,transparent)}
+:root[data-theme=neon] .ctr .pip{width:4px;border-radius:0}
+/* Monitor: tracker cells as solid character blocks, skill levels as block cursors, counters as thin
+   bars; lit ones glow a little in the dark. */
+:root[data-theme=monitor] .bar{border-radius:2px}
+:root[data-theme=monitor] .bar i{border-radius:0}
+:root[data-theme=monitor] .pips{gap:3px;align-items:center}
+:root[data-theme=monitor] .pips button{width:9px;height:16px;clip-path:none;border-radius:0}
+:root[data-theme=monitor] .pips button.on{box-shadow:0 0 5px light-dark(transparent,rgba(65,255,122,.6))}
+:root[data-theme=monitor] .ctr .pip{width:5px;border-radius:0}
+/* Castle: tracker cells as dressed stone blocks, proficiency as heater shields, counters as arrow slits. */
+:root[data-theme=castle] .bar{border-radius:1px}
+:root[data-theme=castle] .bar i{border-radius:1px;box-shadow:inset 0 -2px 0 color-mix(in srgb,#000 14%,transparent)}
+:root[data-theme=castle] .pips button{width:16px;height:19px;clip-path:polygon(0 0,100% 0,100% 45%,96% 65%,85% 82%,68% 94%,50% 100%,32% 94%,15% 82%,4% 65%,0 45%)}
+:root[data-theme=castle] .ctr .pip{width:5px;border-radius:3px 3px 0 0}
+/* Dusk & Dawn: marked cells struck through with a slash, as marked on paper; resources (Hope) as
+   rising suns; ranks as small arches; counters as slim bars. */
+:root[data-theme=dusk] .bar i{border-radius:2px}
+:root[data-theme=dusk] .bar:not(.resource) i.on{background:linear-gradient(135deg,transparent 40%,var(--red) 40% 60%,transparent 60%),color-mix(in srgb,var(--red) 22%,transparent)}
+:root[data-theme=dusk] .bar.resource{background:none;padding:2px 0;gap:6px;align-items:flex-end}
+:root[data-theme=dusk] .bar.resource i{flex:none;width:22px;height:11px;border-radius:11px 11px 0 0}
+:root[data-theme=dusk] .pips button{width:14px;height:16px;clip-path:none;border-radius:7px 7px 2px 2px}
+:root[data-theme=dusk] .ctr .pip{width:6px;border-radius:3px}
+/* Plain: like a clean printed form. Tracker cells keep their shape; skill ranks are dots and
+   counters slim bars; outlined when empty, solid ink when filled. */
+:root[data-theme=plain] .bar i{border:1.5px solid var(--ink);background:var(--panel)}
+:root[data-theme=plain] .bar i.on{background:var(--ink)}
+:root[data-theme=plain] .pips{gap:5px;align-items:center}
+:root[data-theme=plain] .pips button{width:15px;height:15px;clip-path:none;border:1.5px solid var(--ink);border-radius:50%;background:var(--panel)}
+:root[data-theme=plain] .pips button.on{background:var(--ink)}
+:root[data-theme=plain] .ctr .pip{width:9px;border:1.5px solid var(--ink);border-radius:999px;background:var(--panel)}
+:root[data-theme=plain] .ctr .pip.on{background:var(--ink)}
 dialog .field{display:block;margin:12px 0 6px;font-weight:600}
 dialog .field .note{font-weight:400}
-#print-label{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+#print-label,#discord-url,#cast-kind{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+#cast-kind{margin-bottom:4px}
 .btn.primary{background:var(--lead-fill);color:var(--on-lead);border-color:var(--lead-fill)}
 .btn.primary.danger{background:#a3261a;border-color:#a3261a;color:#fff}
 #confirm-dialog{width:min(420px,calc(100vw - 32px))}
@@ -377,15 +604,23 @@ dialog .field .note{font-weight:400}
 #confirm-dialog p{margin:0 0 16px}
 
 /* Dice roller */
-.roller{width:min(640px,calc(100vw - 32px));max-height:calc(100dvh - 32px)}
-.roller{padding-top:0}
-.roller-head{position:sticky;top:0;z-index:1;background:var(--panel);padding:20px 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.roller-head{position:sticky;top:0;z-index:1;background:var(--panel);padding:14px 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
 .roller-head h2{margin:0;margin-right:auto}
 .roller-head .btn.icon{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
 .tabs{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .tabs button{border:0;background:transparent;color:var(--ink);font:500 14px Inter,system-ui,sans-serif;min-height:40px;padding:0 14px;cursor:pointer}
 .tabs button+button{border-left:1px solid var(--line)}
 .tabs button[aria-selected=true]{background:var(--lead-fill);color:var(--on-lead)}
+/* Roll a characteristic on its own: a button each, with its dice, above the tray */
+.traits{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.traits[hidden]{display:none}
+.traits-title{grid-column:1/-1;color:var(--mute);font:500 13px Inter,system-ui,sans-serif}
+.trait-roll{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;padding:5px 2px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+.trait-roll:hover,.trait-roll:focus-visible{border-color:var(--lead)}
+.trait-dice{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px}
+.trait-dice small{font:600 12px var(--font-ui);color:var(--mute)}
+.roller .trait-dice .die{width:16px;height:16px}
+.roller .trait-dice .die-text{width:auto;height:auto;min-width:0;padding:0 3px;font-size:10px;line-height:15px}
 .tray{display:flex;flex-wrap:wrap;gap:8px}
 .tray-die{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
 .tray-die:hover,.pool-die:hover{border-color:var(--lead)}
@@ -394,30 +629,47 @@ dialog .field .note{font-weight:400}
 .roller .die-text{width:auto;height:auto;font-size:14px;line-height:20px}
 .pool-dice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:60px;margin:12px 0;padding:8px;border:1px dashed var(--line);border-radius:10px}
 .pool-dice .note{margin:0 auto}
+/* The modifier stepper, under the pool; it changes the total of the roll on show too */
+/* Right under the total it changes, away from Clear and Roll */
+.roll-mod{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.roll-mod[hidden]{display:none}
+.roll-mod>span{margin-right:8px;color:var(--mute);font:500 14px Inter,system-ui,sans-serif}
+.roll-mod .btn.icon{min-width:44px;min-height:40px;padding:0;font:600 20px var(--font-ui)}
+.roll-mod output{min-width:3ch;text-align:center;font:700 20px var(--font-ui);color:var(--lead)}
+.roll-mod output.zero{color:var(--mute);font-weight:500}
+.roll-mod #roll-spend{margin-left:auto}
+.roll-mod #roll-spend[hidden]{display:none}
+.roll-sum .hilo{display:flex;gap:12px}
+.roll-sum .hilo small{color:var(--mute)}
+.roll-sum .hilo b{font-family:var(--font-ui)}
 .pool-die{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
 .dice-stage{margin-top:14px;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,var(--lead2),transparent 75%),var(--bg);border:1px solid var(--line);overflow:hidden}
 .dice-stage canvas{display:block;width:100%;height:clamp(180px,42vw,280px)}
+.bar-panel .dice-stage canvas{height:clamp(200px,38dvh,360px)} /* the dice panel has the screen to itself: a bigger table */
 #roll-sound[aria-pressed=true] .off,#roll-sound[aria-pressed=false] .on{display:none}
 .roll-result{min-height:120px;box-sizing:border-box} /* one row of dice and the totals, kept from the start */
 .roll-result:empty::before{content:"Roll to see the result";display:block;color:var(--mute);font-size:14px;padding-top:6px}
 /* Game notes */
 /* Nearly full screen: notes are for reading back through, not a quick prompt */
-.notes-dialog{--pad:20px;width:min(760px,calc(100vw - 32px));height:calc(100dvh - 32px);max-width:none;max-height:none;box-sizing:border-box;padding:0 var(--pad) var(--pad)}
-@media(max-width:600px){
-  .notes-dialog{--pad:16px;width:100vw;height:100dvh;margin:0;border:0;border-radius:0;padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-  .notes-status{padding-top:max(8px,env(safe-area-inset-top))}
-}
-.notes-head{position:sticky;top:0;z-index:1;padding:0 0 12px;background:var(--panel)}
-/* The compact bar's status (name, trackers, stats, conditions), kept in view while writing notes */
-.notes-status{display:flex;align-items:center;gap:10px;margin:0 calc(-1 * var(--pad));padding:8px var(--pad);background:var(--lead-fill);color:var(--on-lead)}
-.notes-status:empty{display:none}
+/* Panels under the compact bar (game notes, dice), which stays in view (status, and the buttons
+   that toggle them); the page behind doesn't scroll. Full width on phones, a column elsewhere. */
+.bar-panel{position:fixed;inset:var(--mini-h,64px) 0 0 0;z-index:24;margin:0 auto;width:min(760px,100vw);height:auto;max-width:none;max-height:none;box-sizing:border-box;padding:0 20px 20px;border:0;border-radius:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.bar-panel:focus{outline:none}
+@media(min-width:761px){.bar-panel{bottom:16px;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px}}
+@media(max-width:600px){.bar-panel{padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}}
+.notes-scrim{position:fixed;inset:var(--mini-h,64px) 0 0 0;z-index:23;background:rgba(0,0,0,.45)}
+.notes-scrim[hidden]{display:none}
+html.panel-open{overflow:hidden}
+html.panel-open .mini-head{transform:none;visibility:visible}
+html.panel-open .sec-strip{display:none}
+[data-notes-trigger][aria-pressed=true],[data-roll-trigger][aria-pressed=true]{background:var(--on-lead);color:var(--lead-fill)}
+.notes-head{position:sticky;top:0;z-index:1;padding:14px 0 12px;background:var(--panel)}
 .notes-title-row{display:flex;align-items:center;gap:12px;padding-top:14px}
 .notes-title-row h2{margin:0;margin-right:auto;flex:none}
 .notes-search{flex:0 1 220px;min-width:0;min-height:40px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);padding:0 10px;font:16px Inter,system-ui,sans-serif}
 .notes-search[hidden]{display:none}
 .notes-count{margin:12px 0 0}
 .note-text mark{background:color-mix(in srgb,var(--accent) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
-.notes-head .btn.icon{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
 .note-add{display:flex;gap:8px;align-items:stretch}
 /* Grow with the text (field-sizing, or fitHeight in app.js), from two lines up to 40% of the
    screen, then scroll inside */
@@ -439,7 +691,8 @@ dialog .field .note{font-weight:400}
 .note-actions [aria-pressed=true] svg{fill:currentColor}
 .note-edit-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .note-edit-actions .btn{font-size:14px;padding:0 14px;min-height:36px}
-.rolled-dice.concealed b,.roll-sum.concealed{visibility:hidden} /* laid out, not shown, while the dice roll */
+.rolled-dice.concealed b,.rolled-dice.concealed .ace,.roll-sum.concealed{visibility:hidden} /* laid out, not shown, while the dice roll */
+.rolled-dice.concealed .ace.live{visibility:visible} /* an ace's throws so far, while it's thrown again */
 /* Big test throws pop over the roller, on a bigger table, with a close button to skip */
 .dice-show{width:min(960px,calc(100vw - 24px));padding:14px 16px 16px}
 .dice-show-head{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
@@ -451,6 +704,18 @@ dialog .field .note{font-weight:400}
 .rolled-dice{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
 .rolled{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:56px;padding:8px;border:1px solid var(--line);border-radius:10px}
 .rolled b{font:700 18px var(--font-ui)}
+.rolled .ace{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--lead);white-space:nowrap;text-align:center}
+.rolled.aced{border-color:var(--lead)}
+.rolled.kept{border-color:var(--lead);box-shadow:inset 0 0 0 1px var(--lead)}
+.rolled.dropped{opacity:.55}
+.roll-warn{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.reroll{margin:10px 0 0}
+.reroll-was{margin:8px 0 0}
+.roll-warn li{padding:8px 12px;border-radius:10px;border:1px solid var(--red);color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent);font-size:14px;font-weight:600;line-height:1.35}
+.roll-warn li.note{border-color:var(--lead);color:var(--lead);background:color-mix(in srgb,var(--lead) 8%,transparent)}
+.history .roll-warn{grid-column:1/-1;margin-top:4px}
+.history .roll-warn li{padding:4px 8px;font-size:12px}
+.history .aced{font-weight:700;color:var(--lead)}
 .roll-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:12px 0 0}
 .roll-sum .total b{font:700 28px var(--font-ui);color:var(--lead)}
 .roll-sum .total small{color:var(--mute)}
@@ -460,7 +725,7 @@ dialog .field .note{font-weight:400}
 .history li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .history time{color:var(--mute);font-size:13px}
 .history .faces{display:flex;flex-wrap:wrap;gap:4px 10px}
-.history .faces span{display:inline-flex;align-items:center;gap:4px;font:600 14px var(--font-ui)}
+.history .faces span{display:inline-flex;flex:none;align-items:center;gap:4px;font:600 14px var(--font-ui)}
 .history .die{width:14px;height:14px}
 .history .die-text{width:auto;height:auto;font-size:11px;line-height:14px}
 .history .sum{grid-column:2}
@@ -468,6 +733,11 @@ dialog .field .note{font-weight:400}
 .history .roll-sum .total b{font-size:18px}
 .roller h3{font:600 16px "Chakra Petch",Inter,sans-serif;margin:18px 0 6px}
 .roller h3:first-child{margin-top:0}
+.fair-help{margin:8px 0 12px;border:1px solid var(--line);border-radius:10px;padding:0 14px;font-size:14px;line-height:1.45}
+.fair-help summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--lead)}
+.fair-help[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+.fair-help p,.fair-help ul{margin:0 0 10px}
+.fair-help ul{padding-left:20px}
 .die-stats{padding:10px 0;border-bottom:1px solid var(--line)}
 .die-stats h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px}
 .die-stats h4 small{color:var(--mute);font-weight:400}
@@ -486,6 +756,7 @@ dialog .field .note{font-weight:400}
 @media(max-width:600px){.history li{grid-template-columns:minmax(0,1fr)}.history .sum{grid-column:1}.roller-head h2{flex-basis:100%}}
 
 .error{color:var(--red);font-size:14px}
+#message[data-kind=info]{color:var(--ink)}
 
 @media(max-width:900px){.grid,.skills{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stats{gap:6px}.stats label{padding:6px 8px}.th .tn{flex:1 1 calc(100% - 50px);order:0}.th .del{order:1}.th label{order:2}.th label:first-of-type{margin-left:0}.top .wrap{grid-template-columns:minmax(0,1fr)}.xp>div{flex:1 1 0;padding:8px 6px}.xp input,.xp output{width:100%}.sk{grid-template-columns:22px minmax(0,1fr) auto}.sk .nm{grid-column:2/-1}.sk .pips{grid-column:2}.sk .pool{grid-column:3}.chars{grid-template-columns:repeat(3,minmax(0,1fr))}.g{grid-template-columns:4.6em minmax(0,1fr)}.g .ctl{grid-column:1/-1;justify-content:flex-end}table{font-size:14px}}
@@ -500,7 +771,8 @@ dialog .field .note{font-weight:400}
   html{zoom:.76}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
-  .app-name,.menu-trigger,#message,.add,.del,.eye,.reload,.jump,.jump-tab,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  .panel[data-unlocked]{box-shadow:none}
+  .app-name,.cast-bar,.menu-trigger,#message,.add,.del,.lookup-btn,.eye,.dice-chips,.lock,.lock-row,.reload,.jump,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
   /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
      all) split grid items across pages, but never split an inline block, so each half-width panel
      moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue
@@ -510,14 +782,26 @@ dialog .field .note{font-weight:400}
   .grid>.span-half{display:inline-block;width:calc(50% - 12px)}
   .grid>.span-full{display:block;width:calc(100% - 12px)}
   .grid>.panel:has(.skills){display:inline-block}
+  .grid>.panel[data-print-flow]{display:block;break-inside:auto}
   .skills{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
-  .top .wrap{grid-template-columns:minmax(0,1fr) auto}
+  /* As on screen, the header boxes take at most half the row (wrapping), so the name keeps room. */
+  .top .wrap{grid-template-columns:minmax(0,1fr) fit-content(50%)}
   .band{padding:12px 0}
   .top{padding:16px 20px;border-radius:10px}
+  :root .top h1{font-size:30px!important} /* themes size it too; the screen size leaves long names breaking mid-word in the half row on paper */
+  #header .who-name{padding-right:0!important} /* room kept for the header's buttons, which don't print */
   .panel{break-inside:avoid;padding:12px 14px}
   .sk{break-inside:avoid;padding:1px 0;gap:2px 8px}
   .sk .nm{font-size:13px}
   .pips button{width:15px;height:17px}
+  :root[data-theme=frontier] .pips button{width:16px;height:16px}
+  :root[data-theme=fantasy] .pips button{width:12px;height:17px}
+  :root[data-theme=plain] .pips button{width:12px;height:12px}
+  :root[data-theme=neon] .pips button{width:7px;height:10px}
+  :root[data-theme=monitor] .pips button{width:7px;height:12px}
+  :root[data-theme=castle] .pips button{width:12px;height:15px}
+  :root[data-theme=dusk] .pips button{width:11px;height:13px}
+  :root[data-theme=neon] .pips::before{left:52px}
   .die-text{font-size:11px;line-height:14px;min-width:22px}
   .grp{margin:8px 0 0}
   input,textarea,select{border-color:var(--line)!important}
@@ -529,12 +813,18 @@ dialog .field .note{font-weight:400}
   html[data-print=public] .print-text[data-private],html:not([data-print]) .print-text[data-private][inert]{display:none}
   .print-text:not(.wrap){border:1px solid var(--line);border-radius:8px;padding:10px;min-height:2.6em;font-size:14px}
   .print-text.big{min-height:80px}
+  input[data-print-copied]{display:none!important}
+  /* Every checkbox prints the same, locked or not: an outline when empty, a check when ticked.
+     (Safari's print draws native boxes, and the locked dot's gradient, as solid black squares.) */
+  input[type=checkbox]{appearance:none;-webkit-appearance:none;width:13px;height:13px;min-width:0;min-height:0;margin:0;border:1.2px solid var(--line);border-radius:3px;background:none!important}
+  input[type=checkbox]:checked{border:0;width:15px;height:15px;background:var(--lead)!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+  .print-text.stat{border:0;border-radius:0;padding:2px 0;min-height:0;font:600 13px/1.2 var(--font-ui);overflow-wrap:break-word}
   .print-text.te{margin-top:6px}
   td .print-text:not(.wrap){padding:6px 8px}
   .print-text.wrap{min-height:1.4em}
   .ids .print-text{overflow-wrap:normal;font:600 14px var(--font-ui);color:inherit;border-bottom:1px solid color-mix(in srgb,var(--on-lead) 35%,transparent);padding:2px 0 4px;line-height:1.25}
   .th .print-text.tn{flex:1 1 12em;font:600 18px var(--font-ui);padding:4px 0;line-height:1.25}
-  .row .print-text{flex:1 1 10em;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px}
+  .row .print-text{flex:1 1 10em;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px} /* paper keeps the old size */
   td .print-text.wrap{padding:6px;font-size:16px}
   /* Printed from the browser menu (no choice made): hidden sections stay out of the printout */
   html:not([data-print]) [data-private][inert]{visibility:hidden}
@@ -545,4 +835,23 @@ dialog .field .note{font-weight:400}
   html[data-print=public] h2:has(.eye)::after{content:"some details not printed";font:400 12px var(--font-body);color:var(--mute);margin-left:auto}
   footer{margin-top:8px}
   .print-stamp:not([hidden]){display:block;margin:0 0 6px;text-align:right;font:600 13px var(--font-ui);color:var(--mute);letter-spacing:.02em}
+  /* Paper look: a light header (name and fields on white over a rule in the theme color, the
+     header boxes as one row of equal outlined boxes) instead of a solid band of ink. */
+  .top{background:none!important;color:var(--ink);--on-lead:var(--ink);border:0;border-bottom:2px solid var(--lead);border-radius:0;padding:0 0 12px}
+  .top .wrap{grid-template-columns:minmax(0,1fr)}
+  .top h1{color:var(--ink)}
+  .ids{max-width:none}
+  .ids label{opacity:1;color:var(--mute)}
+  .ids .print-text{display:block;width:100%;min-height:1.25em;text-align:left;border-bottom-color:var(--line)}
+  .xp{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+  .xp>div{background:none!important;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  .xp input,.xp output{width:100%}
+  .xp small{opacity:1;color:var(--mute)}
+  /* Tracker cells print plain: an outlined cell, filled when marked. Themes cut their shapes with
+     masks and gradients, which Safari's print turns into solid black blocks. */
+  .bar{background:none!important;padding:0;gap:3px;height:20px}
+  .bar i{-webkit-mask:none!important;mask:none!important;clip-path:none!important;transform:none!important;box-shadow:none!important;flex:1 1 0!important;width:auto!important;height:auto!important;border-radius:3px!important;background:none!important;border:1.2px solid var(--line)}
+  .bar i.on{background:var(--red)!important;border-color:var(--red)}
+  .bar.resource i.on{background:var(--lead)!important;border-color:var(--lead)}
+  .bar.resource{align-items:stretch!important;padding:0!important;gap:3px!important}
 }

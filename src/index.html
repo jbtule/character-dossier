@@ -6,12 +6,20 @@
 /* Loading screen, inline so it paints before the stylesheets and scripts arrive. Black and
    white, like the app before a game is chosen. It covers the page from the first paint (a plain
    background, as a blank page would be); its die and title fade in only if loading is slow. app.js
-   removes it once styles.css has loaded and the first screen is drawn. */
+   removes it once styles.css has loaded and the first screen is drawn; once the die has shown, it
+   stays up long enough to see, then fades, so it never flashes. After an update the reload shows it
+   at once, saying so ("updating"). */
 .loading{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:10px;background:#fff;color:#000;font:600 18px/1.3 system-ui,sans-serif}
 .loading>*{opacity:0;animation:loading-in .3s .4s forwards}
 .loading svg{width:72px;height:72px;fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;animation:loading-in .3s .4s forwards,loading-turn 2.4s linear infinite}
 .loading p{margin:0}
 .loading .slow{font-weight:400;font-size:14px;opacity:0;animation:loading-in .3s 8s forwards}
+.loading .updated{display:none;font-weight:400;font-size:14px}
+.loading.updating>*{animation-delay:0s}
+.loading.updating svg{animation-delay:0s,0s}
+.loading.updating .updated{display:block}
+.loading.updating .slow{animation-delay:8s}
+.loading.out{opacity:0;transition:opacity .25s}
 @keyframes loading-in{to{opacity:1}}
 @keyframes loading-turn{to{transform:rotate(360deg)}}
 @keyframes loading-pulse{50%{opacity:.4}}
@@ -26,6 +34,7 @@
 <meta property="og:title" content="Character Dossier">
 <meta property="og:description" content="Spec-driven character sheets for tabletop RPGs.">
 <meta property="og:url" content="%SITE_URL%">
+<meta name="schema-base" content="%SITE_URL%">
 <meta property="og:image" content="%SITE_URL%%ASSETS%/social/card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -46,8 +55,9 @@
 <script type="module" src="%ASSETS%/app.js"></script>
 </head>
 <body>
-<div class="loading" id="loading" role="status"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 88 28v44L50 94 12 72V28z"/><path d="M50 26 74 66H26z"/><path d="M50 6v20M88 28 74 66M12 28l14 38M50 94 26 66M50 94l24-28M12 72l14-6M88 72l-14-6M12 28l38-2 38 2"/></svg><p>Character Dossier</p><p class="slow">Still loading… check your connection.</p></div>
-<input type="file" id="file" accept="application/json,.json" hidden>
+<div class="loading" id="loading" role="status"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 88 28v44L50 94 12 72V28z"/><path d="M50 26 74 66H26z"/><path d="M50 6v20M88 28 74 66M12 28l14 38M50 94 26 66M50 94l24-28M12 72l14-6M88 72l-14-6M12 28l38-2 38 2"/></svg><p>Character Dossier</p><p class="updated">Updating to the latest version…</p><p class="slow">Still loading… check your connection.</p></div>
+<script>try { if (sessionStorage.getItem("character-dossier:updated") === "1") document.getElementById("loading").classList.add("updating"); } catch (e) { /* private mode */ }</script>
+<input type="file" id="file" accept="application/json,.json,application/pdf,.pdf" hidden>
 <input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
 
 <div id="menu" class="menu" popover role="menu" aria-label="Character actions">
@@ -60,6 +70,7 @@
   <button role="menuitem" id="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Change history…</button>
   <button role="menuitem" id="print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Print…</button>
   <button role="menuitem" id="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.6-9-7.6Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg>Style…<i class="swatch-dot"></i></button>
+  <button role="menuitem" id="discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Broadcast…</span></button>
   <hr>
   <button role="menuitem" id="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M16 5a3 3 0 0 1 0 6M18 15c1.7.7 2.7 2.3 3 5"/></svg><span>Switch character…</span></button>
   <button role="menuitem" id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New character</button>
@@ -70,6 +81,7 @@
 </div>
 
 <p class="print-stamp" id="print-stamp" hidden></p>
+<button type="button" class="cast-bar" id="cast-bar" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/><path class="off" d="M4 4l16 16"/></svg><span class="cast-text"></span><span class="cast-act"></span></button>
 <p class="app-name">Character Dossier</p>
 <header class="band top" id="sheet-top" data-nav="Top"><div class="wrap" id="header"></div></header>
 
@@ -79,16 +91,20 @@
   <button class="menu-trigger notes-trigger" data-notes-trigger aria-label="Game notes" title="Game notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></button>
   <button class="menu-trigger roll-trigger" data-roll-trigger aria-label="Roll dice" title="Roll dice" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></button>
   <button class="menu-trigger" data-menu-trigger popovertarget="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Character actions" title="Character actions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+  <div class="sec-strip">
+    <button class="sec-strip-btn" id="sec-strip" aria-haspopup="true" aria-expanded="false" aria-controls="jump"><span class="sec-strip-name" id="sec-strip-name"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="eye strip-eye" id="strip-eye" hidden></button>
+    <button class="lock strip-lock" id="strip-lock" hidden></button>
+  </div>
 </div>
 <nav class="jump" id="jump" aria-label="Jump to section"></nav>
-<button class="jump-tab" id="jump-tab" aria-label="Sections" aria-expanded="false" aria-controls="jump" title="Sections" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
 <main class="band"><div class="wrap">
   <p id="message" class="error" role="status"></p>
   <div class="update-bar" id="update" role="status" hidden>A new version is ready. <button class="btn" id="update-now">Update</button></div>
   <div class="grid" id="body"></div>
   <footer id="sheet-footer" data-nav="Copyright">
     <p class="note disclaimer" id="disclaimer" hidden></p>
-    <p class="note license">Character Dossier app © 2026 James Tuley · <a href="%REPO_URL%/blob/main/LICENSE.md">PolyForm Noncommercial 1.0.0</a>. Game content belongs to its owners; your characters are yours.</p>
+    <p class="note license">Character Dossier app © 2026 James Tuley · <a href="%REPO_URL%/blob/main/LICENSE.md">PolyForm Noncommercial 1.0.0</a> · <a href="%ASSETS%/THIRD-PARTY-NOTICES.txt">Third-party notices</a>. Game content belongs to its owners; your characters are yours.</p>
     <p class="note storage">Characters are saved in this browser only. Use Export to keep a copy.</p>
     <a class="badge" href="%REPO_URL%" title="Built from commit %SHA%"><span>character-dossier</span><span>%SHORT_SHA%</span></a>
   </footer>
@@ -137,6 +153,45 @@
   <div class="dlg-actions"><button class="btn primary" id="style-close">Done</button></div>
 </dialog>
 
+<dialog id="lookup-dialog" aria-labelledby="lookup-title">
+  <h2 id="lookup-title">Look up</h2>
+  <p class="note" id="lookup-where"></p>
+  <input id="lookup-q" type="search" placeholder="Name" aria-label="Name to look up" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+  <p class="note" id="lookup-msg" role="status"></p>
+  <ul class="lookup-results" id="lookup-results"></ul>
+  <div class="dlg-actions"><button class="btn" id="lookup-close">Cancel</button></div>
+</dialog>
+
+<dialog id="discord-dialog" aria-labelledby="discord-title">
+  <h2 id="discord-title">Broadcast</h2>
+  <p class="note">Send this character's dice rolls and status to a webhook as they change: a Discord channel's, or your own that takes JSON.</p>
+  <label class="field" for="cast-kind">Send to</label>
+  <select id="cast-kind">
+    <option value="discord">Discord</option>
+    <option value="json">Broadcast JSON</option>
+  </select>
+  <p class="note" id="cast-help" data-kind="discord">In Discord, open the channel's settings → Integrations → Webhooks → New Webhook, then Copy Webhook URL and paste it here.</p>
+  <p class="note" id="cast-help-json" data-kind="json" hidden>Each roll and status change is POSTed as JSON (<code>"schema": "character-dossier.broadcast"</code>, <code>"version": 1</code>) to your webhook. It needs https (or http://localhost) and must accept cross-origin requests.</p>
+  <label class="field" for="discord-url" id="cast-url-label">Webhook URL</label>
+  <input id="discord-url" type="url" inputmode="url" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <p class="note discord-msg" id="discord-msg" role="status"></p>
+  <label class="dlg-check"><input type="checkbox" id="discord-rolls"><span>Send dice rolls</span></label>
+  <label class="dlg-check"><input type="checkbox" id="discord-status"><span id="cast-status-label">Keep a status card up to date <span class="note">One message with the trackers, conditions and key stats, edited as they change.</span></span></label>
+  <p class="note">The URL stays on this device: it isn't exported with the character.</p>
+  <div class="dlg-actions">
+    <button class="btn" id="discord-remove">Disconnect</button>
+    <button class="btn" id="discord-repost">Repost status card</button>
+    <button class="btn primary" id="discord-close">Done</button>
+  </div>
+</dialog>
+
+<dialog id="pdf-game-dialog" aria-labelledby="pdf-game-title">
+  <h2 id="pdf-game-title">Which game is this PDF for?</h2>
+  <p class="note" id="pdf-game-note"></p>
+  <div class="pdf-games" id="pdf-game-list"></div>
+  <div class="dlg-actions"><button class="btn" id="pdf-game-cancel">Cancel</button></div>
+</dialog>
+
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
   <form method="dialog">
     <h2 id="confirm-title"></h2>
@@ -180,7 +235,7 @@
   <div class="dlg-actions"><button class="btn" id="portrait-close">Close</button></div>
 </dialog>
 
-<dialog id="roller" class="roller" aria-labelledby="roller-title">
+<dialog id="roller" class="roller bar-panel" aria-labelledby="roller-title" tabindex="-1">
   <div class="roller-head">
     <h2 id="roller-title">Roll dice</h2>
     <div class="tabs" role="tablist" aria-label="Dice">
@@ -189,11 +244,11 @@
       <button type="button" role="tab" id="tab-stats" aria-controls="panel-stats" aria-selected="false" tabindex="-1" data-tab="stats">Stats</button>
     </div>
     <button type="button" class="btn icon" id="roll-sound" aria-pressed="true" aria-label="Dice sounds" title="Dice sounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button>
-    <button type="button" class="btn icon" id="roller-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <div role="tabpanel" id="panel-roll" aria-labelledby="tab-roll">
+    <div class="traits" id="roll-traits" role="group" aria-label="Roll an attribute" hidden></div>
     <div class="tray" id="tray" role="group" aria-label="Add dice"></div>
-    <p class="roll-for" id="roll-for" hidden></p>
+    <input class="roll-for" id="roll-for" type="text" maxlength="60" placeholder="Label (optional)" aria-label="Label for this roll (optional)" autocomplete="off" enterkeyhint="done">
     <div class="pool-dice" id="roll-pool" role="group" aria-label="Dice to roll"></div>
     <div class="dlg-actions">
       <button type="button" class="btn" id="roll-clear">Clear</button>
@@ -201,6 +256,13 @@
     </div>
     <div class="dice-stage" id="dice-stage" hidden><canvas id="dice-canvas" aria-hidden="true"></canvas></div>
     <div id="roll-result" class="roll-result" role="status"></div>
+    <div class="roll-mod" id="roll-mod" role="group" aria-labelledby="roll-mod-label">
+      <span id="roll-mod-label">Modifier</span>
+      <button type="button" class="btn icon" id="roll-mod-down" aria-label="Modifier down one">−</button>
+      <output id="roll-mod-value" aria-live="polite" aria-labelledby="roll-mod-label">+0</output>
+      <button type="button" class="btn icon" id="roll-mod-up" aria-label="Modifier up one">+</button>
+      <button type="button" class="btn" id="roll-spend" hidden></button>
+    </div>
   </div>
   <div role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden></div>
   <div role="tabpanel" id="panel-stats" aria-labelledby="tab-stats" hidden></div>
@@ -210,17 +272,16 @@
   <div class="dice-show-head">
     <h2 id="dice-show-title">Rolling dice</h2>
     <span class="note" id="dice-show-sub"></span>
-    <button type="button" class="btn icon" id="dice-show-close" aria-label="Skip to the results" title="Skip to the results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="button" class="btn icon close-x" id="dice-show-close" aria-label="Skip to the results" title="Skip to the results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
 </dialog>
 
-<dialog id="notes-dialog" class="notes-dialog" aria-labelledby="notes-title">
+<div class="notes-scrim" id="notes-scrim" hidden></div>
+<dialog id="notes-dialog" class="notes-dialog bar-panel" aria-labelledby="notes-title" tabindex="-1">
   <div class="notes-head">
-    <div class="notes-status" id="notes-status"></div>
     <div class="notes-title-row">
       <h2 id="notes-title">Game notes</h2>
       <input type="search" id="notes-search" class="notes-search" placeholder="Search" aria-label="Search notes" autocomplete="off" enterkeyhint="search">
-      <button type="button" class="btn icon" id="notes-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
   </div>
   <form id="note-add" class="note-add">
@@ -233,8 +294,9 @@
 
 <dialog id="picker" aria-labelledby="picker-title">
   <h2 id="picker-title">New character</h2>
-  <p class="note">Choose a game system. You'll get a blank sheet to fill in.</p>
+  <p class="note" id="picker-intro">Choose a game system. You'll get a blank sheet to fill in.</p>
   <div class="systems" id="systems"></div>
+  <details class="picker-notices" id="picker-notices"><summary>Copyright and trademark notices</summary><div id="picker-notices-list"></div></details>
   <p class="error" id="picker-error" role="status"></p>
   <div class="dlg-actions">
     <button class="btn import-btn" id="picker-import">Import a character file…</button>

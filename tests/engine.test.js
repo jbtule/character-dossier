@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   blankCharacter, normalizeCharacter, computeSheet, evaluateInSheet, trackerMax, skillPool,
-  isCareerSkill, derivedOrder, interpolate, counterMax, counterValue, blankItem,
+  isCareerSkill, derivedOrder, interpolate, counterMax, counterValue, blankItem, characteristicPool, characteristicRollModifier,
 } from "../src/engine/sheet.js";
 import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
@@ -50,7 +50,7 @@ test("career skills are stored on the character", () => {
 test("blank character: every field empty, nothing errors", () => {
   const blank = blankCharacter(eote);
   assert.equal(blank.system, "eote");
-  for (const [id, f] of Object.entries(eote.fields)) assert.equal(blank[id], f.type === "number" ? null : "", id);
+  for (const [id, f] of Object.entries(eote.fields)) assert.equal(blank.fields[id], f.type === "number" ? null : "", id);
   assert.deepEqual(blank.careerSkills, []);
   assert.deepEqual(blank.lists.weapons, []);
   const sheet = computeSheet(eote, blank);
@@ -74,8 +74,8 @@ test("every spec formula compiles and evaluates without errors", () => {
 
 test("number fields are available to formulas", () => {
   const spec = { lists: {}, characteristics: [{ id: "brawn" }], fields: { bonus: { type: "number" } }, derived: { total: { formula: "brawn + bonus" } } };
-  assert.equal(computeSheet(spec, { characteristics: { brawn: 2 }, bonus: 3, lists: {} }).derived.total.value, 5);
-  assert.equal(computeSheet(spec, { characteristics: { brawn: 2 }, bonus: null, lists: {} }).derived.total.value, 2);
+  assert.equal(computeSheet(spec, { characteristics: { brawn: 2 }, fields: { bonus: 3 }, lists: {} }).derived.total.value, 5);
+  assert.equal(computeSheet(spec, { characteristics: { brawn: 2 }, fields: { bonus: null }, lists: {} }).derived.total.value, 2);
 });
 
 test("derived cycles are reported", () => {
@@ -156,4 +156,18 @@ test("counters: max comes from another field or a number; unset means full; valu
   assert.equal(counterValue(loaded, { shots: "6", loaded: 9 }), 6);
   assert.equal(counterValue(loaded, { shots: "6", loaded: -2 }), 0);
   assert.equal(blankItem(deadlands, "weapons").loaded, null);
+});
+
+test("characteristic rolls: a Deadlands attribute is its die plus the Wild Die; past d12 adds 1 a step", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const c = normalizeCharacter(dl, { system: "deadlands", characteristics: { agility: 8, vigor: 13, smarts: 4 } });
+  const sheet = computeSheet(dl, c);
+  const dice = (id) => Object.entries(characteristicPool(dl, c, id)).filter(([, n]) => n).map(([d, n]) => `${n}${d}`).join(" ");
+  assert.equal(dice("agility"), "1d8 1wild");
+  assert.equal(dice("smarts"), "1d4 1wild");
+  assert.equal(dice("vigor"), "1d12 1wild");
+  assert.equal(characteristicRollModifier(dl, c, sheet, "vigor"), 1);
+  assert.equal(characteristicRollModifier(dl, c, sheet, "agility"), 0);
+  // EotE doesn't roll characteristics on their own.
+  assert.equal(characteristicPool(eote, sample, "brawn"), null);
 });

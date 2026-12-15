@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 import {
   uniformInt, cryptoSource, dieFaces, isNumeric, rollableDice, checkDice, poolDice, roll, distribution,
-  outcomeKey, gammaQ, chiSquare,
+  outcomeKey, gammaQ, chiSquare, findDice,
 } from "../src/engine/dice.js";
 
 const spec = (id) => loadSpecFile(fileURLToPath(new URL(`../systems/${id}/system.toml`, import.meta.url)));
@@ -126,7 +126,7 @@ test("poolDice expands counts in spec order", () => {
 
 test("roll reports each face, the total and the symbol tally", () => {
   // Faces picked: d8 → index 7 (8), wild → 0 (1), unskilled → 3 (4 − 2 = 2)
-  const r = roll(deadlands, ["d8", "wild", "unskilled"], script(7, 0, 3));
+  const r = roll(deadlands, ["d8", "wild", "unskilled"], script(7, 0, 3), { rules: false }); // plain faces: no aces, a sum
   assert.deepEqual(r.dice.map((d) => [d.die, d.face, d.label, d.value]), [["d8", 7, "8", 8], ["wild", 0, "1", 1], ["unskilled", 3, "4", 2]]);
   assert.equal(r.total, 11);
   assert.deepEqual(r.symbols, {});
@@ -222,7 +222,7 @@ test("chiSquare: perfect fit, impossible outcomes, and degrees of freedom", () =
 function faceFit(s, id, n, next) {
   const faces = dieFaces(s.dice[id]).length;
   const counts = new Array(faces).fill(0);
-  for (let i = 0; i < n; i++) counts[roll(s, [id], next).dice[0].face]++;
+  for (let i = 0; i < n; i++) counts[roll(s, [id], next, { rules: false }).dice[0].face]++;
   return chiSquare(counts, new Array(faces).fill(1 / faces));
 }
 
@@ -232,7 +232,7 @@ function poolFit(s, pool, n, next) {
   const dist = distribution(s, pool);
   const seen = new Map();
   for (let i = 0; i < n; i++) {
-    const k = outcomeKey(roll(s, pool, next));
+    const k = outcomeKey(roll(s, pool, next, { rules: false })); // plain faces: aces and keep-highest are game rules
     assert.ok(dist.has(k), `rolled an impossible outcome ${k}`);
     seen.set(k, (seen.get(k) ?? 0) + 1);
   }
@@ -298,4 +298,122 @@ test("a loaded die fails the same test a fair one passes", () => {
 
   // The fair version of the same seeded stream passes.
   assert.ok(faceFit(deadlands, "d6", 120000, seeded(2024)).p > ALPHA);
+});
+
+test("findDice reads dice written in text, using only the spec's dice", () => {
+  const f = (t) => findDice(deadlands, t).map((d) => `${d.text}=${d.pool.join(" ")}${d.modifier ? ` ${d.modifier > 0 ? "+" : ""}${d.modifier}` : ""}`);
+  assert.deepEqual(f("2d6+1 damage"), ["2d6+1=d6 d6 +1"]);
+  assert.deepEqual(f("2d6 damage, 3d6 with a raise"), ["2d6=d6 d6", "3d6=d6 d6 d6"]);
+  assert.deepEqual(f("2d6 + 1d8 − 2"), ["2d6 + 1d8 − 2=d6 d6 d8 -2"]);
+  // "Str" is the game's business: just the d6 is offered.
+  assert.deepEqual(f("Str+d6"), ["d6=d6"]);
+  // Not dice: ranges, units, words, dice the spec doesn't have, absurd pools.
+  assert.deepEqual(f("12/24/48"), []);
+  assert.deepEqual(f("1d6+5ft"), ["1d6=d6"]);
+  assert.deepEqual(f("odd6 d20 99d6"), []);
+  // A plain numbered die, not the unskilled d4−2, stands for "d4".
+  assert.deepEqual(f("d4"), ["d4=d4"]);
+  // Symbol dice systems have no dN.
+  assert.deepEqual(findDice(eote, "2d6"), []);
+  assert.deepEqual(findDice(spec("srd5e"), "1d20 + 5 to hit").map((d) => [d.pool, d.modifier]), [[["d20"], 5]]);
+});
+
+// ---------- game rules: aces and keep-highest (Deadlands) ----------
+
+test("an exploding die rolls again on its top face and adds, taking its modifier once", () => {
+  // d6 → 6 (index 5), aces → 6, then 2: 6 + 6 + 2 = 14. Wild → 3.
+  const r = roll(deadlands, ["d6", "wild"], script(5, 5, 1, 2));
+  assert.deepEqual(r.dice[0].aces, [5, 1]);
+  assert.equal(r.dice[0].value, 14);
+  assert.equal(r.dice[1].aces, undefined);
+  // Unskilled d4−2: 4 aces into 3 → 4 + 3 − 2 = 5
+  const u = roll(deadlands, ["unskilled"], script(3, 2));
+  assert.equal(u.dice[0].value, 5);
+  // Plain faces when asked (the fairness tests): no aces
+  assert.equal(roll(deadlands, ["d6"], script(5, 5), { rules: false }).dice[0].aces, undefined);
+});
+
+test("with the Wild Die the result is the higher die, not the sum; without it, dice add", () => {
+  const r = roll(deadlands, ["d8", "wild"], script(2, 4)); // d8 3, wild 5
+  assert.equal(r.total, 5);
+  assert.equal(r.kept, 1);
+  // The kept die counts its aces: d4 rolls 4 and aces into 1 (= 5); the Wild Die rolls 6 and aces into 2 (= 8).
+  const aced = roll(deadlands, ["d4", "wild"], script(3, 0, 5, 1));
+  assert.deepEqual(aced.dice.map((d) => d.value), [5, 8]);
+  assert.equal(aced.total, 8);
+  assert.equal(aced.kept, 1);
+  const dmg = roll(deadlands, ["d6", "d6"], script(1, 2)); // damage: 2 + 3
+  assert.equal(dmg.total, 5);
+  assert.equal(dmg.kept, undefined);
+});
+
+test("roll warnings: a critical failure on snake eyes with the Wild Die", async () => {
+  const { rollWarnings } = await import("../src/engine/dice.js");
+  const ws = (pool, faces) => rollWarnings(deadlands, roll(deadlands, pool, script(...faces))).map((w) => w.split(":")[0]);
+  assert.deepEqual(ws(["d10", "wild"], [0, 0]), ["Critical failure"]);
+  assert.deepEqual(ws(["d10", "wild"], [0, 4]), []); // one 1 is just a low die
+  assert.deepEqual(ws(["d10", "wild"], [4, 0]), []);
+  assert.deepEqual(ws(["d6", "d6"], [0, 0]), []); // damage (no Wild Die): two 1s are just a low roll
+  assert.deepEqual(rollWarnings(eote, roll(eote, ["ability"], script(0))), []); // other games: none
+});
+
+test("a Benny can reroll a trait roll, but not a Critical Failure or a damage roll", async () => {
+  const { canReroll } = await import("../src/engine/dice.js");
+  const r = (pool, faces) => roll(deadlands, pool, script(...faces));
+  assert.equal(canReroll(deadlands, r(["d10", "wild"], [0, 4])), true); // a trait roll can be Bennied
+  assert.equal(canReroll(deadlands, r(["d10", "wild"], [0, 0])), false); // snake eyes can't
+  assert.equal(canReroll(deadlands, r(["d6", "d6"], [2, 3])), false); // damage: no Wild Die
+  assert.equal(canReroll(eote, roll(eote, ["ability"], script(0))), false); // no reroll rule
+});
+
+// ---------- Cyberpunk RED: a critical adds one roll, a fumble takes one away ----------
+
+const cpr = spec("cyberpunkred");
+
+test("explode once: a top face adds one more roll and doesn't chain", () => {
+  const r = roll(cpr, ["d10"], script(9, 9)); // 10, then 10 again: 20, no third roll
+  assert.deepEqual(r.dice[0].aces, [9]);
+  assert.equal(r.dice[0].value, 20);
+  assert.equal(r.total, 20);
+});
+
+test("implode once: a 1 takes one more roll away", async () => {
+  const { aceValue, imploded } = await import("../src/engine/dice.js");
+  const r = roll(cpr, ["d10"], script(0, 6)); // 1, then 7: 1 − 7 = −6
+  assert.deepEqual(r.dice[0].aces, [6]);
+  assert.equal(r.dice[0].value, -6);
+  assert.equal(imploded(cpr, r.dice[0]), true);
+  assert.equal(aceValue(cpr, "d10", 0, [6]), -6); // replayed from the log the same way
+  assert.equal(roll(cpr, ["d10"], script(4)).dice[0].aces, undefined); // a 5 is just a 5
+  assert.equal(roll(cpr, ["d6"], script(0)).dice[0].aces, undefined); // damage dice don't
+  assert.equal(roll(cpr, ["d10"], script(0), { rules: false }).dice[0].aces, undefined);
+});
+
+test("roll warnings: two or more 6s on the damage dice", async () => {
+  const { rollWarnings } = await import("../src/engine/dice.js");
+  const ws = (pool, faces) => rollWarnings(cpr, roll(cpr, pool, script(...faces))).length;
+  assert.equal(ws(["d6", "d6", "d6"], [5, 5, 0]), 1);
+  assert.equal(ws(["d6", "d6", "d6"], [5, 4, 0]), 0);
+  assert.equal(ws(["d10", "d6"], [9, 0, 5]), 0); // a 10 on the d10 isn't a 6 on a damage die
+});
+
+test("cyberpunk 2020: a 10 adds one more roll; a 1 warns of a fumble", async () => {
+  const { rollWarnings } = await import("../src/engine/dice.js");
+  const cp = spec("cyberpunk2020");
+  assert.equal(roll(cp, ["d10"], script(9, 9)).dice[0].value, 20);
+  const fumble = roll(cp, ["d10"], script(0));
+  assert.equal(fumble.dice[0].value, 1); // no subtraction in 2020: just the warning
+  assert.equal(rollWarnings(cp, fumble).length, 1);
+  assert.equal(rollWarnings(cp, roll(cp, ["d6", "d6"], script(0, 0))).length, 0); // damage dice: no fumble
+});
+
+test("daggerheart: the Duality Dice say with Hope, with Fear, or a critical on a match", async () => {
+  const { rollWarnings } = await import("../src/engine/dice.js");
+  const dh = spec("daggerheart-compatible");
+  const ws = (faces) => rollWarnings(dh, roll(dh, ["hope", "fear"], script(...faces))).map((w) => w.split(":")[0]);
+  assert.deepEqual(ws([10, 4]), ["With Hope"]);
+  assert.deepEqual(ws([2, 9]), ["With Fear"]);
+  assert.deepEqual(ws([6, 6]), ["Critical success"]);
+  assert.deepEqual(rollWarnings(dh, roll(dh, ["d8"], script(3))), []); // damage: no duality
+  assert.equal(roll(dh, ["hope", "fear"], script(10, 4)).total, 16); // 11 + 5
 });

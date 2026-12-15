@@ -120,19 +120,112 @@ const addSymbols = (into, from) => {
  * is the face's index, `total` is the sum of values (null when no die carries numbers) and `symbols`
  * tallies every symbol rolled. `next` returns uniform 32-bit integers; it defaults to crypto.
  */
-export function roll(spec, pool, next = cryptoSource()) {
+export function roll(spec, pool, next = cryptoSource(), { rules = true } = {}) {
   const ids = poolDice(spec, pool);
   const dice = ids.map((id) => {
     const faces = facesFor(spec, id);
     const face = uniformInt(faces.length, next);
-    return { die: id, face, ...faces[face], symbols: { ...faces[face].symbols } };
+    const d = { die: id, face, ...faces[face], symbols: { ...faces[face].symbols } };
+    // An exploding die (Savage Worlds "Aces") that lands on its top face is rolled again and added;
+    // `explode = "once"` adds one more roll and stops (Cyberpunk RED's critical success).
+    // `implode = "once"`: on its lowest face, one more roll is subtracted (a critical failure).
+    if (rules && explodes(spec, id) && face === faces.length - 1) {
+      const top = faces.length - 1, limit = spec.dice[id].explode === "once" ? 1 : MAX_ACES;
+      const aces = [];
+      for (let f = face; f === top && aces.length < limit; ) aces.push((f = uniformInt(faces.length, next)));
+      Object.assign(d, { aces, value: aceValue(spec, id, face, aces) });
+    } else if (rules && implodes(spec, id) && face === 0) {
+      const aces = [uniformInt(faces.length, next)];
+      Object.assign(d, { aces, value: aceValue(spec, id, face, aces) });
+    }
+    return d;
   });
-  const numeric = ids.some((id) => isNumeric(spec.dice[id]));
-  return {
-    dice,
-    total: numeric ? dice.reduce((t, d) => t + d.value, 0) : null,
-    symbols: dice.reduce((acc, d) => addSymbols(acc, d.symbols), {}),
-  };
+  return { dice, ...readRoll(spec, dice, rules) };
+}
+
+// How many times one die can ace in a row before the roller stops (a d4 acing 20 times is 1 in 10¹²).
+const MAX_ACES = 20;
+
+/** Does this die explode (roll again and add on its top face)? Only numbered dice can. */
+export const explodes = (spec, id) => !!spec.dice?.[id]?.explode && spec.dice[id].sides != null;
+
+/** Does this die implode (on its lowest face, roll once more and subtract)? */
+export const implodes = (spec, id) => spec.dice?.[id]?.implode === "once" && spec.dice[id].sides != null;
+
+/** Did this die's extra throws subtract (an implode) rather than add? Known from the first face. */
+export const imploded = (spec, d) => d.face === 0 && implodes(spec, d.die) && !!d.aces?.length;
+
+/**
+ * An exploding die's value: every throw's number added, its modifier counted once. An imploding
+ * die (lowest face first) subtracts its extra throw instead.
+ */
+export function aceValue(spec, id, face, aces) {
+  const d = spec.dice[id];
+  const sign = face === 0 && implodes(spec, id) ? -1 : 1;
+  return face + 1 + sign * aces.reduce((t, f) => t + f + 1, 0) + (d.modifier ?? 0);
+}
+
+/**
+ * Total and symbol tally for rolled dice. With the spec's `keepHighestWith` (Savage Worlds: the
+ * Wild Die) and that die in the roll, the total is the highest numbered die, not the sum, and
+ * `kept` says which die that was.
+ */
+export function readRoll(spec, dice, rules = true) {
+  const numeric = dice.some((d) => isNumeric(spec.dice[d.die]));
+  const symbols = dice.reduce((acc, d) => addSymbols(acc, d.symbols), {});
+  if (!numeric) return { total: null, symbols };
+  const keep = rules && spec.keepHighestWith && dice.some((d) => d.die === spec.keepHighestWith);
+  if (keep) {
+    let kept = -1;
+    dice.forEach((d, i) => { if (isNumeric(spec.dice[d.die]) && (kept < 0 || d.value > dice[kept].value)) kept = i; });
+    return { total: dice[kept].value, kept, symbols };
+  }
+  return { total: dice.reduce((t, d) => t + d.value, 0), symbols };
+}
+
+/**
+ * The spec's `rollWarnings` a rolled result matches, as text. A warning can ask for:
+ *   ones = "all"    every numbered die's first throw is a 1 (snake eyes)
+ *   tops = N        at least N dice (of die `of`, if given) show their top face first throw
+ *   needs = "<die>" the roll includes that die
+ *   higher = a, than = b   die a rolled higher than die b (Hope over Fear)
+ *   same = [a, b]          those dice rolled the same
+ * A warning's `icon` replaces the ⚠ ("" for none): a with-Hope note isn't a warning.
+ */
+export function rollWarnings(spec, result) {
+  const numbered = result.dice.filter((d) => isNumeric(spec.dice?.[d.die]));
+  const one = (d) => d.face === 0; // a first throw of 1 (a 1 never aces)
+  const top = (d) => d.face === dieFaces(spec.dice[d.die]).length - 1; // a first throw on the top face
+  return (spec.rollWarnings ?? []).filter((w) => {
+    if (w.needs && !result.dice.some((d) => d.die === w.needs)) return false;
+    if (w.ones === "all") return numbered.length > 0 && numbered.every(one);
+    // `tops = 2` (with `of = "d6"`): at least that many dice show their top face (two 6s on damage)
+    if (w.tops) return numbered.filter((d) => (!w.of || d.die === w.of) && top(d)).length >= w.tops;
+    // Two dice compared (Daggerheart's Hope and Fear): `higher = "hope", than = "fear"`, or
+    // `same = ["hope", "fear"]` when they match.
+    const valueOf = (id) => result.dice.find((d) => d.die === id)?.value;
+    if (w.higher) {
+      const [a, b] = [valueOf(w.higher), valueOf(w.than)];
+      return a != null && b != null && a > b;
+    }
+    if (w.same) {
+      const vs = w.same.map(valueOf);
+      return vs.every((v) => v != null) && vs.every((v) => v === vs[0]);
+    }
+    return true;
+  }).map((w) => w.text);
+}
+
+/**
+ * Can this result be rerolled with the spec's `reroll` (Savage Worlds: a Benny)? Only rolls that
+ * include its `needs` die, and not when a matched warning says `noReroll` (a Critical Failure).
+ */
+export function canReroll(spec, result) {
+  const r = spec.reroll;
+  if (!r) return false;
+  if (r.needs && !result.dice.some((d) => d.die === r.needs)) return false;
+  const blocked = new Set((spec.rollWarnings ?? []).filter((w) => w.noReroll).map((w) => w.text));
+  return !rollWarnings(spec, result).some((t) => blocked.has(t));
 }
 
 /** A stable key for an outcome: total and symbol tally. */
@@ -236,4 +329,45 @@ export function chiSquare(observed, probs) {
   }
   if (df < 1) return { statistic, df: 0, p: 1 };
   return { statistic, df, p: gammaQ(df / 2, statistic / 2) };
+}
+
+// ---------- dice in text ----------
+// "2d6+1", "d8", "1d20 + 5", "2d6+1d8": dice written in a field's text, so it can offer to roll them.
+// Only dice the spec has count: a "dN" maps to the spec's plain numbered die with N sides (no
+// modifier of its own). Nothing else is read: "Str+d6" offers just the d6, since what "Str" means
+// is the game's business.
+
+const TERM = String.raw`(\d{0,2})d(\d{1,3})`;
+const DICE_TEXT = new RegExp(String.raw`(?<![\p{L}\p{N}])${TERM}(?:\s*\+\s*${TERM})*(?:\s*([+\-−])\s*(\d{1,3})(?![\p{L}\p{N}]|\s*d\d))?(?![\p{L}\p{N}])`, "giu");
+const TERM_ONE = new RegExp(TERM, "giu");
+const MAX_DICE = 50;
+
+/** The spec's die for "dN": a plain numbered die with N sides, preferring one whose id is "dN". */
+function dieForSides(spec, sides) {
+  const plain = Object.keys(spec.dice ?? {}).filter((id) => spec.dice[id].sides === sides && !spec.dice[id].modifier);
+  return plain.includes(`d${sides}`) ? `d${sides}` : plain[0] ?? null;
+}
+
+/**
+ * Dice written in text: [{ index, text, pool: [dieId, …], modifier }], in order. A match with a die
+ * the spec doesn't have, no dice, or more than 50 dice is left out.
+ */
+export function findDice(spec, text) {
+  const found = [];
+  for (const m of String(text ?? "").matchAll(DICE_TEXT)) {
+    const whole = m[0].trimEnd();
+    const sign = m.at(-2);
+    const mod = sign ? (sign === "+" ? 1 : -1) * Number(m.at(-1)) : 0;
+    const diceText = sign ? whole.slice(0, whole.lastIndexOf(sign)) : whole;
+    const pool = [];
+    let ok = true;
+    for (const t of diceText.matchAll(TERM_ONE)) {
+      const id = dieForSides(spec, Number(t[2]));
+      const n = t[1] === "" ? 1 : Number(t[1]);
+      if (!id || n < 1) { ok = false; break; }
+      pool.push(...Array(n).fill(id));
+    }
+    if (ok && pool.length && pool.length <= MAX_DICE) found.push({ index: m.index, text: whole, pool, modifier: mod });
+  }
+  return found;
 }

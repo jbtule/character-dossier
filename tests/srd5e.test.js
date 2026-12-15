@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { blankCharacter, computeSheet, characteristicModifier, skillModifier, skillPool, signed } from "../src/engine/sheet.js";
+import { blankCharacter, computeSheet, characteristicModifier, skillModifier, skillPool, signed, characteristicPool, characteristicRollModifier } from "../src/engine/sheet.js";
 import { renderSheet, miniSummary } from "../src/render.js";
 import { loadSpecFile } from "../tools/spec-file.mjs";
 
@@ -11,7 +11,7 @@ const spec = loadSpecFile(fileURLToPath(new URL("../systems/srd5e/system.toml", 
 const wizard = () => {
   const c = blankCharacter(spec);
   Object.assign(c.characteristics, { strength: 8, dexterity: 14, intelligence: 17, wisdom: 12 });
-  Object.assign(c, { level: 5, spellMod: 3 });
+  Object.assign(c.fields, { level: 5, spellMod: 3 });
   c.skills = { intSave: 1, arcana: 2, perception: 1 };
   return c;
 };
@@ -34,7 +34,7 @@ test("proficiency, initiative, passive perception and spell numbers", () => {
   assert.equal(d("spellAttack"), 6);
   assert.deepEqual(sheet.errors, []);
   // Proficiency bonus by level: +2 at 1–4, +3 at 5–8 … +6 at 17–20; unset level counts as 1.
-  const at = (level) => computeSheet(spec, { ...wizard(), level }).derived.proficiency.value;
+  const at = (level) => computeSheet(spec, (() => { const w = wizard(); w.fields.level = level; return w; })()).derived.proficiency.value;
   assert.deepEqual([null, 1, 4, 5, 8, 9, 13, 17, 20].map(at), [2, 2, 2, 3, 3, 4, 5, 6, 6]);
 });
 
@@ -61,4 +61,14 @@ test("the sheet renders modifiers, bonuses and a short compact bar", () => {
   const mini = miniSummary(ctx);
   assert.doesNotMatch(mini, /Death/);
   assert.match(mini, /Armor Class/);
+});
+
+test("characteristic rolls: an ability check is a d20 plus the ability's modifier", () => {
+  const c = blankCharacter(spec);
+  c.characteristics.strength = 16;
+  c.characteristics.intelligence = 8;
+  const sheet = computeSheet(spec, c);
+  assert.deepEqual(characteristicPool(spec, c, "strength"), { d20: 1 });
+  assert.equal(characteristicRollModifier(spec, c, sheet, "strength"), 3);
+  assert.equal(characteristicRollModifier(spec, c, sheet, "intelligence"), -1);
 });
