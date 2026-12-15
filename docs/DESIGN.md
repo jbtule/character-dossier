@@ -271,6 +271,16 @@ The other kind POSTs each event as JSON (`Content-Type: application/json`) to a 
 - `roll: { id, revision, label, dice, total, modifier, kept, symbols, notes, rerollOf }`. Each die: `die` (its id), `label`, then `face` and `value` (numbered dice, value after aces) and `aces` (each extra throw's face), or `symbols` by name; with keep-highest, `kept` per die and `kept: "highest"` on the roll. `notes` are the spec's warnings that matched. A roll whose modifier changes afterwards is sent again with the same `roll.id` and the next `revision`: keep the latest, or ignore revisions above 1.
 - `status: { stats, trackers, conditions }`: the spec's `summary` stats `{ id, label, value }`, every tracker `{ id, label, value, max }`, and the conditions that are on `{ id, label }`.
 
+## Schemas
+
+The build writes JSON Schemas (draft 2020-12) from the specs to `/schemas/` on the site (`tools/schemas.mjs`), at stable addresses outside the versioned asset folder, so they always describe the app beside them:
+
+- `character-<system>.schema.json`: a character file for that game, as Export writes it and Import reads it (`format` 2, the game's `system` id, `systemVersion`, then `fields`, `characteristics`, `skills`, `careerSkills`, `trackers`, `conditions`, `lists`, `journal` and the Style keys), each id with its label, and skill and tracker ranges where the spec fixes them. Its title uses the game's id, not its name: some games' licenses keep their name out of titles.
+- `broadcast.schema.json`: a Broadcast JSON event (Broadcast JSON, above), roll or status.
+- `index.html`: a reference page, game by game (fields, characteristics, skills, trackers, conditions, lists, dice), linking each schema.
+
+`tests/schemas.test.js` checks each schema is valid and that a new character for every game, the test characters as Export writes them, and roll and status events for every game fit them (Ajv, a development dependency only). The Pages workflow lists the published schemas in its run summary; pull requests attach the schemas they'd publish as an artifact.
+
 ## Look up
 
 A list can declare a look-up in its spec (`[lists.<id>.lookup]`), and each of its rows gets a Look up button (a magnifier beside the remove button; hidden in locked sections and in print). Fifth Edition's spells, weapons and attacks, and equipment look up the SRD 5.2 at [dnd5eapi.co](https://www.dnd5eapi.co/docs) over GraphQL. Nothing is fetched until a player taps Look up and types (at least two letters, 0.3 s after the last keystroke), and only the typed text is sent; a newer search cancels one still running, and a search gives up after 8 s. Matches list names starting with the text first, up to 20, each with a line from `show`. Picking one sets the row's `match` field (the name) and fills every other column only if it's empty, so nothing typed is lost; only the picked values are saved, as if typed. Offline, or with the service down, the dialog says it couldn't reach it and that the row can be typed in. Results are untrusted text: escaped when shown and cut to 4,000 characters a field.

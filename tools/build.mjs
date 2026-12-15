@@ -6,6 +6,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
 import { findSpecFile, loadSpecFile } from "./spec-file.mjs";
+import { characterSchema, broadcastSchema, schemaDocs } from "./schemas.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const out = path.join(root, "dist");
@@ -66,6 +67,7 @@ fs.writeFileSync(path.join(assetDir, "THIRD-PARTY-NOTICES.txt"), thirdPartyNotic
 
 // Systems: convert each spec (TOML or JSON) to JSON and write an index for the system picker
 const systems = [];
+const specs = []; // for the schemas
 for (const id of fs.readdirSync(path.join(root, "systems")).sort()) {
   const dir = path.join(root, "systems", id);
   if (!fs.statSync(dir).isDirectory()) continue;
@@ -75,9 +77,18 @@ for (const id of fs.readdirSync(path.join(root, "systems")).sort()) {
   if (spec.id !== id) throw new Error(`${path.relative(root, file)} has id "${spec.id}"; it must match the folder name`);
   fs.mkdirSync(path.join(assetDir, "systems", id), { recursive: true });
   fs.writeFileSync(path.join(assetDir, "systems", id, "system.json"), JSON.stringify(spec) + "\n");
+  specs.push(spec);
   systems.push({ id, name: spec.name, ...(spec.forUseWith && { forUseWith: spec.forUseWith }), ...(spec.disclaimer && { disclaimer: spec.disclaimer }), ...(spec.theme && { theme: spec.theme }), path: `${id}/system.json` });
 }
 fs.writeFileSync(path.join(assetDir, "systems", "index.json"), JSON.stringify(systems, null, 2) + "\n");
+
+// Schemas: the character file for each game and the Broadcast JSON events, generated from the specs,
+// at stable addresses (/schemas/, not the versioned asset folder) with a reference page.
+const schemaDir = path.join(out, "schemas");
+fs.mkdirSync(schemaDir, { recursive: true });
+for (const spec of specs) fs.writeFileSync(path.join(schemaDir, `character-${spec.id}.schema.json`), JSON.stringify(characterSchema(spec, siteUrl), null, 2) + "\n");
+fs.writeFileSync(path.join(schemaDir, "broadcast.schema.json"), JSON.stringify(broadcastSchema(siteUrl), null, 2) + "\n");
+fs.writeFileSync(path.join(schemaDir, "index.html"), schemaDocs(specs, siteUrl));
 
 // Page
 const html = fs.readFileSync(path.join(root, "src/index.html"), "utf8")

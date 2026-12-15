@@ -59,6 +59,10 @@ Specs are TOML so they can carry comments and be edited by hand. The build conve
 - **The games themselves**: rules, names and trademarks belong to their owners. Each spec carries its own disclaimer, shown in the app.
 - **Your characters**: belong to you. Nothing here claims them.
 
+### File formats
+
+The character file each game exports, and the events Broadcast JSON sends, are documented as JSON Schemas on the site, generated from the specs on every deploy: [tools.tuley.name/character-dossier/schemas/](https://tools.tuley.name/character-dossier/schemas/).
+
 ### Third-party software and fonts
 
 The app includes [three.js](https://threejs.org) (the 3D dice), [Filtrex](https://github.com/m93a/filtrex) (spec formulas) and [QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator) (the Share app QR code), each under the MIT License. Its themes load fonts from [Google Fonts](https://fonts.google.com), all under the [SIL Open Font License 1.1](https://openfontlicense.org): Alegreya, Alegreya SC, Chakra Petch, Cinzel, Cinzel Decorative, Courier Prime, EB Garamond, Fraunces, IBM Plex Mono, IBM Plex Sans, Inter, Josefin Sans, Old Standard TT, Oxanium, Pirata One, Rye, Share Tech Mono, Source Serif 4 and VT323. The dice sounds are made in code, so there are no recordings to credit.
