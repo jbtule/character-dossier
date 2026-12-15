@@ -91,7 +91,7 @@ function panel(sec, inner, title, tools = "", { nav: navigable = true } = {}) {
 /** A tracker's reminder, shown while it's above 0 ("-{n} to all Trait rolls"). */
 function trackerNote(ctx, t) {
   const n = +(ctx.character.trackers?.[t.id] ?? 0);
-  return t.note && n > 0 ? `<p class="tnote">${esc(t.note.replaceAll("{n}", n))}</p>` : "";
+  return t.note && n > 0 ? `<p class="tnote${t.kind === "resource" ? " resource" : ""}">${esc(t.note.replaceAll("{n}", n))}</p>` : "";
 }
 
 // ---------- conditions ----------
@@ -417,7 +417,8 @@ const OUTPUTS = {
     const max = trackerMax(ctx.spec, ctx.character, ctx.sheet, t);
     const cur = ctx.character.trackers?.[id] ?? 0;
     const n = max.status === "ok" && max.value > 0 ? Math.min(60, max.value) : 10;
-    return `<div class="bar" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < cur ? "on" : ""}"></i>`).join("")}</div>`;
+    // A resource (LUCK, Bennies) is something to spend, not harm: it fills with the highlight, not red.
+    return `<div class="bar${t.kind === "resource" ? " resource" : ""}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < cur ? "on" : ""}"></i>`).join("")}</div>`;
   },
   trackerN: (ctx, id) => esc(ctx.character.trackers?.[id] ?? 0),
   trackerMax(ctx, id) {

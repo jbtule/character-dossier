@@ -145,6 +145,8 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .bar{height:26px;border-radius:6px;background:var(--lead2);display:flex;gap:2px;padding:3px;overflow:hidden}
 .bar i{flex:1;border-radius:2px;background:var(--line)}
 .bar i.on{background:var(--red)}
+.bar.resource i.on{background:var(--lead)}
+.tnote.resource{color:var(--mute);font-weight:500}
 .g .ctl{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .g .n{font:600 18px var(--font-ui);min-width:4.2em;text-align:center;white-space:nowrap}
 .g .n input.max{width:2.4ch;border:0;border-bottom:1px solid var(--line);background:transparent;font:inherit;text-align:center;padding:0}
@@ -461,6 +463,12 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 :root[data-theme=frontier] .bar i{border-radius:1px;
   -webkit-mask:radial-gradient(circle 3.5px at 0 50%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 3.5px at 100% 50%,#0000 96%,#000) right/51% 100% no-repeat;
   mask:radial-gradient(circle 3.5px at 0 50%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 3.5px at 100% 50%,#0000 96%,#000) right/51% 100% no-repeat}
+:root[data-theme=frontier] .bar.resource{background:none;padding:2px 0;gap:6px;align-items:center}
+/* A resource (Bennies) is a stack of poker chips: a disc with notches around its edge, dimmed once spent. */
+:root[data-theme=frontier] .bar.resource i{flex:none;width:22px;height:22px;border-radius:50%;-webkit-mask:none;mask:none;
+  background:radial-gradient(circle,color-mix(in srgb,var(--lead) 18%,var(--panel)) 0 46%,var(--panel) 47% 53%,transparent 54%),repeating-conic-gradient(color-mix(in srgb,var(--lead) 18%,var(--panel)) 0 30deg,color-mix(in srgb,var(--lead) 6%,var(--panel)) 30deg 45deg)}
+:root[data-theme=frontier] .bar.resource i.on{box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 35%,transparent);
+  background:radial-gradient(circle,var(--lead) 0 46%,color-mix(in srgb,var(--lead) 30%,var(--panel)) 47% 53%,transparent 54%),repeating-conic-gradient(var(--lead) 0 30deg,color-mix(in srgb,var(--lead) 25%,var(--panel)) 30deg 45deg)}
 :root[data-theme=frontier] .pips button{width:21px;height:21px;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 /* Fantasy: cells with pointed ends like a carved plaque; proficiency as diamonds; counters (spell
    slots, uses) as round tokens. */
