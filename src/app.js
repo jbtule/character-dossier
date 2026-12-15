@@ -13,6 +13,7 @@ import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
 import { notesHtml } from "./notes.js";
 import { solid } from "./dice3d/solids.js";
 import { webhookUrl, statusMessage, statusKey, rollMessage, Webhook, failureText } from "./discord.js";
+import { endpointUrl, rollEvent, statusEvent, statusKey as eventKey, JsonEndpoint, EndpointError, failureText as endpointFailure } from "./broadcast.js";
 
 const $ = (s) => document.querySelector(s);
 const asset = (p) => new URL(p, import.meta.url);
@@ -242,7 +243,7 @@ function renderToolbar() {
   $("#style").disabled = !state.ctx;
   $("#discord").disabled = !state.ctx;
   const on = discordOn();
-  $("#discord span").textContent = on == null ? "Discord…" : on ? "Discord (posting)…" : "Discord (paused)…";
+  $("#discord span").textContent = on == null ? "Broadcast…" : on ? "Broadcast (on)…" : "Broadcast (paused)…";
 }
 
 // ---------- style panel ----------
@@ -1572,24 +1573,41 @@ function appZoom() {
   for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 }
 
-// ---------- Discord ----------
-// ⋯ → Discord…: a webhook URL per character (kept on this device, never exported). Rolls post as
-// new messages once the dice stop; the status card is one message, edited about 1.5 s after the
-// last change that alters it. See src/discord.js.
+// ---------- Broadcast ----------
+// ⋯ → Broadcast…: a URL per character (kept on this device, never exported), of one of two kinds
+// (`kind`): a Discord webhook (the default), or a JSON endpoint the player runs.
+//   Discord: rolls post as new messages once the dice stop; the status card is one message,
+//   edited about 1.5 s after the last change that alters it. See src/discord.js.
+//   JSON: each roll is an event once the dice stop (sent again, same roll id, higher revision, if
+//   its modifier changes); status is an event about 1.5 s after the last change. Every event
+//   carries the character's next `seq`. See src/broadcast.js.
 
-const discord = { hooks: new Map(), timers: new Map(), sent: new Map(), lastToast: 0 };
+const discord = { hooks: new Map(), endpoints: new Map(), timers: new Map(), sent: new Map(), lastToast: 0 };
 const hookFor = (url) => {
   if (!discord.hooks.has(url)) discord.hooks.set(url, new Webhook(url));
   return discord.hooks.get(url);
 };
+const endpointFor = (url) => {
+  if (!discord.endpoints.has(url)) discord.endpoints.set(url, new JsonEndpoint(url));
+  return discord.endpoints.get(url);
+};
 const STATUS_DELAY = 1500;
+const isJson = (cfg) => cfg?.kind === "json";
+
+/** The context a JSON event needs, taking this character's next sequence number (saved at once). */
+function eventCtx(id) {
+  const cfg = store.getDiscord(id);
+  const seq = (cfg?.seq ?? 0) + 1;
+  store.setDiscord(id, { ...cfg, seq });
+  return { characterId: id, appVersion: VERSION, seq };
+}
 
 function discordFailed(err) {
-  console.warn("Discord:", err);
+  console.warn("Broadcast:", err);
   // One toast at a time, not one per tap while offline.
   if (Date.now() - discord.lastToast < 30_000) return;
   discord.lastToast = Date.now();
-  toast(failureText(err), 5000);
+  toast(err instanceof EndpointError ? endpointFailure(err) : failureText(err), 5000);
 }
 
 /** After a save: refresh this character's status card soon, if it has one. */
@@ -1611,6 +1629,20 @@ async function pushStatus(id, { repost = false } = {}) {
   const saved = store.get(id);
   if (!cfg?.url || !cfg.status || cfg.paused || !saved) return false;
   const spec = await loadSpec(saved.system);
+  if (isJson(cfg)) {
+    // No card to edit: an event, unless nothing has changed since the last one ("repost" sends anyway).
+    const character = normalizeCharacter(spec, saved);
+    const key = eventKey(statusEvent(spec, character, { characterId: id }));
+    if (!repost && discord.sent.get(id) === `json:${cfg.url}:${key}`) return true;
+    try {
+      await endpointFor(cfg.url).send(statusEvent(spec, character, eventCtx(id)));
+      discord.sent.set(id, `json:${cfg.url}:${key}`);
+      return true;
+    } catch (err) {
+      discordFailed(err);
+      return false;
+    }
+  }
   const payload = statusMessage(spec, normalizeCharacter(spec, saved));
   const key = statusKey(payload);
   if (!repost && cfg.card && discord.sent.get(id) === `${cfg.card}:${key}`) return true;
@@ -1638,7 +1670,11 @@ function postRoll(last) {
   if (!cfg?.url || !cfg.rolls || cfg.paused || state.currentId !== last.character) return;
   const { spec, character } = state.ctx;
   last.hook = cfg.url;
-  last.posted = hookFor(cfg.url).post(rollMessage(spec, character, last.result));
+  if (isJson(cfg)) {
+    last.json = true;
+    last.revision = 1;
+    last.posted = endpointFor(cfg.url).send(rollEvent(spec, character, last.result, { ...eventCtx(last.character), rollId: `${last.character}:${last.time}`, revision: 1 }));
+  } else last.posted = hookFor(cfg.url).post(rollMessage(spec, character, last.result));
   last.posted.catch(discordFailed);
 }
 
@@ -1649,6 +1685,14 @@ function queueRollEdit(last) {
     if (!state.ctx) return;
     const { spec, character } = state.ctx;
     try {
+      if (last.json) {
+        // A JSON endpoint gets the roll again: same roll id, next revision.
+        await last.posted.catch(() => {});
+        last.revision += 1;
+        last.posted = endpointFor(last.hook).send(rollEvent(spec, character, last.result, { ...eventCtx(last.character), rollId: `${last.character}:${last.time}`, revision: last.revision }));
+        await last.posted;
+        return;
+      }
       const id = await last.posted;
       if (id) await hookFor(last.hook).edit(id, rollMessage(spec, character, last.result));
     } catch (err) {
@@ -1660,12 +1704,26 @@ function queueRollEdit(last) {
 function showDiscord() {
   if (!state.ctx) return;
   const cfg = store.getDiscord(state.currentId);
+  $("#cast-kind").value = isJson(cfg) ? "json" : "discord";
+  castKindShown();
   $("#discord-url").value = cfg?.url ?? "";
   $("#discord-rolls").checked = cfg?.rolls ?? true;
   $("#discord-status").checked = cfg?.status ?? true;
-  discordMessage(!cfg?.url ? "" : cfg.paused ? "Paused: nothing is posted. Tap the bar at the top of the screen to resume." : "Connected and posting.");
+  discordMessage(!cfg?.url ? "" : cfg.paused ? "Paused: nothing is sent. Tap the bar at the top of the screen to resume." : "Connected and sending.");
   syncDiscord();
   if (!$("#discord-dialog").open) $("#discord-dialog").showModal();
+}
+
+/** The dialog's wording for the chosen kind: its help, the URL's label and example, and the status option. */
+function castKindShown() {
+  const json = $("#cast-kind").value === "json";
+  $("#cast-help").hidden = json;
+  $("#cast-help-json").hidden = !json;
+  $("#discord-url").placeholder = json ? "https://example.com/dossier" : "https://discord.com/api/webhooks/…";
+  $("#cast-status-label").innerHTML = json
+    ? 'Send status changes <span class="note">The trackers, conditions and key stats, after each change.</span>'
+    : 'Keep a status card up to date <span class="note">One message with the trackers, conditions and key stats, edited as they change.</span>';
+  $("#discord-repost").textContent = json ? "Send status now" : "Repost status card";
 }
 
 function discordMessage(text, bad = false) {
@@ -1688,27 +1746,37 @@ async function saveDiscord() {
   const text = $("#discord-url").value.trim();
   const before = store.getDiscord(id);
   if (!text) {
-    store.setDiscord(id, null);
+    // Disconnected; the JSON sequence keeps its count, so numbers never go back.
+    store.setDiscord(id, before?.seq ? { seq: before.seq } : null);
     discordMessage("");
     syncDiscord();
     return;
   }
-  const url = webhookUrl(text);
+  const kind = $("#cast-kind").value === "json" ? "json" : "discord";
+  const url = kind === "json" ? endpointUrl(text) : webhookUrl(text);
   if (!url) {
-    discordMessage("That isn't a Discord webhook URL. It starts with https://discord.com/api/webhooks/", true);
+    discordMessage(kind === "json"
+      ? "That isn't a webhook URL the app can send to. Use https://…, or http://localhost for testing."
+      : "That isn't a Discord webhook URL. It starts with https://discord.com/api/webhooks/", true);
     return;
   }
   $("#discord-url").value = url;
   const next = { url, rolls: $("#discord-rolls").checked, status: $("#discord-status").checked };
-  if (before?.url === url && before.card) next.card = before.card;
-  if (before?.url === url && before.paused) next.paused = true;
+  if (kind === "json") next.kind = "json";
+  const same = before?.url === url && isJson(before) === (kind === "json");
+  if (same && before.card) next.card = before.card;
+  if (same && before.paused) next.paused = true;
+  if (before?.seq) next.seq = before.seq; // the sequence keeps counting, whatever the URL
   store.setDiscord(id, next);
   syncDiscord();
-  if (!next.status || next.paused) { discordMessage(before?.url === url ? "Saved." : "Connected."); return; }
-  if (before?.url === url && before.status && next.card) { discordMessage("Saved."); return; }
-  discordMessage("Posting the status card…");
+  if (!next.status || next.paused) { discordMessage(same ? "Saved." : "Connected."); return; }
+  if (same && before.status && (next.card || kind === "json")) { discordMessage("Saved."); return; }
+  discordMessage(kind === "json" ? "Sending the status…" : "Posting the status card…");
   const ok = await pushStatus(id);
-  if (id === state.currentId) discordMessage(ok ? "Connected. The status card is in the channel." : "Couldn't post the status card. Check the URL.", !ok);
+  if (id === state.currentId) {
+    discordMessage(ok ? (kind === "json" ? "Connected. The status was sent." : "Connected. The status card is in the channel.")
+      : (kind === "json" ? "Couldn't send the status. Check the URL, and that the webhook allows cross-origin requests." : "Couldn't post the status card. Check the URL."), !ok);
+  }
 }
 
 /** This character's Discord state: null (not set up), true (posting) or false (paused). */
@@ -1718,8 +1786,8 @@ function discordOn() {
 }
 
 /**
- * The thin bar at the very top, shown once this character has a webhook: "Broadcasting to Discord"
- * while posting, "Discord paused" while not. Tapping it switches.
+ * The thin bar at the very top, shown once this character broadcasts: "Broadcasting to Discord" or
+ * "Broadcasting JSON" while sending, "Broadcast paused" while not. Tapping it switches.
  */
 function markDiscord() {
   const on = discordOn();
@@ -1730,9 +1798,10 @@ function markDiscord() {
   root.classList.toggle("casting", on != null);
   if (on != null) {
     bar.setAttribute("aria-pressed", String(on));
-    bar.querySelector(".cast-text").textContent = on ? "Broadcasting to Discord" : "Discord paused";
+    const what = isJson(store.getDiscord(state.currentId)) ? "Broadcasting JSON" : "Broadcasting to Discord";
+    bar.querySelector(".cast-text").textContent = on ? what : "Broadcast paused";
     bar.querySelector(".cast-act").textContent = on ? "Pause" : "Resume";
-    bar.setAttribute("aria-label", on ? "Broadcasting to Discord. Pause" : "Discord paused. Resume broadcasting");
+    bar.setAttribute("aria-label", on ? `${what}. Pause` : "Broadcast paused. Resume broadcasting");
   }
   // The compact bar sits under it: where jumps land and panels open moves with it.
   const mini = $("#mini-head");
@@ -1762,11 +1831,14 @@ function wireDiscord() {
     saveDiscord();
   });
   $("#discord-repost").addEventListener("click", async () => {
-    discordMessage("Reposting…");
     const id = state.currentId;
+    const json = isJson(store.getDiscord(id));
+    discordMessage(json ? "Sending…" : "Reposting…");
     const ok = await pushStatus(id, { repost: true });
-    if (id === state.currentId) discordMessage(ok ? "Status card reposted at the bottom of the channel." : "Couldn't repost the status card.", !ok);
+    if (id === state.currentId) discordMessage(ok ? (json ? "Status sent." : "Status card reposted at the bottom of the channel.") : (json ? "Couldn't send the status." : "Couldn't repost the status card."), !ok);
   });
+  // Changing the kind changes what the URL means: show its help, then save if there's a URL.
+  $("#cast-kind").addEventListener("change", () => { castKindShown(); if ($("#discord-url").value.trim()) saveDiscord(); });
   $("#discord-close").addEventListener("click", () => $("#discord-dialog").close());
   $("#discord-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   // Back online: send the card that didn't go.

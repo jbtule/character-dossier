@@ -69,7 +69,7 @@
   <button role="menuitem" id="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Change history…</button>
   <button role="menuitem" id="print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Print…</button>
   <button role="menuitem" id="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.6-9-7.6Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg>Style…<i class="swatch-dot"></i></button>
-  <button role="menuitem" id="discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Discord…</span></button>
+  <button role="menuitem" id="discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Broadcast…</span></button>
   <hr>
   <button role="menuitem" id="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M16 5a3 3 0 0 1 0 6M18 15c1.7.7 2.7 2.3 3 5"/></svg><span>Switch character…</span></button>
   <button role="menuitem" id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New character</button>
@@ -153,14 +153,21 @@
 </dialog>
 
 <dialog id="discord-dialog" aria-labelledby="discord-title">
-  <h2 id="discord-title">Discord</h2>
-  <p class="note">Post this character's dice rolls and a status card to a Discord channel. In Discord, open the channel's settings → Integrations → Webhooks → New Webhook, then Copy Webhook URL and paste it here.</p>
-  <label class="field" for="discord-url">Webhook URL</label>
+  <h2 id="discord-title">Broadcast</h2>
+  <p class="note">Send this character's dice rolls and status to a webhook as they change: a Discord channel's, or your own that takes JSON.</p>
+  <label class="field" for="cast-kind">Send to</label>
+  <select id="cast-kind">
+    <option value="discord">Discord</option>
+    <option value="json">Broadcast JSON</option>
+  </select>
+  <p class="note" id="cast-help" data-kind="discord">In Discord, open the channel's settings → Integrations → Webhooks → New Webhook, then Copy Webhook URL and paste it here.</p>
+  <p class="note" id="cast-help-json" data-kind="json" hidden>Each roll and status change is POSTed as JSON (<code>"schema": "character-dossier.broadcast"</code>, <code>"version": 1</code>) to your webhook. It needs https (or http://localhost) and must accept cross-origin requests.</p>
+  <label class="field" for="discord-url" id="cast-url-label">Webhook URL</label>
   <input id="discord-url" type="url" inputmode="url" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" autocapitalize="off" spellcheck="false">
   <p class="note discord-msg" id="discord-msg" role="status"></p>
-  <label class="dlg-check"><input type="checkbox" id="discord-rolls"><span>Post dice rolls</span></label>
-  <label class="dlg-check"><input type="checkbox" id="discord-status"><span>Keep a status card up to date <span class="note">One message with the trackers, conditions and key stats, edited as they change.</span></span></label>
-  <p class="note">Anyone with the URL can post to that channel, so it stays on this device: it isn't exported with the character.</p>
+  <label class="dlg-check"><input type="checkbox" id="discord-rolls"><span>Send dice rolls</span></label>
+  <label class="dlg-check"><input type="checkbox" id="discord-status"><span id="cast-status-label">Keep a status card up to date <span class="note">One message with the trackers, conditions and key stats, edited as they change.</span></span></label>
+  <p class="note">The URL stays on this device: it isn't exported with the character.</p>
   <div class="dlg-actions">
     <button class="btn" id="discord-remove">Disconnect</button>
     <button class="btn" id="discord-repost">Repost status card</button>

@@ -202,7 +202,7 @@ export class Webhook {
 
 /** What to tell the player when a post fails. */
 export function failureText(err) {
-  if (err?.gone) return "Discord says that webhook doesn't exist. Check ⋯ → Discord…";
+  if (err?.gone) return "Discord says that webhook doesn't exist. Check ⋯ → Broadcast…";
   if (err?.status === 0) return "Couldn't reach Discord. Are you offline?";
   return `Couldn't post to Discord${err?.message ? `: ${err.message}` : "."}`;
 }
