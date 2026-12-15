@@ -13,7 +13,7 @@ id = "daggerheart"              # must match the folder name
 name = "Daggerheart™ Compatible" # the picker shows this as is: the DPCGL wants "Compatible" beside the name, not "For use with"
 specVersion = 1
 version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)
-theme = "cardtable"             # sheet look: see src/themes.js
+theme = "dusk"                  # sheet look: see src/themes.js
 
 disclaimer = """
 Daggerheart™ Compatible. This product includes materials from the Daggerheart System Reference Document 2.0, \
@@ -192,10 +192,10 @@ fields = ["armorName", "armorThresholds", "armorFeature", "markedTraits", "hopeF
 span = "full"
 
 # ---------- Import from a filled-in PDF ----------
-# Import… also takes the fillable Daggerheart character sheet with fields named like "agility",
-# "hp.0"…"hp.11", "hope.0"…"hope.5" and "armor_slot.2.1". Each ticked box counts one.
+# Import… also takes Demiplane's editable Daggerheart sheet (its PDF export), with fields named like
+# "agility", "hp.0"…"hp.11", "hope.0"…"hope.5" and "armor_slot.2.1". Each ticked box counts one.
 [pdfImport]
-label = "fillable Daggerheart sheet"
+label = "Demiplane editable sheet"
 detect = ["agility_marked", "hope.0", "experience_name.0"]
 leftovers = "notes"
 ignore = ['/^active_hand_\d$/', '/^inventory_\d_(hand_\d|primary|secondary)$/', '/^inventory_weapon_damage\.\d$/']

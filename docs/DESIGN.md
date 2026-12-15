@@ -208,7 +208,7 @@ For games that roll a d20 and add a bonus (the SRD 5.2 spec):
 - `skillModifier = "modifier + rank * proficiency"` shows a flat bonus after each skill's dice (d20 +5). It sees the whole sheet (derived values like `proficiency`), plus `characteristic` (the linked score), `modifier` (its modifier) and `rank` (the pips).
 - A skill's `maxRank` overrides `skillMaxRank` for that skill. Saving throws use 1 (proficient or not); skills use 2 (proficient, expertise).
 - A tracker with `compact = false` stays off the compact bar. Death saves only matter at 0 HP.
-- A tracker with `kind = "resource"` is something to spend (Deadlands' Bennies), not harm: its cells fill with the highlight instead of red, and its note is quiet text, not a red warning. The Frontier theme draws it as poker chips: fixed-size tokens, faded once spent. The Neon theme draws it as a battery (Cyberpunk RED's LUCK).
+- A tracker with `kind = "resource"` is something to spend (Deadlands' Bennies), not harm: its cells fill with the highlight instead of red, and its note is quiet text, not a red warning. The Frontier theme draws it as poker chips: fixed-size tokens, faded once spent. The Neon theme draws it as a battery (Cyberpunk RED's LUCK), Dusk & Dawn as rising suns (Daggerheart's Hope).
 
 ## Widgets
 
@@ -366,7 +366,7 @@ Only known theme ids and modes are applied, so an imported file can't put anythi
 | `neon` | near-black or cool off-white with one magenta accent (no yellow: kept clear of Cyberpunk RED's own look); Oxanium headlines, Share Tech Mono labels and numbers, IBM Plex Sans text; a magenta rule atop each panel, tracker cells with a clipped corner, skill levels as the chips on a RAM stick (two banks of five, contacts and a key notch along the bottom), thin counter ticks | Cyberpunk RED |
 | `monitor` | an old CRT: green phosphor on near-black, a beige case in light mode; VT323 headings, IBM Plex Mono throughout; faint scanlines (drawn into the page, panel, band and dialog backgrounds, not an overlay, so Safari tints the status bar from the compact bar), a soft glow on headings and numbers in the dark, rounded panels; block-cursor skill levels | Cyberpunk 2020 |
 | `castle` | grey stone and a heraldic blue banner; Pirata One headings, Alegreya SC labels and numbers, Alegreya text; a row of battlements atop each panel, stone-block tracker cells, heater-shield proficiency marks, arrow-slit counters | Three-Action Fantasy 2e (ORC) |
-| `cardtable` | ivory card stock on a felt-green table in dark mode, deep teal ink; Cormorant Garamond headings, its small caps for labels and numbers, Lora text; a playing card's inner border on panels, notched tracker cells, four-point-star resources (Hope), diamond ranks | Daggerheart |
+| `dusk` (Dusk & Dawn) | slate blue with a dawn-rose accent, dawn-pale in light mode, dusk-dark in dark; Fraunces headings, Josefin Sans labels and numbers, Source Serif text; marked tracker cells struck through with a slash, resources (Hope) as rising suns, arched ranks | Daggerheart |
 
 A theme is a set of tokens under `:root[data-theme=<id>]` in `styles.css`: surface colors (`--bg`, `--panel`, `--ink`, `--mute`, `--line`), the highlight (`--lead`, `--lead2`, `--lead-fill` for the header band, `--on-lead` for text on it), `--red`, `--chrome`, and fonts (`--font-display` for headings, `--font-ui` for labels and numbers, `--font-body`). Layout CSS is shared, so every theme gets the same tested layout. Specs can't carry their own CSS: shared specs shouldn't be able to hide parts of the sheet or load outside resources.
 

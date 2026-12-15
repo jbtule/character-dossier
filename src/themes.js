@@ -61,15 +61,15 @@ export const THEMES = {
     fill: { light: "#284a7e", dark: "#1e3456" }, // header band; darker than the text accent in dark mode
     fonts: "https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,600;1,400&display=swap",
   },
-  cardtable: {
-    label: "Card Table",
+  dusk: {
+    label: "Dusk & Dawn",
     surfaces: {
-      light: { bg: "#e8e3d6", panel: "#fbf8f0", ink: "#1c2422" },
-      dark: { bg: "#13201c", panel: "#1b2a25", ink: "#1c2422" },
+      light: { bg: "#dcdfe6", panel: "#f1f2f6", ink: "#1d2030" },
+      dark: { bg: "#161927", panel: "#1f2334", ink: "#1d2030" },
     },
-    lead: { light: "#1f5c5a", dark: "#7cc4bd" },
-    fill: { light: "#1f5c5a", dark: "#173c39" }, // header band; darker than the text accent in dark mode
-    fonts: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Cormorant+SC:wght@600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap",
+    lead: { light: "#9a3f52", dark: "#e6a0ad" },
+    fill: { light: "#3a4160", dark: "#2c3352" }, // header band: slate blue, with the rose accent elsewhere
+    fonts: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Josefin+Sans:wght@500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap",
   },
   plain: {
     label: "Plain",

@@ -202,7 +202,7 @@ test("three-action fantasy: Tavern Scribe's fillable sheet, ranks from ticks and
   assert.deepEqual(leftover, []);
 });
 
-test("daggerheart: the fillable sheet, ticks counted and weapons by slot", () => {
+test("daggerheart: Demiplane's editable sheet, ticks counted and weapons by slot", () => {
   const dh = spec("daggerheart");
   const f = {
     name: "Vesper", heritage: "Elf", class: "Rogue", level: "2", evasion: "12", armor: "3", majorDamage: "7", severeDamage: "13",

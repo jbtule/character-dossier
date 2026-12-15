@@ -6,7 +6,7 @@ import {
   validPortrait, characteristicModifier, skillModifier, signed,
 } from "./engine/sheet.js";
 import { findDice } from "./engine/dice.js";
-import { dieEdges } from "./color.js";
+import { dieEdges, textOn } from "./color.js";
 import { themeFor } from "./themes.js";
 
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -196,7 +196,8 @@ export function dieIcon(d, die, spec) {
   const edge = dieEdges(color, themeFor(spec).surfaces);
   const ring = (need) => (need ? "var(--mute)" : "var(--die)");
   const style = `--die:${esc(color)}${edge.light || edge.dark ? `;--die-edge:light-dark(${ring(edge.light)},${ring(edge.dark)})` : ""}`;
-  if (d.text != null) return `<i class="die die-text" style="${style}" title="${esc(d.label ?? die)}">${esc(d.text)}</i>`;
+  // A labelled die's text is white or dark ink, whichever reads better on its color (a pale Hope die).
+  if (d.text != null) return `<i class="die die-text" style="${style};--die-ink:${esc(textOn(color, "#1b1915"))}" title="${esc(d.label ?? die)}">${esc(d.text)}</i>`;
   return `<i class="die die-${esc(d.shape ?? "circle")}" style="${style}" title="${esc(d.label ?? die)}"></i>`;
 }
 
