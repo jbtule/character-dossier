@@ -1,4 +1,4 @@
-// Game notes: a character's running log of short notes made at the table ("Owes Marcus 20
+// Character notes: a character's running log of short notes made at the table ("Owes Marcus 20
 // credits"). Stored on the character as `journal: [{ id, t, text, pinned }]` (t = ms since the
 // epoch), so they travel with Export and Import and show in the change history. Pinned notes
 // stay at the top; the rest are grouped by day, newest first. No DOM; tested in Node.
@@ -80,7 +80,7 @@ export function describeJournal(before = [], after = []) {
     }
   }
   for (const o of before) if (!now.has(o.id)) parts.push(`Game note deleted: ${quote(o)}`);
-  return parts.join("; ") || "Game notes changed";
+  return parts.join("; ") || "Character notes changed";
 }
 
 // ---------- search ----------
