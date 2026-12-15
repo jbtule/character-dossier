@@ -340,13 +340,15 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .share-url{margin:0 0 14px;font-size:14px;color:var(--mute);overflow-wrap:anywhere;user-select:all}
 .chars-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto;margin:12px 0}
 .char-item{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.char-item:hover,.char-item:focus-visible{border-color:var(--lead)}
+.char-item:focus-visible{border-color:var(--lead)}
+@media(hover:hover){.char-item:hover{border-color:var(--lead)}} /* a tap on a phone leaves :hover on, like a second selection */
 .char-item[aria-current]{border-color:var(--lead);background:color-mix(in srgb,var(--lead) 10%,transparent)}
 .char-item img,.char-item .initial{flex:none;width:44px;height:44px;border-radius:8px;object-fit:cover}
 .char-item .initial{display:grid;place-items:center;background:var(--lead2);color:var(--lead);font:700 20px "Chakra Petch",Inter,sans-serif}
 .char-item>span:not(.initial):not(.tick){flex:1;min-width:0}
 .char-item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .char-item small{display:block;font-size:13px;color:var(--mute)}
+.char-item .cid{font:500 12px ui-monospace,monospace;color:var(--mute);letter-spacing:.02em}
 .char-item .tick{flex:none;font-weight:700;color:var(--lead)}
 .menu hr{border:0;border-top:1px solid #3b4247;margin:4px 2px}
 .menu .danger{color:#f08a74}

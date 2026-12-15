@@ -299,7 +299,7 @@ Edits are saved to `localStorage` (several characters, any system), with Export 
 
 There is no toolbar, just the app's name in a slim strip above the header band that scrolls away with the page (hidden in print). The character's name appears once, in the header band, with a ⋯ button at the top right; once the header scrolls away the compact bar shows the name with its own ⋯. In games with rollable dice, a dice button sits beside each ⋯ and opens the dice roller. Both ⋯ buttons open the same actions menu (a popover placed under whichever ⋯ opened it, with a class-toggle fallback for browsers without the Popover API). From the top: the app's name with its version, Check for updates and Share app; Portrait, Change history, Print and Style; Switch character…, New character, Import and Export; and Delete last, on its own. Arrow keys move through it, Escape closes it, and every action closes it.
 
-Switching characters is rare at the table, so it has its own panel: Switch character… (shown with the count, disabled with only one character) opens a scrollable list of saved characters with portrait (or initial), name and game; the open one is ticked, and tapping another switches to it.
+Switching characters is rare at the table, so it has its own panel: Switch character… (shown with the count, disabled with only one character) opens a scrollable list of saved characters with portrait (or initial), name and game; the open one is ticked (and has the focus when the list opens, so no other row looks selected), and tapping another switches to it. Characters that share a name ("Unnamed" included) each show a short tag from their id after it (`#1ba7`), as long as it takes to tell them apart.
 
 ## Loading and the app's own look
 
