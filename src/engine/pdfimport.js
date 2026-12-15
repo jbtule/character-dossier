@@ -119,7 +119,8 @@ export function importFromPdf(spec, fields) {
 
 /** Write one value. Returns false when the target doesn't exist (the field then counts as unmatched). */
 function write(spec, ch, rule, value, ctx, rows) {
-  const [area, ...rest] = String(rule.to ?? "").split(".");
+  // `to` is a template too: "lists.strikes.$2" picks the column from the field's name.
+  const [area, ...rest] = expand(String(rule.to ?? ""), ctx).split(".");
   // `keys` picks by position: the `index` template (default $1; blank counts as the first), every
   // `per` fields one key, for rows of checkboxes like "RANK 1…5 = the first skill".
   let key = rest.length ? rest.join(".") : rule.key != null ? expand(rule.key, ctx).trim() : "";
@@ -196,13 +197,14 @@ function write(spec, ch, rule, value, ctx, rows) {
     }
     return true;
   }
-  // A top-level field.
-  const f = spec.fields?.[area];
+  // A sheet field: named by `to`, or `to = "fields"` with a `key` ("hp.max" → keys = { max = "hpMax" }).
+  const fieldId = area === "fields" ? key : area;
+  const f = spec.fields?.[fieldId];
   if (!f) return false;
   if (f.type === "number") {
     const n = toNumber(value);
     if (n == null) return false;
-    ch.fields[area] = rule.append != null && typeof ch.fields[area] === "number" ? ch.fields[area] + n : n;
-  } else ch.fields[area] = text(f, ch.fields[area]);
+    ch.fields[fieldId] = rule.append != null && typeof ch.fields[fieldId] === "number" ? ch.fields[fieldId] + n : n;
+  } else ch.fields[fieldId] = text(f, ch.fields[fieldId]);
   return true;
 }
