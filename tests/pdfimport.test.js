@@ -171,3 +171,33 @@ test("cyberpunk red: the official sheet's names, odd ones included", () => {
   assert.match(c.fields.notes, /Ammo: 30 basic/);
   assert.deepEqual(leftover, []);
 });
+
+test("three-action fantasy: Tavern Scribe's fillable sheet, ranks from ticks and targets from names", () => {
+  const ta = spec("threeaction");
+  const f = {
+    "character.name": "Ezren", "character.ancestry": "Human", "character.level": "3", "heroPoints.1": "Yes", "heroPoints.2": "Yes",
+    "skill.lore1.name": "Academia", "attribute.int.modifier": "+4", "attribute.str.modifier": "-1",
+    "skill.arcana.rank.t": "Yes", "skill.arcana.rank.e": "Yes", "save.will.rank.t": "Yes", "perception.rank.t": "Yes",
+    "skill.lore1.rank.t": "Yes", "prof.unarmored.rank.t": "Yes", "hp.max": "32", "hp.current": "30", "hp.wounded": "1",
+    "dying.1": "Yes", "shield.hardness": "5", "strike.1.name": "Staff", "strike.1.hit": "+3", "strike.1.damage": "1d4",
+    "feats.level1": "Reach Spell", "item.1.name": "Spellbook", "item.1.bulk": "L", "item.2.name": "Staff", "item.2.bulk": "1",
+    "cantrip.1": "Shield", "spell.1.name": "Force Barrage", "spell.1.rank": "1", "slots.1.total": "3", "coins.gp": "12",
+    "skill.arcana.total": "11",
+  };
+  assert.ok(pdfImportScore(ta, f) > 0);
+  assert.equal(pdfImportScore(spec("srd5e"), f), 0);
+  const { character: c, leftover } = importFromPdf(ta, f);
+  assert.equal(c.fields.name, "Ezren");
+  assert.equal(c.fields.level, 3);
+  assert.deepEqual([c.fields.hpMax, c.fields.hp, c.fields.shieldHardness, c.fields.gp], [32, 30, 5, 12]);
+  assert.deepEqual([c.characteristics.int, c.characteristics.str], [4, -1]);
+  assert.deepEqual(c.skills, { arcana: 2, will: 1, perception: 1, lore1: 1 });
+  assert.deepEqual([c.trackers.heroPoints, c.trackers.wounded, c.trackers.dying], [2, 1, 1]);
+  assert.deepEqual(c.lists.lore, [{ skill: "Lore 1", name: "Academia" }]);
+  assert.deepEqual(c.lists.profs, [{ name: "Unarmored", rank: "Trained" }]);
+  assert.deepEqual(c.lists.strikes.map((s) => [s.name, s.attack, s.damage]), [["Staff", "+3", "1d4"]]);
+  assert.deepEqual(c.lists.gear.map((g) => [g.name, g.bulk]), [["Spellbook", 0.1], ["Staff", 1]]);
+  assert.deepEqual(c.lists.spells.map((s) => [s.name, s.rank]), [["Shield", "Cantrip"], ["Force Barrage", "1"]]);
+  assert.deepEqual(c.lists.feats.map((x) => [x.name, x.level]), [["Reach Spell", 1]]);
+  assert.deepEqual(leftover, []);
+});

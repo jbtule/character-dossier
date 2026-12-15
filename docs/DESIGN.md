@@ -221,7 +221,7 @@ The `layout` array lists sections in order. Each `type` maps to a widget:
 | `trackers` | Current / max bars with +/− buttons. A tracker's maximum is either `maxField` (a number field the player types in, editable on the tracker) or `max` (a formula). `extra` lists small stat boxes |
 | `skills` | Grouped rows: rank pips (1–`skillMaxRank`) and dice pool; `careerSkills: true` adds a career checkbox per skill |
 | `list` | Renders `lists[id]` as `cards` or `table` per its `display`. `extra` lists small stat boxes above the items (a spell list's save DC) |
-| `notes` | Large text areas for the `longtext` fields listed in `fields` |
+| `notes` | The fields listed in `fields`: a large text area for each `longtext`, a full-width single line for a one-line field (Size, Armor) |
 
 A small stat box (a section's `extra`, the header's `badges`) shows a derived value as plain text and a number field as a field you type in: an underline under the value, and a faint 0 when it's empty. So Parry (worked out) and Parry bonus (typed) don't look alike. In a locked section the underline goes, like any read-only field.
 
@@ -266,7 +266,7 @@ A rule picks fields by name, then:
 - `match` (a regex, with optional `flags`) must match the value, or the rule skips that field. `source` (a template) matches something else instead, such as another field.
 - `value` (a template, default `{}`) builds what's written. In templates, `{}` is the field's value, `{#1}` a `match` capture, `{Other Field $1}` another field's value (that field then counts as used) and `$1` a capture from the field's name.
 - `map` translates the result (die sizes to ranks); a value missing from the map skips the field.
-- `to` says where it goes: a top-level field id (`name`, `money`); `characteristics`, `skills`, `trackers` or `conditions` with `key` (or `skills.shooting`); or `lists.<list>.<field>` with `row` (a template, usually `$1`) so a sheet's numbered rows become list items, in row order. `append = "\n"` adds to text that's already there instead of replacing it.
+- `to` says where it goes: a top-level field id (`name`, `money`); `characteristics`, `skills`, `trackers` or `conditions` with `key` (or `skills.shooting`); or `lists.<list>.<field>` with `row` (a template, usually `$1`) so a sheet's numbered rows become list items, in row order. `append = "\n"` adds to text that's already there instead of replacing it. `to` is a template too: `to = "lists.strikes.$2"` picks the column from the field's name, and `to = "fields"` with a `key` writes the sheet field the key names (with `keys` as a table to rename: `hp.max` → `hpMax`).
 
 More options for sheets that store things by position or in big boxes:
 

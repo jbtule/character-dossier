@@ -290,6 +290,7 @@ td textarea{min-height:2.4em;field-sizing:content;font-size:16px;padding:6px 8px
 /* Notes, problems, footer */
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:16px}
 .notes label{display:block;font:600 15px var(--font-ui);margin-bottom:6px}
+.notes .line{display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px}
 .problems{border-color:var(--red)}
 .problems li{margin:6px 0;font-size:14px}
 .problems code{font-size:13px;background:var(--lead2);padding:1px 4px;border-radius:4px}
