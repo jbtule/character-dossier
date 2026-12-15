@@ -139,6 +139,10 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .top{background:var(--lead-fill);color:var(--on-lead)}
 /* The header boxes (XP, money…) take at most half the row; more than fit wrap onto a second line. */
 .top .wrap{display:grid;grid-template-columns:minmax(0,1fr) fit-content(50%);gap:16px 32px;align-items:end}
+/* Below 1024 px the header boxes (Advances, Money) go under the name and details, as on a phone:
+   beside them, the name shared what the boxes left with the room kept for the header's buttons,
+   and a long name broke every few letters (none at all around 700 px). Print sets its own. */
+@media(max-width:1024px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
 /* Header: optional portrait beside the name and details */
 .who{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "ids";column-gap:20px;align-items:start}
 .who:has(.portrait){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pic name" "pic ids"}
@@ -209,6 +213,9 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 /* A box you type in (Pace, Parry bonus, Money) vs one the sheet works out (Parry, Advances): an underline
    under the value, like other fields, and a faint 0 when empty */
 .mini .typed input,.xp .typed input{width:min(100%,5.5em);margin:0 auto;border-bottom-color:color-mix(in srgb,currentColor 40%,transparent);border-radius:0}
+/* A header box sizes to what it holds, so 100% there has nothing to resolve against and the box took
+   a text field's default width (about 20 characters): Money stretched across the header. */
+@media screen{.xp .typed input{width:5.5em}} /* print sets its own (full width in its grid) */
 /* Typed and worked-out values line up: same height, and the same (invisible) underline */
 .mini :is(input,output),.xp :is(input,output){box-sizing:content-box;height:1.2em;padding:0 0 2px;line-height:1.2;border:0;border-bottom:1.5px solid transparent}
 .mini .typed input:focus,.xp .typed input:focus{border-bottom-color:currentColor}
