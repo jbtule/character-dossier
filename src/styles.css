@@ -95,7 +95,7 @@ h2:has(.eye){display:flex;align-items:center;gap:8px}
 .lock[aria-pressed=true]{opacity:1;color:var(--lead);background:var(--lead2)}
 .lock-row{display:flex;justify-content:flex-end}
 .panel[data-unlocked]{box-shadow:inset 0 0 0 2px var(--lead)}
-.panel[data-locked] .add,.panel[data-locked] .del{display:none}
+.panel[data-locked] .add,.panel[data-locked] .del,.panel[data-locked] .lookup-btn{display:none}
 .panel[data-locked] button:disabled{opacity:1;cursor:default}
 .panel[data-locked] :is(select,input[type=checkbox],input[type=radio]){pointer-events:none}
 /* Locked checkboxes read as marks, not controls: ticked is a bold check in the accent color,
@@ -306,6 +306,18 @@ td :is(input:not([type=checkbox]),textarea.wrap,select):focus{background:var(--p
 textarea.wrap.tn{line-height:1.25}
 td textarea{min-height:2.4em;field-sizing:content;font-size:16px;padding:6px 8px}
 .del{border:0;background:transparent;color:var(--mute);cursor:pointer;min-width:36px;min-height:36px;font-size:18px}
+/* Look up (a list with a spec look-up): a magnifier beside the row's remove button */
+.lookup-btn{border:0;background:transparent;color:var(--mute);cursor:pointer;min-width:36px;min-height:36px;padding:0;display:inline-grid;place-items:center;vertical-align:middle}
+.lookup-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.lookup-btn:hover,.lookup-btn:focus-visible{color:var(--lead)}
+.th .lookup-btn{margin-left:auto}
+.th .lookup-btn+.del{margin-left:0}
+#lookup-q{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+.lookup-results{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:min(50vh,420px);overflow-y:auto}
+.lookup-results button{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);padding:8px 10px;cursor:pointer;font:inherit}
+.lookup-results button:hover,.lookup-results button:focus-visible{border-color:var(--lead)}
+.lookup-results b{display:block;font:600 16px var(--font-ui)}
+.lookup-results small{display:block;color:var(--mute);font-size:13px}
 .add{margin-top:8px;border:1px dashed var(--line);background:transparent;color:var(--lead);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer;font:600 14px var(--font-body)}
 
 /* Meter */
@@ -760,7 +772,7 @@ html.panel-open .sec-strip{display:none}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
   .panel[data-unlocked]{box-shadow:none}
-  .app-name,.cast-bar,.menu-trigger,#message,.add,.del,.eye,.dice-chips,.lock,.lock-row,.reload,.jump,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  .app-name,.cast-bar,.menu-trigger,#message,.add,.del,.lookup-btn,.eye,.dice-chips,.lock,.lock-row,.reload,.jump,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
   /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
      all) split grid items across pages, but never split an inline block, so each half-width panel
      moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue
