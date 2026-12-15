@@ -396,3 +396,13 @@ test("roll warnings: two or more 6s on the damage dice", async () => {
   assert.equal(ws(["d6", "d6", "d6"], [5, 4, 0]), 0);
   assert.equal(ws(["d10", "d6"], [9, 0, 5]), 0); // a 10 on the d10 isn't a 6 on a damage die
 });
+
+test("cyberpunk 2020: a 10 adds one more roll; a 1 warns of a fumble", async () => {
+  const { rollWarnings } = await import("../src/engine/dice.js");
+  const cp = spec("cyberpunk2020");
+  assert.equal(roll(cp, ["d10"], script(9, 9)).dice[0].value, 20);
+  const fumble = roll(cp, ["d10"], script(0));
+  assert.equal(fumble.dice[0].value, 1); // no subtraction in 2020: just the warning
+  assert.equal(rollWarnings(cp, fumble).length, 1);
+  assert.equal(rollWarnings(cp, roll(cp, ["d6", "d6"], script(0, 0))).length, 0); // damage dice: no fumble
+});
