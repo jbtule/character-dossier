@@ -6,12 +6,20 @@
 /* Loading screen, inline so it paints before the stylesheets and scripts arrive. Black and
    white, like the app before a game is chosen. It covers the page from the first paint (a plain
    background, as a blank page would be); its die and title fade in only if loading is slow. app.js
-   removes it once styles.css has loaded and the first screen is drawn. */
+   removes it once styles.css has loaded and the first screen is drawn; once the die has shown, it
+   stays up long enough to see, then fades, so it never flashes. After an update the reload shows it
+   at once, saying so ("updating"). */
 .loading{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:10px;background:#fff;color:#000;font:600 18px/1.3 system-ui,sans-serif}
 .loading>*{opacity:0;animation:loading-in .3s .4s forwards}
 .loading svg{width:72px;height:72px;fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;animation:loading-in .3s .4s forwards,loading-turn 2.4s linear infinite}
 .loading p{margin:0}
 .loading .slow{font-weight:400;font-size:14px;opacity:0;animation:loading-in .3s 8s forwards}
+.loading .updated{display:none;font-weight:400;font-size:14px}
+.loading.updating>*{animation-delay:0s}
+.loading.updating svg{animation-delay:0s,0s}
+.loading.updating .updated{display:block}
+.loading.updating .slow{animation-delay:8s}
+.loading.out{opacity:0;transition:opacity .25s}
 @keyframes loading-in{to{opacity:1}}
 @keyframes loading-turn{to{transform:rotate(360deg)}}
 @keyframes loading-pulse{50%{opacity:.4}}
@@ -46,7 +54,8 @@
 <script type="module" src="%ASSETS%/app.js"></script>
 </head>
 <body>
-<div class="loading" id="loading" role="status"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 88 28v44L50 94 12 72V28z"/><path d="M50 26 74 66H26z"/><path d="M50 6v20M88 28 74 66M12 28l14 38M50 94 26 66M50 94l24-28M12 72l14-6M88 72l-14-6M12 28l38-2 38 2"/></svg><p>Character Dossier</p><p class="slow">Still loading… check your connection.</p></div>
+<div class="loading" id="loading" role="status"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 88 28v44L50 94 12 72V28z"/><path d="M50 26 74 66H26z"/><path d="M50 6v20M88 28 74 66M12 28l14 38M50 94 26 66M50 94l24-28M12 72l14-6M88 72l-14-6M12 28l38-2 38 2"/></svg><p>Character Dossier</p><p class="updated">Updating to the latest version…</p><p class="slow">Still loading… check your connection.</p></div>
+<script>try { if (sessionStorage.getItem("character-dossier:updated") === "1") document.getElementById("loading").classList.add("updating"); } catch (e) { /* private mode */ }</script>
 <input type="file" id="file" accept="application/json,.json,application/pdf,.pdf" hidden>
 <input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
 

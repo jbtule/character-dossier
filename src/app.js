@@ -1774,10 +1774,9 @@ function toast(text, ms = 3000) {
   toast.timer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
+// After an update the loading screen says so (index.html reads the flag); clear it for next time.
 function announceUpdate() {
-  let updated = false;
-  try { updated = sessionStorage.getItem("character-dossier:updated") === "1"; sessionStorage.removeItem("character-dossier:updated"); } catch { /* ignore */ }
-  if (updated) toast("Updated to the latest version.");
+  try { sessionStorage.removeItem("character-dossier:updated"); } catch { /* ignore */ }
 }
 
 // The stylesheet loads without blocking the first paint (index.html), so the loading screen can
@@ -1795,9 +1794,24 @@ const stylesReady = new Promise((resolve) => {
   css.addEventListener("error", resolve, { once: true });
   setTimeout(resolve, 15000);
 });
-const doneLoading = () => stylesReady.then(() => {
-  document.getElementById("loading")?.remove();
+// The die and title fade in at 0.4 s (index.html), at once after an update. Once showing, the
+// screen stays up for at least LOADING_MIN, then fades out, so it never just flashes.
+const LOADING_SHOWS = 400;
+const LOADING_MIN = 900;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const doneLoading = () => stylesReady.then(async () => {
+  const el = document.getElementById("loading");
   restoreScroll();
+  if (el) {
+    const shownAt = el.classList.contains("updating") ? 0 : LOADING_SHOWS;
+    const now = performance.now();
+    if (now >= shownAt && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await wait(Math.max(0, shownAt + LOADING_MIN - now));
+      el.classList.add("out");
+      await wait(250);
+    } else if (now >= shownAt) await wait(Math.max(0, shownAt + LOADING_MIN - now));
+    el.remove();
+  }
   nudgePaint();
 });
 
