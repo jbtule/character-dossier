@@ -14,7 +14,7 @@ name = "Three-Action Fantasy (ORC)"
 forUseWith = "three-action fantasy (ORC)"  # the picker shows "For use with …"; the trademarked game name isn't used
 specVersion = 1
 version = 1                     # this game's sheet; when a field is renamed, bump it and add an [[updates]] entry (docs/DESIGN.md)
-theme = "fantasy"               # sheet look: see src/themes.js
+theme = "castle"                # sheet look: see src/themes.js
 
 disclaimer = """
 Unofficial fan tool, not affiliated with or endorsed by Paizo Inc. \
@@ -145,7 +145,7 @@ d6  = { label = "d6",  text = "d6",  color = "#2f6b4f", sides = 6 }
 d8  = { label = "d8",  text = "d8",  color = "#8a5a1c", sides = 8 }
 d10 = { label = "d10", text = "d10", color = "#2b5a85", sides = 10 }
 d12 = { label = "d12", text = "d12", color = "#8a2b3a", sides = 12 }
-d20 = { label = "d20", text = "d20", color = "#6b1f1f", sides = 20 }
+d20 = { label = "d20", text = "d20", color = "#284a7e", sides = 20 }
 
 [skillRoll]
 d20 = "1"

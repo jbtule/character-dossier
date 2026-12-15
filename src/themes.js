@@ -51,6 +51,16 @@ export const THEMES = {
     fill: { light: "#1d4a2a", dark: "#0f3a1c" }, // header band; darker than the text accent in dark mode
     fonts: "https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&display=swap",
   },
+  castle: {
+    label: "Castle",
+    surfaces: {
+      light: { bg: "#d9d7d1", panel: "#ebe9e4", ink: "#1d1c1a" },
+      dark: { bg: "#141518", panel: "#1d1f23", ink: "#1d1c1a" },
+    },
+    lead: { light: "#284a7e", dark: "#93b3e6" },
+    fill: { light: "#284a7e", dark: "#1e3456" }, // header band; darker than the text accent in dark mode
+    fonts: "https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,600;1,400&display=swap",
+  },
   plain: {
     label: "Plain",
     surfaces: {

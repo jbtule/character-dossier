@@ -26,6 +26,15 @@
 :root[data-theme=monitor] h1{font-size:clamp(40px,6vw,64px);font-weight:400}
 :root[data-theme=monitor] h2{font-weight:400;font-size:24px;letter-spacing:.02em}
 @media print{:root[data-theme=monitor] body::after{display:none}}
+/* Castle: grey stone, a heraldic blue banner. A blackletter for headings, small caps for labels, an
+   old-style serif for text. Panels carry a row of battlements along the top. */
+:root[data-theme=castle]{--bg:light-dark(#d9d7d1,#141518);--panel:light-dark(#ebe9e4,#1d1f23);--ink:light-dark(#1d1c1a,#e6e3dc);--mute:light-dark(#5c5a55,#a09d96);--line:light-dark(#b9b5ab,#3a3d44);--lead:light-dark(#284a7e,#93b3e6);--lead2:light-dark(#dde4ef,#1f2a3b);--accent:light-dark(#284a7e,#93b3e6);--red:light-dark(#9b2c22,#ec7d6b);--chrome:light-dark(#1d1c1a,#0b0c0e);--lead-fill:light-dark(#284a7e,#1e3456);--on-lead:light-dark(#ffffff,#ffffff);--font-display:"Pirata One",Georgia,serif;--font-ui:"Alegreya SC",Georgia,serif;--font-body:Alegreya,Georgia,serif}
+:root[data-theme=castle] .panel{position:relative;border-radius:2px;margin-top:12px}
+:root[data-theme=castle] .panel::before{content:"";position:absolute;left:-1px;right:-1px;top:-11px;height:11px;
+  background:repeating-linear-gradient(90deg,var(--line) 0 22px,transparent 22px 36px)}
+:root[data-theme=castle] h1{font-weight:400;letter-spacing:.01em}
+:root[data-theme=castle] h2{font-weight:400;font-size:24px}
+@media print{:root[data-theme=castle] .panel::before{display:none}}
 /* Plain: black and white, high contrast. Inter throughout, heavy rules, a blue focus ring. */
 :root[data-theme=plain]{--bg:light-dark(#ffffff,#000000);--panel:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#3d3d3d,#c8c8c8);--line:light-dark(#6b6b6b,#9a9a9a);--lead:light-dark(#000000,#ffffff);--lead2:light-dark(#f0f0f0,#1f1f1f);--accent:light-dark(#0047ff,#7aa7ff);--red:light-dark(#b00000,#ff7070);--chrome:light-dark(#000000,#000000);--lead-fill:light-dark(#000000,#ffffff);--on-lead:light-dark(#ffffff,#000000);--font-display:Inter,system-ui,sans-serif;--font-ui:Inter,system-ui,sans-serif;--font-body:Inter,system-ui,sans-serif}
 :root[data-theme=plain] .panel{border:2px solid var(--ink);border-radius:6px}
@@ -520,6 +529,11 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 :root[data-theme=monitor] .pips button{width:9px;height:16px;clip-path:none;border-radius:0}
 :root[data-theme=monitor] .pips button.on{box-shadow:0 0 5px light-dark(transparent,rgba(65,255,122,.6))}
 :root[data-theme=monitor] .ctr .pip{width:5px;border-radius:0}
+/* Castle: tracker cells as dressed stone blocks, proficiency as heater shields, counters as arrow slits. */
+:root[data-theme=castle] .bar{border-radius:1px}
+:root[data-theme=castle] .bar i{border-radius:1px;box-shadow:inset 0 -2px 0 color-mix(in srgb,#000 14%,transparent)}
+:root[data-theme=castle] .pips button{width:16px;height:19px;clip-path:polygon(0 0,100% 0,100% 45%,96% 65%,85% 82%,68% 94%,50% 100%,32% 94%,15% 82%,4% 65%,0 45%)}
+:root[data-theme=castle] .ctr .pip{width:5px;border-radius:3px 3px 0 0}
 /* Plain: like a clean printed form. Tracker cells keep their shape; skill ranks are dots and
    counters slim bars; outlined when empty, solid ink when filled. */
 :root[data-theme=plain] .bar i{border:1.5px solid var(--ink);background:var(--panel)}
@@ -728,6 +742,7 @@ html.panel-open .sec-strip{display:none}
   :root[data-theme=plain] .pips button{width:12px;height:12px}
   :root[data-theme=neon] .pips button{width:7px;height:10px}
   :root[data-theme=monitor] .pips button{width:7px;height:12px}
+  :root[data-theme=castle] .pips button{width:12px;height:15px}
   :root[data-theme=neon] .pips::before{left:52px}
   .die-text{font-size:11px;line-height:14px;min-width:22px}
   .grp{margin:8px 0 0}
