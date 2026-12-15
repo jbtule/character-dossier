@@ -615,9 +615,9 @@ dialog .field .note{font-weight:400}
 #roll-sound[aria-pressed=true] .off,#roll-sound[aria-pressed=false] .on{display:none}
 .roll-result{min-height:120px;box-sizing:border-box} /* one row of dice and the totals, kept from the start */
 .roll-result:empty::before{content:"Roll to see the result";display:block;color:var(--mute);font-size:14px;padding-top:6px}
-/* Game notes */
+/* Character notes */
 /* Nearly full screen: notes are for reading back through, not a quick prompt */
-/* Panels under the compact bar (game notes, dice), which stays in view (status, and the buttons
+/* Panels under the compact bar (character notes, dice), which stays in view (status, and the buttons
    that toggle them); the page behind doesn't scroll. Full width on phones, a column elsewhere. */
 .bar-panel{position:fixed;inset:var(--mini-h,64px) 0 0 0;z-index:24;margin:0 auto;width:min(760px,100vw);height:auto;max-width:none;max-height:none;box-sizing:border-box;padding:0 20px 20px;border:0;border-radius:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 12px 32px rgba(0,0,0,.28)}
 .bar-panel:focus{outline:none}

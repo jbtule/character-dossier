@@ -1,4 +1,4 @@
-// Game notes panel markup: pinned notes, then the rest by day, each with pin, edit and delete.
+// Character notes panel markup: pinned notes, then the rest by day, each with pin, edit and delete.
 // Pure functions returning HTML (tested in Node); app.js wires the dialog.
 import { esc } from "./render.js";
 import { arrange, notesOf, matches, matchRanges } from "./engine/journal.js";
