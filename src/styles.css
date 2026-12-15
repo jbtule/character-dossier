@@ -583,7 +583,8 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 :root[data-theme=plain] .ctr .pip.on{background:var(--ink)}
 dialog .field{display:block;margin:12px 0 6px;font-weight:600}
 dialog .field .note{font-weight:400}
-#print-label,#discord-url{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+#print-label,#discord-url,#cast-kind{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+#cast-kind{margin-bottom:4px}
 .btn.primary{background:var(--lead-fill);color:var(--on-lead);border-color:var(--lead-fill)}
 .btn.primary.danger{background:#a3261a;border-color:#a3261a;color:#fff}
 #confirm-dialog{width:min(420px,calc(100vw - 32px))}
