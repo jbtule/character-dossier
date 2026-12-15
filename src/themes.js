@@ -41,6 +41,16 @@ export const THEMES = {
     fill: { light: "#a3166f", dark: "#6e0f4c" }, // header band; darker than the text accent in dark mode
     fonts: "https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=Share+Tech+Mono&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap",
   },
+  monitor: {
+    label: "Monitor",
+    surfaces: {
+      light: { bg: "#dcdccb", panel: "#e9e9da", ink: "#132217" },
+      dark: { bg: "#030805", panel: "#08120b", ink: "#132217" },
+    },
+    lead: { light: "#18602d", dark: "#41ff7a" },
+    fill: { light: "#1d4a2a", dark: "#0f3a1c" }, // header band; darker than the text accent in dark mode
+    fonts: "https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&display=swap",
+  },
   plain: {
     label: "Plain",
     surfaces: {

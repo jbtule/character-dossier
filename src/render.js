@@ -261,7 +261,7 @@ const WIDGETS = {
     const row = (s) => {
       const r = character.skills?.[s.id] ?? 0;
       const max = s.maxRank ?? spec.skillMaxRank ?? 5; // a skill's own `maxRank` (e.g. saves: proficient only)
-      const car = sec.careerSkills ? `<input type="checkbox" class="car" ${attrs({ "data-career": s.id, checked: isCareerSkill(character, s.id), "aria-label": `${s.label} is a career skill` })}>` : "<span></span>";
+      const car = sec.careerSkills ? `<input type="checkbox" class="car" ${attrs({ "data-career": s.id, checked: isCareerSkill(character, s.id), "aria-label": `${s.label}: ${sec.careerLabel ?? "career skill"}` })}>` : "<span></span>";
       return `<div class="sk">${car}
         <span class="nm">${esc(s.label)}<em>${esc(abbr[s.characteristic] ?? "")}</em></span>
         <span class="pips">${Array.from({ length: max }, (_, i) => `<button ${attrs({ "data-rank": s.id, "data-r": i + 1, class: i < r ? "on" : null, "aria-label": `${s.label} ${rankLabel(i + 1)}`, title: spec.skillRankLabels ? rankLabel(i + 1) : null, "aria-pressed": String(i < r) })}></button>`).join("")}</span>
@@ -270,7 +270,7 @@ const WIDGETS = {
     const groupHtml = (g) => `<div class="grp">${esc(g)}</div>` + (spec.skills ?? []).filter((s) => s.group === g).map(row).join("");
     const columns = sec.columns ?? [spec.skillGroups ?? []];
     const usedDice = Object.keys(spec.skillRoll ?? {}).filter((d) => spec.dice?.[d]?.text == null && !spec.dice?.[d]?.hideInKey);
-    const key = `<div class="key">${sec.careerSkills ? '<span><input type="checkbox" class="car" checked disabled aria-hidden="true">career skill</span>' : ""}${usedDice.map((d) => `<span>${dice(ctx, { [d]: 1 }).replace(/<span class="sr">.*?<\/span>/, "")}${esc(spec.dice?.[d]?.label ?? d)}</span>`).join("")}</div>`;
+    const key = `<div class="key">${sec.careerSkills ? `<span><input type="checkbox" class="car" checked disabled aria-hidden="true">${esc(sec.careerLabel ?? "career skill")}</span>` : ""}${usedDice.map((d) => `<span>${dice(ctx, { [d]: 1 }).replace(/<span class="sr">.*?<\/span>/, "")}${esc(spec.dice?.[d]?.label ?? d)}</span>`).join("")}</div>`;
     const inner = `<div class="head"><h2>${esc(sec.label ?? "Skills")}</h2>${key}</div><div class="skills" style="--cols:${columns.length}">${columns.map((col) => `<div>${col.map(groupHtml).join("")}</div>`).join("")}</div>`;
     return panel(sec, inner);
   },
