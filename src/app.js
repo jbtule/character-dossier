@@ -12,6 +12,7 @@ import { trayHtml, traitsHtml, poolHtml, poolText, resultHtml, historyHtml, stat
 import { addNote, editNote, deleteNote, togglePin } from "./engine/journal.js";
 import { notesHtml } from "./notes.js";
 import { solid } from "./dice3d/solids.js";
+import { webhookUrl, statusMessage, statusKey, rollMessage, Webhook, failureText } from "./discord.js";
 
 const $ = (s) => document.querySelector(s);
 const asset = (p) => new URL(p, import.meta.url);
@@ -94,6 +95,7 @@ function render() {
   const disclaimer = $("#disclaimer");
   disclaimer.textContent = state.ctx?.spec.disclaimer ?? "";
   disclaimer.hidden = !disclaimer.textContent;
+  markDiscord();
   if (!state.ctx) {
     header.innerHTML = '<div><h1>Character Dossier</h1><p>Pick a game system to start a blank character sheet.</p></div>' + headerActions();
     body.innerHTML = "";
@@ -219,7 +221,7 @@ function trackMiniHeight() {
   if (miniSize || !("ResizeObserver" in window)) return;
   const bar = $("#mini-head");
   miniSize = new ResizeObserver(() => {
-    if (bar.offsetHeight) document.documentElement.style.setProperty("--mini-h", `${bar.offsetHeight}px`);
+    if (bar.offsetHeight) document.documentElement.style.setProperty("--mini-h", `${bar.offsetHeight + castHeight()}px`);
   });
   miniSize.observe(bar);
 }
@@ -238,6 +240,9 @@ function renderToolbar() {
   $("#portrait span").textContent = hasPortrait ? "Change portrait…" : "Portrait…";
   $("#portrait-remove").hidden = !hasPortrait;
   $("#style").disabled = !state.ctx;
+  $("#discord").disabled = !state.ctx;
+  const on = discordOn();
+  $("#discord span").textContent = on == null ? "Discord…" : on ? "Discord (posting)…" : "Discord (paused)…";
 }
 
 // ---------- style panel ----------
@@ -355,6 +360,7 @@ function save() {
     if (entries.length) store.setHistory(state.currentId, changes.record(store.getHistory(state.currentId), entries));
   }
   state.snapshot = now;
+  queueStatus();
 }
 
 // ---------- confirmations ----------
@@ -453,6 +459,7 @@ function historyStep(redo) {
   store.setHistory(state.currentId, h);
   store.put(state.currentId, state.ctx.character);
   state.snapshot = changes.snapshot(state.ctx.character); // the undo itself isn't a new change
+  queueStatus();
   render();
   showHistory();
 }
@@ -693,6 +700,7 @@ function applyModifier() {
   r.total = last.sum == null && !roller.modifier ? null : (last.sum ?? 0) + roller.modifier;
   if (last.character != null) store.putRollLog(setModifier(rollLog(), last.character, last.time, roller.modifier));
   showResult(spec, r);
+  if (last.posted) queueRollEdit(last);
 }
 
 function renderPool() {
@@ -899,6 +907,7 @@ async function rollPool() {
   if ($("#roll-result .reroll, #roll-result .roll-warn")) ($("#roll-mod").hidden ? $("#roll-result") : $("#roll-mod")).scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
   renderPool();
   applyModifier(); // changed while the dice were rolling
+  postRoll(roller.last);
 }
 
 // Stats: roll the dice a fairness check still needs (one die type, or "all"), in big zoomed-out
@@ -1528,7 +1537,209 @@ function appZoom() {
   for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 }
 
+// ---------- Discord ----------
+// ⋯ → Discord…: a webhook URL per character (kept on this device, never exported). Rolls post as
+// new messages once the dice stop; the status card is one message, edited about 1.5 s after the
+// last change that alters it. See src/discord.js.
+
+const discord = { hooks: new Map(), timers: new Map(), sent: new Map(), lastToast: 0 };
+const hookFor = (url) => {
+  if (!discord.hooks.has(url)) discord.hooks.set(url, new Webhook(url));
+  return discord.hooks.get(url);
+};
+const STATUS_DELAY = 1500;
+
+function discordFailed(err) {
+  console.warn("Discord:", err);
+  // One toast at a time, not one per tap while offline.
+  if (Date.now() - discord.lastToast < 30_000) return;
+  discord.lastToast = Date.now();
+  toast(failureText(err), 5000);
+}
+
+/** After a save: refresh this character's status card soon, if it has one. */
+function queueStatus(id = state.currentId) {
+  const cfg = id && store.getDiscord(id);
+  if (!cfg?.url || !cfg.status || cfg.paused) return;
+  clearTimeout(discord.timers.get(id));
+  discord.timers.set(id, setTimeout(() => pushStatus(id), STATUS_DELAY));
+}
+
+/**
+ * Post or edit the status card from the saved character. An unchanged card isn't sent again; a card
+ * deleted in Discord is posted afresh. `repost` deletes the old card and posts a new one at the
+ * bottom of the channel.
+ */
+async function pushStatus(id, { repost = false } = {}) {
+  clearTimeout(discord.timers.get(id));
+  const cfg = store.getDiscord(id);
+  const saved = store.get(id);
+  if (!cfg?.url || !cfg.status || cfg.paused || !saved) return false;
+  const spec = await loadSpec(saved.system);
+  const payload = statusMessage(spec, normalizeCharacter(spec, saved));
+  const key = statusKey(payload);
+  if (!repost && cfg.card && discord.sent.get(id) === `${cfg.card}:${key}`) return true;
+  const hook = hookFor(cfg.url);
+  try {
+    let card = cfg.card;
+    if (repost && card) { await hook.remove(card); card = null; }
+    if (card && !(await hook.edit(card, payload))) card = null;
+    card ??= await hook.post(payload);
+    // The setting may have changed while this was in flight (another URL, or disconnected).
+    const now = store.getDiscord(id);
+    if (now?.url !== cfg.url) return false;
+    store.setDiscord(id, { ...now, card });
+    discord.sent.set(id, `${card}:${key}`);
+    return true;
+  } catch (err) {
+    discordFailed(err);
+    return false;
+  }
+}
+
+/** Post a finished roll, if this character posts rolls. Not the fairness throws: nobody rolled those. */
+function postRoll(last) {
+  const cfg = last?.character && store.getDiscord(last.character);
+  if (!cfg?.url || !cfg.rolls || cfg.paused || state.currentId !== last.character) return;
+  const { spec, character } = state.ctx;
+  last.hook = cfg.url;
+  last.posted = hookFor(cfg.url).post(rollMessage(spec, character, last.result));
+  last.posted.catch(discordFailed);
+}
+
+/** The modifier changed after the roll: edit the posted message to match, once the taps stop. */
+function queueRollEdit(last) {
+  clearTimeout(last.editTimer);
+  last.editTimer = setTimeout(async () => {
+    if (!state.ctx) return;
+    const { spec, character } = state.ctx;
+    try {
+      const id = await last.posted;
+      if (id) await hookFor(last.hook).edit(id, rollMessage(spec, character, last.result));
+    } catch (err) {
+      discordFailed(err);
+    }
+  }, STATUS_DELAY);
+}
+
+function showDiscord() {
+  if (!state.ctx) return;
+  const cfg = store.getDiscord(state.currentId);
+  $("#discord-url").value = cfg?.url ?? "";
+  $("#discord-rolls").checked = cfg?.rolls ?? true;
+  $("#discord-status").checked = cfg?.status ?? true;
+  discordMessage(!cfg?.url ? "" : cfg.paused ? "Paused: nothing is posted. Tap the bar at the top of the screen to resume." : "Connected and posting.");
+  syncDiscord();
+  if (!$("#discord-dialog").open) $("#discord-dialog").showModal();
+}
+
+function discordMessage(text, bad = false) {
+  const m = $("#discord-msg");
+  m.textContent = text;
+  m.classList.toggle("bad", bad);
+}
+
+function syncDiscord() {
+  const cfg = store.getDiscord(state.currentId);
+  $("#discord-remove").disabled = !cfg?.url;
+  $("#discord-repost").disabled = !cfg?.url || !cfg.status || !!cfg.paused;
+  render(); // the Discord button comes and goes with the URL
+}
+
+/** Save the dialog's setting. A new URL starts a new status card; turning the card on posts it. */
+async function saveDiscord() {
+  if (!state.ctx) return;
+  const id = state.currentId;
+  const text = $("#discord-url").value.trim();
+  const before = store.getDiscord(id);
+  if (!text) {
+    store.setDiscord(id, null);
+    discordMessage("");
+    syncDiscord();
+    return;
+  }
+  const url = webhookUrl(text);
+  if (!url) {
+    discordMessage("That isn't a Discord webhook URL. It starts with https://discord.com/api/webhooks/", true);
+    return;
+  }
+  $("#discord-url").value = url;
+  const next = { url, rolls: $("#discord-rolls").checked, status: $("#discord-status").checked };
+  if (before?.url === url && before.card) next.card = before.card;
+  if (before?.url === url && before.paused) next.paused = true;
+  store.setDiscord(id, next);
+  syncDiscord();
+  if (!next.status || next.paused) { discordMessage(before?.url === url ? "Saved." : "Connected."); return; }
+  if (before?.url === url && before.status && next.card) { discordMessage("Saved."); return; }
+  discordMessage("Posting the status card…");
+  const ok = await pushStatus(id);
+  if (id === state.currentId) discordMessage(ok ? "Connected. The status card is in the channel." : "Couldn't post the status card. Check the URL.", !ok);
+}
+
+/** This character's Discord state: null (not set up), true (posting) or false (paused). */
+function discordOn() {
+  const cfg = state.ctx && store.getDiscord(state.currentId);
+  return cfg?.url ? !cfg.paused : null;
+}
+
+/**
+ * The thin bar at the very top, shown once this character has a webhook: "Broadcasting to Discord"
+ * while posting, "Discord paused" while not. Tapping it switches.
+ */
+function markDiscord() {
+  const on = discordOn();
+  const bar = $("#cast-bar");
+  const root = document.documentElement;
+  const was = root.classList.contains("casting");
+  bar.hidden = on == null;
+  root.classList.toggle("casting", on != null);
+  if (on != null) {
+    bar.setAttribute("aria-pressed", String(on));
+    bar.querySelector(".cast-text").textContent = on ? "Broadcasting to Discord" : "Discord paused";
+    bar.querySelector(".cast-act").textContent = on ? "Pause" : "Resume";
+    bar.setAttribute("aria-label", on ? "Broadcasting to Discord. Pause" : "Discord paused. Resume broadcasting");
+  }
+  // The compact bar sits under it: where jumps land and panels open moves with it.
+  const mini = $("#mini-head");
+  if (was !== (on != null) && mini?.offsetHeight) root.style.setProperty("--mini-h", `${mini.offsetHeight + castHeight()}px`);
+}
+const castHeight = () => ($("#cast-bar") && !$("#cast-bar").hidden ? $("#cast-bar").offsetHeight : 0);
+
+/** Pause or resume posting. Resuming brings the status card up to date. */
+function toggleDiscord() {
+  const id = state.currentId;
+  const cfg = id && store.getDiscord(id);
+  if (!cfg?.url) return;
+  const paused = !cfg.paused;
+  store.setDiscord(id, paused ? { ...cfg, paused } : (({ paused: _, ...rest }) => rest)(cfg));
+  markDiscord();
+  if (!paused) pushStatus(id);
+}
+
+function wireDiscord() {
+  $("#discord").addEventListener("click", showDiscord);
+  $("#cast-bar").addEventListener("click", toggleDiscord);
+  $("#discord-url").addEventListener("change", saveDiscord);
+  $("#discord-url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+  for (const b of ["#discord-rolls", "#discord-status"]) $(b).addEventListener("change", saveDiscord);
+  $("#discord-remove").addEventListener("click", () => {
+    $("#discord-url").value = "";
+    saveDiscord();
+  });
+  $("#discord-repost").addEventListener("click", async () => {
+    discordMessage("Reposting…");
+    const id = state.currentId;
+    const ok = await pushStatus(id, { repost: true });
+    if (id === state.currentId) discordMessage(ok ? "Status card reposted at the bottom of the channel." : "Couldn't repost the status card.", !ok);
+  });
+  $("#discord-close").addEventListener("click", () => $("#discord-dialog").close());
+  $("#discord-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  // Back online: send the card that didn't go.
+  addEventListener("online", () => queueStatus());
+}
+
 function wire() {
+  wireDiscord();
   appZoom();
   document.addEventListener("input", onInput);
   document.addEventListener("click", onClick);

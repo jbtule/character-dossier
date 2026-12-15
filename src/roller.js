@@ -125,6 +125,29 @@ export function resultHtml(spec, r, { concealed = false } = {}) {
   return `<ul class="rolled-dice${hide}">${dice}</ul><p class="roll-sum${hide}">${summaryHtml(spec, r, { range: true })}</p>${concealed ? "" : warningsHtml(spec, r)}`;
 }
 
+/**
+ * A result as plain parts, for posting it elsewhere (Discord): each die (`face` as on the roller,
+ * `ace` its throws, `kept`/`dropped` with keep-highest), the total as the roller words it, the
+ * symbol tally and the warnings it matches with their icons.
+ */
+export function resultParts(spec, r) {
+  const dice = r.dice.map((d, i) => ({
+    die: dieLabel(spec, d.die),
+    face: isNumeric(spec.dice[d.die]) ? faceShort(spec, d.die, d) : symbolsText(spec, d.symbols) || "Blank",
+    ace: d.aces?.length ? `${aceLabel(spec, d)} ${aceChain(spec, d)}` : null,
+    kept: r.kept === i,
+    dropped: r.kept != null && r.kept !== i,
+  }));
+  const total = r.total == null ? null : {
+    label: r.kept != null ? "Result" : "Total",
+    value: signed(r.total),
+    // How a modified total is made up: "12 + 5".
+    parts: r.modifier ? `${signed(r.total - r.modifier)} ${r.modifier < 0 ? MINUS : "+"} ${Math.abs(r.modifier)}` : null,
+  };
+  const icon = (text) => (spec.rollWarnings ?? []).find((w) => w.text === text)?.icon ?? "⚠";
+  return { dice, total, symbols: symbolsText(spec, r.symbols), warnings: rollWarnings(spec, r).map((text) => ({ icon: icon(text), text })) };
+}
+
 const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 // A roll's label in History: editable in place (app.js saves it), empty until someone names it.

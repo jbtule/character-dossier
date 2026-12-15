@@ -58,6 +58,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-bod
    A test (render.test.js) checks the stylesheet for smaller ones. */
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 /* The app's name: a slim strip above the header band that scrolls away with the page */
+/* Discord: a thin bar pinned to the very top once a webhook is added, so it is plain whether this
+   character is posting. Light (the header band's text color) while broadcasting, the dark chrome
+   with the icon struck through while paused. Tapping it switches. The page and the compact bar
+   move down by its height (--cast-h, set while it shows). */
+.cast-bar{position:fixed;top:0;left:0;right:0;z-index:27;display:flex;align-items:center;gap:8px;width:100%;height:var(--cast-h);margin:0;padding:0 max(4vw,16px);border:0;background:var(--on-lead);color:var(--lead-fill);font:700 11px/1 "Chakra Petch",Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;text-align:left;cursor:pointer}
+.cast-bar[hidden]{display:none}
+.cast-bar svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.cast-bar circle{fill:currentColor}
+.cast-bar[aria-pressed=true] .off{display:none}
+.cast-bar[aria-pressed=false]{background:var(--chrome);color:#ece6d8}
+.cast-text{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cast-act{flex:none;font-weight:600;opacity:.8;text-decoration:underline;text-underline-offset:2px}
+:root.casting{--cast-h:24px}
+:root.casting body{padding-top:var(--cast-h)}
+:root.casting .mini-head{top:var(--cast-h)}
 .app-name{margin:0;padding:5px max(4vw,16px);background:var(--chrome);color:color-mix(in srgb,#ece6d8 75%,transparent);font:700 11px/1.4 "Chakra Petch",Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .wrap{max-width:1240px;margin:0 auto}
 h1,h2,.disp{font-family:var(--font-display);letter-spacing:-.01em}
@@ -365,6 +380,12 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 .swatch-dot{width:16px;height:16px;margin-left:auto;border-radius:50%;background:var(--lead);border:1px solid rgba(255,255,255,.4)}
 /* Style panel */
 #style-dialog{width:min(440px,calc(100vw - 32px))}
+#discord-dialog{width:min(440px,calc(100vw - 32px))}
+.discord-msg{min-height:1.4em;margin:6px 0 4px}
+.discord-msg.bad{color:var(--red)}
+.dlg-check{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0;cursor:pointer}
+.dlg-check input{accent-color:var(--lead);margin:3px 0 0;width:18px;height:18px;flex:none}
+.dlg-check .note{display:block}
 #style-dialog fieldset{border:0;margin:0 0 14px;padding:0}
 #style-dialog legend{padding:0;margin-bottom:6px;font-weight:600}
 .style-themes{display:grid;gap:6px}
@@ -562,7 +583,7 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 :root[data-theme=plain] .ctr .pip.on{background:var(--ink)}
 dialog .field{display:block;margin:12px 0 6px;font-weight:600}
 dialog .field .note{font-weight:400}
-#print-label{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+#print-label,#discord-url{width:100%;border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
 .btn.primary{background:var(--lead-fill);color:var(--on-lead);border-color:var(--lead-fill)}
 .btn.primary.danger{background:#a3261a;border-color:#a3261a;color:#fff}
 #confirm-dialog{width:min(420px,calc(100vw - 32px))}
@@ -737,7 +758,7 @@ html.panel-open .sec-strip{display:none}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
   body{background:#fff}
   .panel[data-unlocked]{box-shadow:none}
-  .app-name,.menu-trigger,#message,.add,.del,.eye,.dice-chips,.lock,.lock-row,.reload,.jump,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
+  .app-name,.cast-bar,.menu-trigger,#message,.add,.del,.eye,.dice-chips,.lock,.lock-row,.reload,.jump,.mini-head,.update-bar,.toast,dialog,footer .storage,footer .badge,.ctl .btn{display:none!important}
   /* Two columns on paper, built from inline blocks rather than grid items: browsers (Safari above
      all) split grid items across pages, but never split an inline block, so each half-width panel
      moves to the next page whole. Full-width panels stay ordinary blocks so long notes can continue
