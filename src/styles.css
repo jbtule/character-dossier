@@ -37,6 +37,11 @@
 :root[data-theme=castle] h1{font-weight:400;letter-spacing:.01em}
 :root[data-theme=castle] h2{font-weight:400;font-size:24px}
 @media print{:root[data-theme=castle] .panel::before{display:none}}
+/* Card Table: ivory card stock on a felt-green table (dark), deep teal ink. A garamond for headings,
+   its small caps for labels and numbers, Lora for text. Panels carry a playing card's inner border. */
+:root[data-theme=cardtable]{--bg:light-dark(#e8e3d6,#13201c);--panel:light-dark(#fbf8f0,#1b2a25);--ink:light-dark(#1c2422,#ebe5d6);--mute:light-dark(#5d6662,#a3ab9f);--line:light-dark(#cfc6b0,#314139);--lead:light-dark(#1f5c5a,#7cc4bd);--lead2:light-dark(#dcebe8,#1d3a36);--accent:light-dark(#1f5c5a,#7cc4bd);--red:light-dark(#9b2c22,#ec7d6b);--chrome:light-dark(#1c2422,#0b120f);--lead-fill:light-dark(#1f5c5a,#173c39);--on-lead:light-dark(#ffffff,#ffffff);--font-display:"Cormorant Garamond",Georgia,serif;--font-ui:"Cormorant SC",Georgia,serif;--font-body:Lora,Georgia,serif}
+:root[data-theme=cardtable] .panel{border-radius:10px;box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px color-mix(in srgb,var(--lead) 35%,transparent)}
+:root[data-theme=cardtable] h1,:root[data-theme=cardtable] h2{font-weight:700}
 /* Plain: black and white, high contrast. Inter throughout, heavy rules, a blue focus ring. */
 :root[data-theme=plain]{--bg:light-dark(#ffffff,#000000);--panel:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#3d3d3d,#c8c8c8);--line:light-dark(#6b6b6b,#9a9a9a);--lead:light-dark(#000000,#ffffff);--lead2:light-dark(#f0f0f0,#1f1f1f);--accent:light-dark(#0047ff,#7aa7ff);--red:light-dark(#b00000,#ff7070);--chrome:light-dark(#000000,#000000);--lead-fill:light-dark(#000000,#ffffff);--on-lead:light-dark(#ffffff,#000000);--font-display:Inter,system-ui,sans-serif;--font-ui:Inter,system-ui,sans-serif;--font-body:Inter,system-ui,sans-serif}
 :root[data-theme=plain] .panel{border:2px solid var(--ink);border-radius:6px}
@@ -538,6 +543,13 @@ footer .storage{text-align:center;border-top:1px solid var(--line);padding-top:1
 :root[data-theme=castle] .bar i{border-radius:1px;box-shadow:inset 0 -2px 0 color-mix(in srgb,#000 14%,transparent)}
 :root[data-theme=castle] .pips button{width:16px;height:19px;clip-path:polygon(0 0,100% 0,100% 45%,96% 65%,85% 82%,68% 94%,50% 100%,32% 94%,15% 82%,4% 65%,0 45%)}
 :root[data-theme=castle] .ctr .pip{width:5px;border-radius:3px 3px 0 0}
+/* Card Table: tracker cells notched at the left edge like a card's corner; resources (Hope) as
+   four-point stars; ranks as diamonds; counters as slim cards. */
+:root[data-theme=cardtable] .bar i{border-radius:2px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 70%,3px 50%,0 30%)}
+:root[data-theme=cardtable] .bar.resource{background:none;padding:2px 0;gap:5px;align-items:center}
+:root[data-theme=cardtable] .bar.resource i{flex:none;width:20px;height:20px;border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+:root[data-theme=cardtable] .pips button{width:14px;height:18px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+:root[data-theme=cardtable] .ctr .pip{width:7px;border-radius:1px}
 /* Plain: like a clean printed form. Tracker cells keep their shape; skill ranks are dots and
    counters slim bars; outlined when empty, solid ink when filled. */
 :root[data-theme=plain] .bar i{border:1.5px solid var(--ink);background:var(--panel)}
@@ -664,6 +676,7 @@ html.panel-open .sec-strip{display:none}
 .reroll{margin:10px 0 0}
 .reroll-was{margin:8px 0 0}
 .roll-warn li{padding:8px 12px;border-radius:10px;border:1px solid var(--red);color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent);font-size:14px;font-weight:600;line-height:1.35}
+.roll-warn li.note{border-color:var(--lead);color:var(--lead);background:color-mix(in srgb,var(--lead) 8%,transparent)}
 .history .roll-warn{grid-column:1/-1;margin-top:4px}
 .history .roll-warn li{padding:4px 8px;font-size:12px}
 .history .aced{font-weight:700;color:var(--lead)}
@@ -747,6 +760,7 @@ html.panel-open .sec-strip{display:none}
   :root[data-theme=neon] .pips button{width:7px;height:10px}
   :root[data-theme=monitor] .pips button{width:7px;height:12px}
   :root[data-theme=castle] .pips button{width:12px;height:15px}
+  :root[data-theme=cardtable] .pips button{width:11px;height:14px}
   :root[data-theme=neon] .pips::before{left:52px}
   .die-text{font-size:11px;line-height:14px;min-width:22px}
   .grp{margin:8px 0 0}

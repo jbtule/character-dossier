@@ -61,6 +61,16 @@ export const THEMES = {
     fill: { light: "#284a7e", dark: "#1e3456" }, // header band; darker than the text accent in dark mode
     fonts: "https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,600;1,400&display=swap",
   },
+  cardtable: {
+    label: "Card Table",
+    surfaces: {
+      light: { bg: "#e8e3d6", panel: "#fbf8f0", ink: "#1c2422" },
+      dark: { bg: "#13201c", panel: "#1b2a25", ink: "#1c2422" },
+    },
+    lead: { light: "#1f5c5a", dark: "#7cc4bd" },
+    fill: { light: "#1f5c5a", dark: "#173c39" }, // header band; darker than the text accent in dark mode
+    fonts: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Cormorant+SC:wght@600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap",
+  },
   plain: {
     label: "Plain",
     surfaces: {

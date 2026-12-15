@@ -188,6 +188,9 @@ export function readRoll(spec, dice, rules = true) {
  *   ones = "all"    every numbered die's first throw is a 1 (snake eyes)
  *   tops = N        at least N dice (of die `of`, if given) show their top face first throw
  *   needs = "<die>" the roll includes that die
+ *   higher = a, than = b   die a rolled higher than die b (Hope over Fear)
+ *   same = [a, b]          those dice rolled the same
+ * A warning's `icon` replaces the ⚠ ("" for none): a with-Hope note isn't a warning.
  */
 export function rollWarnings(spec, result) {
   const numbered = result.dice.filter((d) => isNumeric(spec.dice?.[d.die]));
@@ -198,6 +201,17 @@ export function rollWarnings(spec, result) {
     if (w.ones === "all") return numbered.length > 0 && numbered.every(one);
     // `tops = 2` (with `of = "d6"`): at least that many dice show their top face (two 6s on damage)
     if (w.tops) return numbered.filter((d) => (!w.of || d.die === w.of) && top(d)).length >= w.tops;
+    // Two dice compared (Daggerheart's Hope and Fear): `higher = "hope", than = "fear"`, or
+    // `same = ["hope", "fear"]` when they match.
+    const valueOf = (id) => result.dice.find((d) => d.die === id)?.value;
+    if (w.higher) {
+      const [a, b] = [valueOf(w.higher), valueOf(w.than)];
+      return a != null && b != null && a > b;
+    }
+    if (w.same) {
+      const vs = w.same.map(valueOf);
+      return vs.every((v) => v != null) && vs.every((v) => v === vs[0]);
+    }
     return true;
   }).map((w) => w.text);
 }
