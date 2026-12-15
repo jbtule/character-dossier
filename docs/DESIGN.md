@@ -6,7 +6,7 @@ One engine, many games. Adding a new game should mean writing a new `system.toml
 
 ## Three layers
 
-1. **System spec** (`systems/<id>/system.toml`): the rules. Character fields, characteristics, skills and which characteristic each uses, derived values as formulas, the dice-pool rule, trackers, list definitions (weapons, talents, gear…), and the sheet layout. A spec can also carry a `disclaimer`: plain text with the game's trademark and affiliation notice, shown in the system picker and the sheet footer. Each game's owners differ, so the notice belongs to the spec, not the engine.
+1. **System spec** (`systems/<id>/system.toml`): the rules. Character fields, characteristics, skills and which characteristic each uses, derived values as formulas, the dice-pool rule, trackers, list definitions (weapons, talents, gear…), and the sheet layout. A spec can also carry a `disclaimer`: plain text with the game's trademark and affiliation notice, shown in the system picker and the sheet footer. Each game's owners differ, so the notice belongs to the spec, not the engine. Its `forUseWith` names the game descriptively, and the picker shows "For use with Deadlands: The Weird West" as the game's title: publishers' fan-content policies (R. Talsorian's, for one) allow their game names only that way, never as the title of a fan work.
 2. **Character file** (any path, e.g. `local/<name>.json`): one character's data. Character files are user data and aren't stored in the repo, except the test fixture in `tests/fixtures/`. Refers to spec entries by id where the spec defines them (`"skill": "rangedHeavy"`); things the spec doesn't catalog (species, career) are plain text.
 3. **Engine**: loads both, evaluates formulas, renders widgets, handles edits and saving.
 
@@ -208,6 +208,7 @@ For games that roll a d20 and add a bonus (the SRD 5.2 spec):
 - `skillModifier = "modifier + rank * proficiency"` shows a flat bonus after each skill's dice (d20 +5). It sees the whole sheet (derived values like `proficiency`), plus `characteristic` (the linked score), `modifier` (its modifier) and `rank` (the pips).
 - A skill's `maxRank` overrides `skillMaxRank` for that skill. Saving throws use 1 (proficient or not); skills use 2 (proficient, expertise).
 - A tracker with `compact = false` stays off the compact bar. Death saves only matter at 0 HP.
+- A tracker with `kind = "resource"` is something to spend (Deadlands' Bennies), not harm: its cells fill with the highlight instead of red, and its note is quiet text, not a red warning. The Frontier theme draws it as poker chips: fixed-size tokens, faded once spent.
 
 ## Widgets
 

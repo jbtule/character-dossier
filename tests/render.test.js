@@ -218,3 +218,11 @@ test("text boxes are never under 16px on screen (iOS zooms the page into smaller
   }
   assert.deepEqual(small, []);
 });
+
+test("a resource tracker (Bennies) fills with the highlight; harm (Wounds) stays red", () => {
+  const dl = loadSpecFile(fileURLToPath(new URL("../systems/deadlands/system.toml", import.meta.url)));
+  const ch = normalizeCharacter(dl, JSON.parse(fs.readFileSync(new URL("./fixtures/deadlands-character.json", import.meta.url), "utf8")));
+  const out = renderSheet({ spec: dl, character: ch, shown: new Set() }).body;
+  assert.match(out, /data-out="tracker:bennies" class="tw"><div class="bar resource"/);
+  assert.match(out, /data-out="tracker:wounds" class="tw"><div class="bar"/);
+});
