@@ -46,8 +46,8 @@ jobs:
             echo
             for f in dist/schemas/*.schema.json; do
               name=$(basename "$f")
-              title=$(node -p "require('./$f').title")
-              echo "- [\`$name\`](${SITE_URL%/}/schemas/$name): $title"
+              what=$(node -p "const s = require('./$f'); s.properties.system?.const ? 'character file, system ' + s.properties.system.const : 'broadcast events'")
+              echo "- [\`$name\`](${SITE_URL%/}/schemas/$name): $what"
             done
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

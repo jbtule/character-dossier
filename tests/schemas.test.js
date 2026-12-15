@@ -76,3 +76,13 @@ test("the reference page lists every game and links its schema", () => {
   for (const spec of specs) assert.match(html, new RegExp(`character-${spec.id}\\.schema\\.json`));
   assert.match(html, /broadcast\.schema\.json/);
 });
+
+test("a character saved under a game's former id opens as its current one", () => {
+  const dh = specs.find((s) => s.id === "daggerheart-compatible");
+  assert.deepEqual(dh.formerIds, ["daggerheart"]);
+  const old = { format: 2, system: "daggerheart", fields: { name: "John" } };
+  const ch = normalizeCharacter(dh, old);
+  assert.equal(ch.system, "daggerheart-compatible");
+  assert.equal(ch.fields.name, "John");
+  check(characterSchema(dh), JSON.parse(JSON.stringify(ch)));
+});

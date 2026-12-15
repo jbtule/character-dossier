@@ -78,7 +78,7 @@ for (const id of fs.readdirSync(path.join(root, "systems")).sort()) {
   fs.mkdirSync(path.join(assetDir, "systems", id), { recursive: true });
   fs.writeFileSync(path.join(assetDir, "systems", id, "system.json"), JSON.stringify(spec) + "\n");
   specs.push(spec);
-  systems.push({ id, name: spec.name, ...(spec.forUseWith && { forUseWith: spec.forUseWith }), ...(spec.disclaimer && { disclaimer: spec.disclaimer }), ...(spec.theme && { theme: spec.theme }), path: `${id}/system.json` });
+  systems.push({ id, name: spec.name, ...(spec.forUseWith && { forUseWith: spec.forUseWith }), ...(spec.disclaimer && { disclaimer: spec.disclaimer }), ...(spec.theme && { theme: spec.theme }), ...(spec.formerIds?.length && { formerIds: spec.formerIds }), path: `${id}/system.json` });
 }
 fs.writeFileSync(path.join(assetDir, "systems", "index.json"), JSON.stringify(systems, null, 2) + "\n");
 

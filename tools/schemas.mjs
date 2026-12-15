@@ -27,8 +27,8 @@ export function characterSchema(spec, base = "") {
   return {
     $schema: DRAFT,
     $id: `${base}schemas/character-${spec.id}.schema.json`,
-    // The id, not the name: some games' licenses keep their name out of titles (Daggerheart).
-    title: `Character Dossier character file: ${spec.id}`,
+    // No game name or id in the title: some games' licenses keep their name out of titles (Daggerheart).
+    title: "Character Dossier character file",
     description: `A ${spec.name} character file, as Export writes it and Import reads it (format ${FORMAT}, sheet version ${Number(spec.version) || 1}). Import also upgrades older files: format 1, and earlier sheet versions through the spec's updates.`,
     type: "object",
     required: ["format", "system"],

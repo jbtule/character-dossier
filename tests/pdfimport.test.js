@@ -203,7 +203,7 @@ test("three-action fantasy: Tavern Scribe's fillable sheet, ranks from ticks and
 });
 
 test("daggerheart: Demiplane's editable sheet, ticks counted and weapons by slot", () => {
-  const dh = spec("daggerheart");
+  const dh = spec("daggerheart-compatible");
   const f = {
     name: "Vesper", heritage: "Elf", class: "Rogue", level: "2", evasion: "12", armor: "3", majorDamage: "7", severeDamage: "13",
     agility: "1", strength: "-1", agility_marked: "Yes", "hope.0": "Yes", "hope.1": "Yes", "hope.2": "Off", "hp.0": "Yes",

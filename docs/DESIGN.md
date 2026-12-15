@@ -43,7 +43,7 @@ Conventions that keep specs readable:
 | `tools/social-card.mjs` | Renders `src/social/card.jpg`, the 1200×630 link preview: a Fifth Edition wizard (with a portrait made in Image Playground, `design/social/wren-portrait.jpg`) in the Fantasy, Sci-fi (dark) and Frontier themes, cut into three slanted bands over a title bar (app icon, name and tagline). Card-only CSS pins the layout so every element sits in the same place in each theme, and words that cross a cut are redrawn shifted so they carry on in the next theme's font without a doubled or missing letter (`CARD_DEBUG=1` prints element positions per theme). Needs Chrome; run `npm run social-card` after changing the look. The JPEG is committed |
 | `tools/spec-file.mjs` | Reads a spec file (TOML, or JSON for older specs) for the build, tools and tests |
 
-Adding a game: add `systems/<id>/system.toml` (its `id` must match the folder). The build picks it up and it appears in the picker. No engine changes.
+Adding a game: add `systems/<id>/system.toml` (its `id` must match the folder). The build picks it up and it appears in the picker. No engine changes. A game's id can change: list the old ones in `formerIds = ["daggerheart"]`, and the app finds the game by any of them, opens or imports a character saved under one as the current id (saving it back that way), and moves the game's dice tallies over. Daggerheart's id is `daggerheart-compatible`, since its name is a mark that always takes "Compatible" beside it.
 
 ### Character fields
 
@@ -275,7 +275,7 @@ The other kind POSTs each event as JSON (`Content-Type: application/json`) to a 
 
 The build writes JSON Schemas (draft 2020-12) from the specs to `/schemas/` on the site (`tools/schemas.mjs`), at stable addresses outside the versioned asset folder, so they always describe the app beside them:
 
-- `character-<system>.schema.json`: a character file for that game, as Export writes it and Import reads it (`format` 2, the game's `system` id, `systemVersion`, then `fields`, `characteristics`, `skills`, `careerSkills`, `trackers`, `conditions`, `lists`, `journal` and the Style keys), each id with its label, and skill and tracker ranges where the spec fixes them. Its title uses the game's id, not its name: some games' licenses keep their name out of titles.
+- `character-<system>.schema.json`: a character file for that game, as Export writes it and Import reads it (`format` 2, the game's `system` id, `systemVersion`, then `fields`, `characteristics`, `skills`, `careerSkills`, `trackers`, `conditions`, `lists`, `journal` and the Style keys), each id with its label, and skill and tracker ranges where the spec fixes them. Every character schema has the same title, "Character Dossier character file", naming the game only in its description: some games' licenses keep their name out of titles.
 - `broadcast.schema.json`: a Broadcast JSON event (Broadcast JSON, above), roll or status.
 - `index.html`: a reference page, game by game (fields, characteristics, skills, trackers, conditions, lists, dice), linking each schema.
 
