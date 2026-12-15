@@ -163,8 +163,12 @@ export function solid(faceCount) {
  */
 export function restingQuat(s, index, tilt = 0) {
   if (s.read === "vertex") {
+    // Point up, then turned so one of the faces around it looks toward the player (−Y, where the
+    // camera is), give or take `tilt`: the number by the point is on a face you can read.
     const align = qFromUnitVectors(normalize(s.vertices[index]), [0, 0, 1]);
-    return qMul(qAxisAngle([0, 0, 1], tilt), align);
+    const n = qRotate(align, s.faces.find((f) => f.verts.includes(index)).normal);
+    const turn = -Math.PI / 2 - Math.atan2(n[1], n[0]) + tilt;
+    return qMul(qAxisAngle([0, 0, 1], turn), align);
   }
   const f = s.faces[index];
   const align = qFromUnitVectors(f.normal, [0, 0, 1]);

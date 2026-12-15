@@ -75,6 +75,9 @@ test("a d4 rests on a face with the rolled point straight up, its number by that
     assert.ok(close(restHeight(s, i), bottom.inradius, 1e-12));
     // The three faces in view all have that point as a corner.
     assert.equal(s.faces.filter((f) => f.verts.includes(i)).length, 3);
+    // One of them looks toward the player (−Y), give or take the tilt.
+    const toward = s.faces.filter((f) => f.verts.includes(i)).map((f) => qRotate(q, f.normal)).map((n) => Math.atan2(n[1], n[0]));
+    assert.ok(toward.some((a) => Math.abs(a - (-Math.PI / 2 + 0.2)) < 1e-9), `point ${i} faces the player`);
   }
 });
 

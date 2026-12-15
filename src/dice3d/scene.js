@@ -13,7 +13,9 @@ import { audioContext, diceSounds } from "./sound.js";
 const SIZE = { 4: 1.8, 6: 1.35, 8: 1.5, 10: 1.5, 12: 1.45, 20: 1.55 };
 const CELL = 128;
 const FOV = 30;
-const CAMERA = [0, -4.5, 18];
+// Looking down at the table from about 28° off straight down, so faces turned toward the player (a
+// d4's sides) read as well as faces turned up. Same distance as straight above would be.
+const CAMERA = [0, -8.7, 16.4];
 const SOUND_DICE = 24; // most dice a throw plays sounds for
 
 // ---------- textures ----------
