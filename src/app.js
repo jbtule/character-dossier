@@ -95,6 +95,7 @@ function render() {
   const disclaimer = $("#disclaimer");
   disclaimer.textContent = state.ctx?.spec.disclaimer ?? "";
   disclaimer.hidden = !disclaimer.textContent;
+  markDiscord();
   if (!state.ctx) {
     header.innerHTML = '<div><h1>Character Dossier</h1><p>Pick a game system to start a blank character sheet.</p></div>' + headerActions();
     body.innerHTML = "";
@@ -130,8 +131,6 @@ function buildMini() {
   $("#mini-jump").innerHTML = miniSummary(state.ctx);
   trackMiniHeight();
   $("#mini-head [data-roll-trigger]").hidden = !canRoll();
-  $("#mini-head [data-discord-trigger]").hidden = discordOn() == null;
-  markDiscord();
   // The buttons' width, so the name and conditions stop short of them (styles.css --mini-btns).
   const btns = [...bar.querySelectorAll(":scope > .menu-trigger")].filter((b) => !b.hidden);
   bar.style.setProperty("--mini-btns", `${btns.length * 40 + (btns.length - 1) * 10}px`);
@@ -222,7 +221,7 @@ function trackMiniHeight() {
   if (miniSize || !("ResizeObserver" in window)) return;
   const bar = $("#mini-head");
   miniSize = new ResizeObserver(() => {
-    if (bar.offsetHeight) document.documentElement.style.setProperty("--mini-h", `${bar.offsetHeight}px`);
+    if (bar.offsetHeight) document.documentElement.style.setProperty("--mini-h", `${bar.offsetHeight + castHeight()}px`);
   });
   miniSize.observe(bar);
 }
@@ -583,8 +582,7 @@ const ROLL_BUTTON = `<button class="menu-trigger roll-trigger" data-roll-trigger
 // The header band's top-right buttons: dice (when the game has rollable dice) and ⋯.
 const NOTES_BUTTON = `<button class="menu-trigger notes-trigger" data-notes-trigger aria-label="Game notes" title="Game notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></button>`;
 // The header band's top-right buttons: game notes and dice (with a character open), and ⋯.
-const DISCORD_BUTTON = `<button class="menu-trigger discord-trigger" data-discord-trigger aria-pressed="false" aria-label="Discord" title="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/><path class="off" d="M4 4l16 16"/></svg></button>`;
-const headerActions = () => `<div class="header-menu">${state.ctx ? NOTES_BUTTON : ""}${discordOn() != null ? DISCORD_BUTTON : ""}${canRoll() ? ROLL_BUTTON : ""}${MENU_BUTTON}</div>`;
+const headerActions = () => `<div class="header-menu">${state.ctx ? NOTES_BUTTON : ""}${canRoll() ? ROLL_BUTTON : ""}${MENU_BUTTON}</div>`;
 const rollLog = () => normalizeLog(store.getRollLog());
 
 function openRoller() {
@@ -1630,7 +1628,7 @@ function showDiscord() {
   $("#discord-url").value = cfg?.url ?? "";
   $("#discord-rolls").checked = cfg?.rolls ?? true;
   $("#discord-status").checked = cfg?.status ?? true;
-  discordMessage(!cfg?.url ? "" : cfg.paused ? "Paused: nothing is posted. The Discord button beside the dice turns it back on." : "Connected and posting.");
+  discordMessage(!cfg?.url ? "" : cfg.paused ? "Paused: nothing is posted. Tap the bar at the top of the screen to resume." : "Connected and posting.");
   syncDiscord();
   if (!$("#discord-dialog").open) $("#discord-dialog").showModal();
 }
@@ -1684,16 +1682,28 @@ function discordOn() {
   return cfg?.url ? !cfg.paused : null;
 }
 
-/** The Discord buttons (header and compact bar): pressed while posting, with a label that says so. */
+/**
+ * The thin bar at the very top, shown once this character has a webhook: "Broadcasting to Discord"
+ * while posting, "Discord paused" while not. Tapping it switches.
+ */
 function markDiscord() {
   const on = discordOn();
-  const text = on ? "Posting to Discord. Tap to pause" : "Discord paused. Tap to post again";
-  for (const b of document.querySelectorAll("[data-discord-trigger]")) {
-    b.setAttribute("aria-pressed", String(!!on));
-    b.setAttribute("aria-label", text);
-    b.title = text;
+  const bar = $("#cast-bar");
+  const root = document.documentElement;
+  const was = root.classList.contains("casting");
+  bar.hidden = on == null;
+  root.classList.toggle("casting", on != null);
+  if (on != null) {
+    bar.setAttribute("aria-pressed", String(on));
+    bar.querySelector(".cast-text").textContent = on ? "Broadcasting to Discord" : "Discord paused";
+    bar.querySelector(".cast-act").textContent = on ? "Pause" : "Resume";
+    bar.setAttribute("aria-label", on ? "Broadcasting to Discord. Pause" : "Discord paused. Resume broadcasting");
   }
+  // The compact bar sits under it: where jumps land and panels open moves with it.
+  const mini = $("#mini-head");
+  if (was !== (on != null) && mini?.offsetHeight) root.style.setProperty("--mini-h", `${mini.offsetHeight + castHeight()}px`);
 }
+const castHeight = () => ($("#cast-bar") && !$("#cast-bar").hidden ? $("#cast-bar").offsetHeight : 0);
 
 /** Pause or resume posting. Resuming brings the status card up to date. */
 function toggleDiscord() {
@@ -1703,13 +1713,12 @@ function toggleDiscord() {
   const paused = !cfg.paused;
   store.setDiscord(id, paused ? { ...cfg, paused } : (({ paused: _, ...rest }) => rest)(cfg));
   markDiscord();
-  toast(paused ? "Discord paused: rolls and status won't post." : "Posting to Discord again.");
   if (!paused) pushStatus(id);
 }
 
 function wireDiscord() {
   $("#discord").addEventListener("click", showDiscord);
-  document.addEventListener("click", (e) => { if (e.target.closest?.("[data-discord-trigger]")) toggleDiscord(); });
+  $("#cast-bar").addEventListener("click", toggleDiscord);
   $("#discord-url").addEventListener("change", saveDiscord);
   $("#discord-url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
   for (const b of ["#discord-rolls", "#discord-status"]) $(b).addEventListener("change", saveDiscord);
