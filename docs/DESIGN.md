@@ -279,6 +279,8 @@ The build writes JSON Schemas (draft 2020-12) from the specs to `/schemas/` on t
 - `broadcast.schema.json`: a Broadcast JSON event (Broadcast JSON, above), roll or status.
 - `index.html`: a reference page, game by game (fields, characteristics, skills, trackers, conditions, lists, dice), linking each schema.
 
+**Compatibility.** The schemas are a contract, so every pull request's check (the Test workflow) builds its base branch too and compares the schemas each publishes (`tools/check-schemas.mjs`, using `tools/schema-compat.mjs`), listing every change in the run's summary. Nothing has to be run or committed by hand. A breaking change, one that would reject or misread a file written for the published schema (an id removed or renamed, a type narrowed, a range tightened, an option dropped, a new required key, extra keys refused), fails the check unless a version went up: the game's `version` for its character schema (stamped as `x-sheet-version`; a renamed id needs an `[[updates]]` entry anyway), the character file `format` (`x-format`), or the broadcast `version`. Additions (a new field, tracker or list, a looser rule) and new games pass. A schema that disappears fails, unless its game was renamed and lists the old id in `formerIds` (stamped as `x-former-ids`).
+
 `tests/schemas.test.js` checks each schema is valid and that a new character for every game, the test characters as Export writes them, and roll and status events for every game fit them (Ajv, a development dependency only). The Pages workflow lists the published schemas in its run summary; pull requests attach the schemas they'd publish as an artifact.
 
 ## Look up

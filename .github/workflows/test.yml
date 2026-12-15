@@ -27,6 +27,19 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Schema compatibility: build the base branch too and compare the schemas each publishes. A
+      # breaking change (an id removed or renamed, a type narrowed…) fails unless its version went up;
+      # the run's summary lists every change.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+          persist-credentials: false
+      - name: Build the base branch
+        working-directory: base
+        run: npm ci && npm run build
+      - name: Check schema compatibility
+        run: node tools/check-schemas.mjs base/dist/schemas dist/schemas | tee -a "$GITHUB_STEP_SUMMARY"
       # The schemas this change would publish (character files per game, broadcast events), to review.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
