@@ -1243,6 +1243,7 @@ function printSheet(mode) {
 // print, from our button or the browser's menu, each text box gets a plain-text copy that prints in
 // its place: it sizes to its text and breaks across pages normally. The copies go away afterwards.
 let printCopies = [];
+let printFlows = []; // skills panels too tall for a page, which may break across pages
 function makePrintCopies() {
   removePrintCopies();
   printCopies = [...document.querySelectorAll("#header textarea, #body textarea")].map((t) => {
@@ -1253,10 +1254,30 @@ function makePrintCopies() {
     t.after(copy);
     return copy;
   });
+  // A skills panel too tall for a page (Cyberpunk 2020's 96 skills) would split anyway: let it flow
+  // on from the panel above instead of leaving the rest of that page empty. Shorter ones stay whole.
+  // The page is about 1,240 layout pixels tall (Letter less margins, at the print zoom of 0.76).
+  for (const p of document.querySelectorAll("#body .panel:has(.skills)")) {
+    if (p.offsetHeight > 1100) { p.dataset.printFlow = ""; printFlows.push(p); }
+  }
+  // A card's stat boxes are one-line inputs, which cut long text off ("Finesse Me…") on paper:
+  // print their text instead, wrapping.
+  for (const t of document.querySelectorAll("#body .stats input:not([type=number])")) {
+    if (!t.value) continue;
+    const copy = document.createElement("div");
+    copy.className = "print-text stat";
+    copy.textContent = t.value;
+    t.dataset.printCopied = "";
+    t.after(copy);
+    printCopies.push(copy);
+  }
 }
 function removePrintCopies() {
   printCopies.forEach((c) => c.remove());
   printCopies = [];
+  for (const t of document.querySelectorAll("[data-print-copied]")) delete t.dataset.printCopied;
+  printFlows.forEach((p) => delete p.dataset.printFlow);
+  printFlows = [];
 }
 
 function askPrint() {
