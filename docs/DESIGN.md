@@ -267,7 +267,7 @@ The other kind POSTs each event as JSON (`Content-Type: application/json`) to a 
 - `schema: "character-dossier.broadcast"`, `version: 1`: what it is, and its format's version.
 - `event`: `"roll"` or `"status"`.
 - `id`: unique to the event. `seq`: 1, 2, 3… for each event this character sends from this device (kept through a disconnect), so a receiver can order events and spot a missing one; `time`: ISO 8601, the device's clock.
-- `app: { name, version }`, `character: { id, name, system, systemName }` (the id is the character's on this device).
+- `app: { name, version }`, `character: { id, name, system, systemName, systemVersion }` (the id is the character's on this device; `systemVersion` is the spec's `version`, so a receiver that reads game-specific ids knows which sheet they came from).
 - `roll: { id, revision, label, dice, total, modifier, kept, symbols, notes, rerollOf }`. Each die: `die` (its id), `label`, then `face` and `value` (numbered dice, value after aces) and `aces` (each extra throw's face), or `symbols` by name; with keep-highest, `kept` per die and `kept: "highest"` on the roll. `notes` are the spec's warnings that matched. A roll whose modifier changes afterwards is sent again with the same `roll.id` and the next `revision`: keep the latest, or ignore revisions above 1.
 - `status: { stats, trackers, conditions }`: the spec's `summary` stats `{ id, label, value }`, every tracker `{ id, label, value, max }`, and the conditions that are on `{ id, label }`.
 
