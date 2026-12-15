@@ -106,13 +106,19 @@ function trapezohedron() {
 const hull = (vertices, extra) => ({ vertices, faces: hullFaces(vertices), ...extra });
 
 const SOLIDS = {
-  4: () => hull([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]),
+  // A d4 is read at its top point, not a face: result i is vertex i pointing up, and every face
+  // carries three numbers, one by each corner (see `read`).
+  4: () => hull([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], { read: "vertex" }),
   6: () => hull(signs(1, 1, 1), { up: "edge" }),
   8: () => hull([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]),
   10: trapezohedron,
   12: () => hull([...signs(1, 1, 1), ...signs(0, 1 / PHI, PHI), ...signs(1 / PHI, PHI, 0), ...signs(PHI, 0, 1 / PHI)]),
   20: () => hull([...signs(0, 1, PHI), ...signs(1, PHI, 0), ...signs(PHI, 0, 1)]),
 };
+
+/** How far a resting die's center sits above the table, at circumradius 1: the face it lies on. */
+export const restHeight = (s, index) =>
+  s.read === "vertex" ? s.faces.find((f) => !f.verts.includes(index)).inradius : s.faces[index].inradius;
 
 /** Face counts with a 3D shape. Other dice show their result without the 3D roll. */
 export const SHAPED = Object.keys(SOLIDS).map(Number);
@@ -145,16 +151,25 @@ export function solid(faceCount) {
     const up = normalize(sub(toward, center));
     return { verts, normal, center, up, right: cross(up, normal), inradius: dot(center, normal) };
   });
-  const s = { faceCount, vertices, faces };
+  const s = { faceCount, vertices, faces, read: raw.read ?? "face" };
   cache.set(faceCount, s);
   return s;
 }
 
 /**
  * The orientation that rests a solid's face `index` toward the camera (+Z) with its label's top
- * turned `tilt` radians from straight up the screen (+Y).
+ * turned `tilt` radians from straight up the screen (+Y). A die read at a vertex (d4) rests with
+ * vertex `index` straight up instead, the face opposite it flat on the table, turned `tilt`.
  */
 export function restingQuat(s, index, tilt = 0) {
+  if (s.read === "vertex") {
+    // Point up, then turned so one of the faces around it looks toward the player (−Y, where the
+    // camera is), give or take `tilt`: the number by the point is on a face you can read.
+    const align = qFromUnitVectors(normalize(s.vertices[index]), [0, 0, 1]);
+    const n = qRotate(align, s.faces.find((f) => f.verts.includes(index)).normal);
+    const turn = -Math.PI / 2 - Math.atan2(n[1], n[0]) + tilt;
+    return qMul(qAxisAngle([0, 0, 1], turn), align);
+  }
   const f = s.faces[index];
   const align = qFromUnitVectors(f.normal, [0, 0, 1]);
   const up = qRotate(align, f.up);
