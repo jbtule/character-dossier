@@ -14,7 +14,7 @@ export const FORMAT = 2;
 /** The app's own top-level keys; anything else at the top of a format-1 file was a game field. */
 export const APP_KEYS = new Set([
   "format", "system", "systemVersion", "fields", "characteristics", "skills", "careerSkills",
-  "trackers", "conditions", "lists", "journal", "portrait", "color", "theme", "mode",
+  "trackers", "conditions", "lists", "journal", "portrait", "color", "theme", "mode", "$schema",
 ]);
 
 const isObject = (v) => v != null && typeof v === "object" && !Array.isArray(v);
@@ -139,8 +139,20 @@ export function cleanCharacter(spec, ch, isValidPortrait = () => true, isValidCo
   if (!isValidPortrait(ch.portrait)) delete ch.portrait;
   if (!isValidColor(ch.color)) delete ch.color;
   for (const k of ["theme", "mode"]) if (typeof ch[k] !== "string" || !ch[k]) delete ch[k];
+  delete ch.$schema; // a file's own pointer to its schema: Export writes the current one
   ch.format = FORMAT;
   return ch;
+}
+
+/**
+ * A character as Export writes it: with `$schema` first, the URL of its game's published schema
+ * (`<base>schemas/character-<system>.schema.json`), so editors can check and complete the file.
+ * Without a base (a local build), as it is.
+ */
+export function exportedCharacter(ch, base) {
+  if (!base) return ch;
+  const { $schema, ...rest } = ch;
+  return { $schema: `${base}schemas/character-${ch.system}.schema.json`, ...rest };
 }
 
 /** The name to show for any saved character (either layout), without its spec. */

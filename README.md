@@ -50,7 +50,7 @@ Specs are TOML so they can carry comments and be edited by hand. The build conve
 - **Pages:** every push to `main` runs the tests, builds, and deploys `dist/`. Assets go in a folder named after the commit SHA for cache busting; the footer badge shows the SHA and links here.
 - **Test:** pull requests run the tests and build.
 - **zizmor:** audits the workflows on every push and pull request; findings appear under Security → Code scanning. Run it locally with `zizmor --persona pedantic .github/`.
-- **Dependabot:** weekly updates for the pinned action SHAs and npm packages.
+- **Dependabot:** weekly updates for the pinned action SHAs and npm packages. Patch and minor updates merge on their own (as merge commits) once "Test and build" passes, which a ruleset on `main` requires (`.github/workflows/dependabot-automerge.yml`); major updates wait for a person. A merge the Actions token makes doesn't start other workflows, so an auto-merged update reaches the site with the next deploy.
 
 ## License
 

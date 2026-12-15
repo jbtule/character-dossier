@@ -1,6 +1,6 @@
 // App shell: system picker, saved characters, import/export, and edit handling.
 import { blankCharacter, blankItem, normalizeCharacter, counterMax, counterValue, validPortrait, skillPool, skillModifier, characteristicPool, characteristicRollModifier, computeSheet, signed } from "./engine/sheet.js";
-import { characterName as nameOf } from "./engine/character.js";
+import { characterName as nameOf, exportedCharacter } from "./engine/character.js";
 import { renderSheet, refreshOutputs, esc, privateSections, miniSummary, miniPortrait, lockKey } from "./render.js";
 import * as store from "./storage.js";
 import * as changes from "./history.js";
@@ -1484,7 +1484,9 @@ function slug(s) {
 
 function exportCharacter() {
   const ch = state.ctx.character;
-  const blob = new Blob([JSON.stringify(ch, null, 2) + "\n"], { type: "application/json" });
+  // The site's address (set at build) points the file at its published schema: "$schema" first.
+  const base = document.querySelector('meta[name="schema-base"]')?.content || "";
+  const blob = new Blob([JSON.stringify(exportedCharacter(ch, base), null, 2) + "\n"], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `${slug(nameOf(ch))}.json`;

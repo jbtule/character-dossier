@@ -30,9 +30,16 @@ export function characterSchema(spec, base = "") {
     // No game name or id in the title: some games' licenses keep their name out of titles (Daggerheart).
     title: "Character Dossier character file",
     description: `A ${spec.name} character file, as Export writes it and Import reads it (format ${FORMAT}, sheet version ${Number(spec.version) || 1}). Import also upgrades older files: format 1, and earlier sheet versions through the spec's updates.`,
+    // The versions this schema describes, for the compatibility check on pull requests
+    // (tools/check-schemas.mjs): a breaking change needs one of them to go up. And the game's former
+    // ids, so a renamed game isn't read as a removed one.
+    "x-format": FORMAT,
+    "x-sheet-version": Number(spec.version) || 1,
+    ...(spec.formerIds?.length ? { "x-former-ids": spec.formerIds } : {}),
     type: "object",
     required: ["format", "system"],
     properties: {
+      $schema: { type: "string", description: "This schema's URL, which Export writes first so editors can check the file. Import ignores it." },
       format: { const: FORMAT, description: "The file layout's version." },
       system: { const: spec.id, description: `The game: ${spec.name}.` },
       systemVersion: { type: "integer", minimum: 1, description: `The game sheet's version the character was saved with (currently ${Number(spec.version) || 1}).` },
