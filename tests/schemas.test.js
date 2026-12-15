@@ -86,3 +86,20 @@ test("a character saved under a game's former id opens as its current one", () =
   assert.equal(ch.fields.name, "John");
   check(characterSchema(dh), JSON.parse(JSON.stringify(ch)));
 });
+
+test("Export points the file at its schema with $schema first; Import drops it", async () => {
+  const { exportedCharacter } = await import("../src/engine/character.js");
+  const dl = specs.find((s) => s.id === "deadlands");
+  const ch = cleanCharacter(dl, blankCharacter(dl));
+  const out = exportedCharacter(ch, "https://tools.tuley.name/character-dossier/");
+  assert.equal(Object.keys(out)[0], "$schema");
+  assert.equal(out.$schema, "https://tools.tuley.name/character-dossier/schemas/character-deadlands.schema.json");
+  check(characterSchema(dl, "https://tools.tuley.name/character-dossier/"), JSON.parse(JSON.stringify(out)));
+  assert.equal(exportedCharacter(ch, ""), ch); // a local build: no address to point at
+  // Reading it back: the pointer isn't kept, and a format-1 file's "$schema" isn't taken for a field.
+  assert.equal("$schema" in normalizeCharacter(dl, out), false);
+  const v1 = normalizeCharacter(dl, { system: "deadlands", $schema: "x", name: "Otto" });
+  assert.equal("$schema" in v1, false);
+  assert.equal("$schema" in v1.fields, false);
+  assert.equal(v1.fields.name, "Otto");
+});

@@ -39,6 +39,7 @@ export function characterSchema(spec, base = "") {
     type: "object",
     required: ["format", "system"],
     properties: {
+      $schema: { type: "string", description: "This schema's URL, which Export writes first so editors can check the file. Import ignores it." },
       format: { const: FORMAT, description: "The file layout's version." },
       system: { const: spec.id, description: `The game: ${spec.name}.` },
       systemVersion: { type: "integer", minimum: 1, description: `The game sheet's version the character was saved with (currently ${Number(spec.version) || 1}).` },
