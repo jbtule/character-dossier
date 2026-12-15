@@ -679,6 +679,7 @@ html.panel-open .sec-strip{display:none}
 .note-edit-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .note-edit-actions .btn{font-size:14px;padding:0 14px;min-height:36px}
 .rolled-dice.concealed b,.rolled-dice.concealed .ace,.roll-sum.concealed{visibility:hidden} /* laid out, not shown, while the dice roll */
+.rolled-dice.concealed .ace.live{visibility:visible} /* an ace's throws so far, while it's thrown again */
 /* Big test throws pop over the roller, on a bigger table, with a close button to skip */
 .dice-show{width:min(960px,calc(100vw - 24px));padding:14px 16px 16px}
 .dice-show-head{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
@@ -690,7 +691,7 @@ html.panel-open .sec-strip{display:none}
 .rolled-dice{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
 .rolled{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:56px;padding:8px;border:1px solid var(--line);border-radius:10px}
 .rolled b{font:700 18px var(--font-ui)}
-.rolled .ace{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--lead);white-space:nowrap}
+.rolled .ace{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--lead);white-space:nowrap;text-align:center}
 .rolled.aced{border-color:var(--lead)}
 .rolled.kept{border-color:var(--lead);box-shadow:inset 0 0 0 1px var(--lead)}
 .rolled.dropped{opacity:.55}

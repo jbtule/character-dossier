@@ -46,6 +46,16 @@ const aceLabel = (spec, d) => {
   return imploded(spec, d) ? die.implodeLabel ?? "Critical failure" : die.explodeLabel ?? "Ace";
 };
 
+/**
+ * An aced die's throws so far, while it's still being thrown again: "Ace 6 + 6 +" after its
+ * second throw (`landed` = 1), "Critical failure 1 −" for one that imploded.
+ */
+export function aceSoFar(spec, d, landed) {
+  const sep = imploded(spec, d) ? MINUS : "+";
+  const throws = [d.face, ...d.aces].slice(0, landed + 1).map((f) => f + 1);
+  return `${aceLabel(spec, d)} ${throws.join(` ${sep} `)} ${sep}`;
+}
+
 /** A face in words, for screen readers and tooltips. */
 function faceText(spec, die, face) {
   const d = spec.dice[die];
