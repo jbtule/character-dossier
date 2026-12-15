@@ -98,7 +98,7 @@ summary = ["parry", "toughness"]
 trackers = [
   { id = "wounds",  label = "Wounds",       max = "3", note = "-{n} to Pace and all Trait rolls. A 4th Wound: Incapacitated." },
   { id = "fatigue", label = "Fatigue",      max = "2", note = "-{n} to all Trait rolls. A 3rd level: Incapacitated." },
-  { id = "bennies", label = "Bennies",      max = "3" },
+  { id = "bennies", label = "Bennies",      max = "3", kind = "resource" },
   { id = "power",   label = "Power Points", short = "Power", maxField = "powerPoints" },
 ]
 
