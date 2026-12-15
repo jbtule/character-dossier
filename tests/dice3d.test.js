@@ -56,8 +56,30 @@ test("every die in the shipped specs has a 3D shape", () => {
   }
 });
 
+// What a die shows: the face toward the camera, or for a d4 (read at a vertex) the point straight up.
+const shows = (s, q, i) =>
+  s.read === "vertex"
+    ? closeVec(qRotate(q, s.vertices[i]), [0, 0, 1], 1e-9)
+    : closeVec(qRotate(q, s.faces[i].normal), [0, 0, 1], 1e-9);
+
+test("a d4 rests on a face with the rolled point straight up, its number by that point on every other face", async () => {
+  const { restHeight } = await import("../src/dice3d/solids.js");
+  const s = solid(4);
+  assert.equal(s.read, "vertex");
+  for (let i = 0; i < 4; i++) {
+    const q = restingQuat(s, i, 0.2);
+    assert.ok(shows(s, q, i), `point ${i} up`);
+    // The face it lies on is the one without that point, facing straight down.
+    const bottom = s.faces.find((f) => !f.verts.includes(i));
+    assert.ok(closeVec(qRotate(q, bottom.normal), [0, 0, -1], 1e-9));
+    assert.ok(close(restHeight(s, i), bottom.inradius, 1e-12));
+    // The three faces in view all have that point as a corner.
+    assert.equal(s.faces.filter((f) => f.verts.includes(i)).length, 3);
+  }
+});
+
 test("a resting die shows the rolled face to the camera, label upright within its tilt", () => {
-  for (const n of SHAPED) {
+  for (const n of SHAPED.filter((n) => solid(n).read === "face")) {
     const s = solid(n);
     for (let i = 0; i < n; i++) {
       for (const tilt of [0, 0.3, -0.3]) {
@@ -82,7 +104,7 @@ test("a throw ends exactly at rest on the rolled face, on the table, at its spot
       const end = pose(plan, plan.delay + plan.duration);
       assert.ok(end.done);
       assert.ok(closeVec(end.position, [i, -i, 0], 1e-9));
-      assert.ok(closeVec(qRotate(end.quaternion, s.faces[i].normal), [0, 0, 1], 1e-9), `d${n} face ${i}`);
+      assert.ok(shows(s, end.quaternion, i), `d${n} face ${i}`);
       assert.ok(closeVec(pose(plan, 99).quaternion, end.quaternion));
       // Before its delay the die waits at the start, high up.
       const before = pose(plan, 0);

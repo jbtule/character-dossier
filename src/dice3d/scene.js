@@ -5,7 +5,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, BufferGeometry, Float32BufferAttribute,
   Mesh, MeshStandardMaterial, MeshBasicMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace, Quaternion,
 } from "three";
-import { solid, planThrow, pose, throwLength, soundEvents, scatter } from "./solids.js";
+import { solid, planThrow, pose, throwLength, soundEvents, scatter, restHeight } from "./solids.js";
 import { textOn, mix, isHex } from "../color.js";
 import { audioContext, diceSounds } from "./sound.js";
 
@@ -60,6 +60,26 @@ function faceAtlas(s, labels, color, font) {
     g.strokeStyle = rim;
     g.stroke();
 
+    // A d4: each corner's number by that corner, its top toward the point, so the three faces
+    // around the top point all show the result there.
+    if (s.read === "vertex") {
+      g.fillStyle = ink;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      f.verts.forEach((v, j) => {
+        const text = labels[v] ?? "";
+        if (!text) return;
+        const [vx, vy] = px[j];
+        const size = Math.hypot(vx - cx, vy - cy) * 0.42;
+        g.save();
+        g.translate(cx + (vx - cx) * 0.52, cy + (vy - cy) * 0.52);
+        g.rotate(Math.atan2(vx - cx, -(vy - cy)));
+        g.font = `700 ${size}px ${font}`;
+        g.fillText(text, 0, size * 0.04);
+        g.restore();
+      });
+      return;
+    }
     const label = labels[i] ?? "";
     if (!label) return;
     // Largest circle around the center that stays inside the face: the label fits in it.
@@ -210,7 +230,7 @@ export function createTray(canvas) {
         from: [from[0] - spots[i][0] * 0.35, from[1] - spots[i][1] * 0.2],
         height: 3 + Math.random(),
       });
-      const o = { mesh, shadow, plan, scale: dieScale, rest: dieScale * s.faces[d.face].inradius };
+      const o = { mesh, shadow, plan, scale: dieScale, rest: dieScale * restHeight(s, d.face) };
       scene.add(shadow, mesh);
       objects.push(o);
     });
